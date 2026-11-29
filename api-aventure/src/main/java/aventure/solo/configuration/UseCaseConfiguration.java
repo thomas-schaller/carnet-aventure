@@ -37,6 +37,11 @@ public class UseCaseConfiguration {
     }
 
     @Bean
+    public ModifierSceneUseCase modifierSceneUseCase(AventureRepository aventureRepository) {
+        return new ModifierSceneUseCase(aventureRepository);
+    }
+
+    @Bean
     public AjoutSceneUseCase ajoutSceneUseCase(AventureRepository aventureRepository)
     {
         return new AjoutSceneUseCase(aventureRepository);

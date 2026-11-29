@@ -1,5 +1,5 @@
         <mat-card class="gap-4 px-5 py-6 sm:px-8">
-            <h2 class="mb-1 text-center text-2xl font-semibold">Nouvelle scène</h2>
+            <h2 class="mb-1 text-center text-2xl font-semibold">{{ sceneId() ? 'Modifier la scène' : 'Nouvelle scène' }}</h2>
             <form (submit)="$event.preventDefault(); submit()" class="flex flex-col gap-4">
                 <mat-form-field class="w-full">
                     <mat-label>Titre</mat-label>
@@ -8,9 +8,15 @@
                 <quill-editor class="block overflow-hidden rounded-xl" placeholder="Description" [modules]="editorModules"
                     theme="snow" [formControl]="description" [style]="{ height: '320px' }">
                 </quill-editor>
-                <button matButton="filled" class="self-center" type="submit">
-                    <span class="material-symbols-outlined" aria-hidden="true">add</span>
-                    <span>Ajouter la scène</span>
-                </button>
+                @if (error) {
+                    <p role="alert">{{ error }}</p>
+                }
+                <div class="flex justify-center gap-4">
+                    <button matButton="filled" type="submit" [disabled]="saving">
+                        <span class="material-symbols-outlined" aria-hidden="true">{{ sceneId() ? 'save' : 'add' }}</span>
+                        <span>{{ sceneId() ? 'Valider les modifications' : 'Ajouter la scène' }}</span>
+                    </button>
+                    <button matButton type="button" [disabled]="saving" (click)="cancelled.emit()">Annuler</button>
+                </div>
             </form>
         </mat-card>

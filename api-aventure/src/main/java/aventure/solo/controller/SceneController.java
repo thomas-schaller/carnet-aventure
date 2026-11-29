@@ -1,6 +1,10 @@
 package aventure.solo.controller;
 
 import aventure.solo.application.AjoutSceneUseCase;
+import aventure.solo.application.ModifierSceneUseCase;
+import java.util.NoSuchElementException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import aventure.solo.dto.SceneDTO;
 import aventure.solo.mapper.SceneMapper;
 import lombok.extern.java.Log;
@@ -15,8 +19,10 @@ public class SceneController {
 
     AjoutSceneUseCase useCase;
     SceneMapper mapper;
-    public SceneController(AjoutSceneUseCase useCase, SceneMapper mapper)
+    private final ModifierSceneUseCase modifierSceneUseCase;
+    public SceneController(AjoutSceneUseCase useCase, SceneMapper mapper, ModifierSceneUseCase modifierSceneUseCase)
     {
+        this.modifierSceneUseCase = modifierSceneUseCase;
         this.useCase = useCase;
         this.mapper = mapper;
     }
@@ -26,5 +32,16 @@ public class SceneController {
     {
         log.warning(scene.toString());
         useCase.execute(id,mapper.toDomain(scene));
+    }
+
+    @PutMapping("/{id}/scene/{sceneId}")
+    public void modifierScene(@PathVariable("id") UUID id,
+                              @PathVariable("sceneId") UUID sceneId,
+                              @RequestBody SceneDTO scene) {
+        try {
+            modifierSceneUseCase.execute(id, sceneId, mapper.toDomain(scene));
+        } catch (NoSuchElementException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, exception.getMessage());
+        }
     }
 }

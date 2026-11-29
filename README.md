@@ -8,12 +8,16 @@ Il y a trois aspects à gerer :
 ## Projet
 
 ### serveur
-Le projet coté serveur démarre avec la commande suivante :
-` mvn -pl api-aventure spring-boot:run `
+Depuis la racine, reconstruire et installer les modules locaux avant de démarrer le serveur :
+```sh
+mvn install -DskipTests
+mvn -pl api-aventure spring-boot:run
+```
+Après une modification Java, arrêter le serveur puis relancer ces commandes. Le lancement du seul module API utilise les dépendances installées dans le dépôt Maven local.
 
 ### client
 Le projet coté client se lance ainsi :
-` npm `
+` ng serve`
 
 ## Modèle
 
@@ -22,11 +26,14 @@ Le projet coté client se lance ainsi :
 Le carnet d'aventure est composé d'une liste de :
 - scènes,
 - intrigues,
-- personnage.
+- personnages.
 
 ### Les scenes
 
 Ce sont les différentes scènes constituant l'aventure.
+Elles sont numérotées de 1 pour la scène initiale à la dernière qui a le plus grand nombre.
+
+Elles ont un titre, un texte et une image.
 
 ### Les intrigues
 Ce sont les différentes intrigues poursuivies par les personnages joueurs.

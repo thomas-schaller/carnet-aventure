@@ -62,6 +62,10 @@ export class AventureService {
     );
   }
 
+  updateScene(idAventure: string, scene: Scene) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/scene/${scene.id}`, scene);
+  }
+
   private traceExchange<T>(
     operation: string,
     url: string,

@@ -2,7 +2,7 @@ import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { AventureService } from './aventure.service';
 import { Aventure } from '../common/aventure.model';
 import { Scene } from '../common/scene.model';
-import { tap } from 'rxjs';
+import { tap, throwError, switchMap, map } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class AventureStore {
@@ -88,15 +88,27 @@ constructor(private service: AventureService) {
   addScene(scene: Scene) {
     const aventureId = this._selectedId();
     if (!aventureId) {
-      console.error("Impossible d'ajouter la scène : aucune aventure n'est sélectionnée");
-      return;
+      return throwError(() => new Error('Aucune aventure sélectionnée'));
     }
+    return this.service.addScene(aventureId, scene).pipe(
+      switchMap(() => this.service.getAventures()),
+      tap(aventures => this._aventures.set(aventures)),
+      map(() => undefined),
+    );
+  }
 
-    console.info('[AventureStore] Envoi d’une scène à l’aventure sélectionnée', { aventureId });
-    this.service.addScene(aventureId, scene).subscribe({
-      next: () => this.loadAll(),
-      error: (error) => console.error("Erreur lors de l'ajout de la scène", error),
-    });
+  updateScene(scene: Scene) {
+    const aventureId = this._selectedId();
+    if (!aventureId || !scene.id) {
+      return throwError(() => new Error('Aventure ou scène non sélectionnée'));
+    }
+    return this.service.updateScene(aventureId, scene).pipe(
+      tap(() => this._aventures.update(aventures => aventures.map(aventure =>
+        aventure.id === aventureId
+          ? { ...aventure, scenes: (aventure.scenes ?? []).map(existing => existing.id === scene.id ? scene : existing) }
+          : aventure
+      ))),
+    );
   }
 
   addPersonnage(personnage: any) {

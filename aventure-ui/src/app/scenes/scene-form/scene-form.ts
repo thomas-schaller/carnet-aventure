@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, input, output, effect, computed } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,11 +15,26 @@ import { Scene } from '../../common/scene.model';
   styleUrl: './scene-form.scss',
 })
 export class SceneForm {
+  sceneId = input<string>();
+  saved = output<void>();
+  cancelled = output<void>();
+  saving = false;
+  error = '';
+  private scene = computed(() => this.store.selectedAventure()?.scenes?.find(scene => scene.id === this.sceneId()));
+
   titre = new FormControl('', { nonNullable: true });
   description = new FormControl('', { nonNullable: true });
   private store = inject(AventureStore);
 
-editorModules = {
+  constructor() {
+    effect(() => {
+      const scene = this.sceneId() ? this.scene() : undefined;
+      this.titre.setValue(scene?.titre ?? '');
+      this.description.setValue(scene?.description ?? '');
+    });
+  }
+
+  editorModules = {
     toolbar: [
       ['bold', 'italic', 'underline', 'strike'],
       [{ 'list': 'ordered'}, { 'list': 'bullet' }],
@@ -30,17 +45,30 @@ editorModules = {
   };
 
   submit() {
+    if (this.saving) return;
+    const original = this.sceneId() ? this.scene() : undefined;
+    if (this.sceneId() && !original) {
+      this.error = 'Scène introuvable.';
+      return;
+    }
     const scene: Scene = {
+      ...original,
       titre: this.titre.value,
       description: this.description.value,
-      numeroScene: 1,
+      numeroScene: original?.numeroScene ?? 1,
     };
-    console.info('[SceneForm] Soumission du formulaire', {
-      titre: scene.titre,
-      numeroScene: scene.numeroScene,
-      longueurDescription: scene.description.length,
+    this.saving = true;
+    this.error = '';
+    const request = this.sceneId() ? this.store.updateScene(scene) : this.store.addScene(scene);
+    request.subscribe({
+      next: () => {
+        this.saving = false;
+        this.saved.emit();
+      },
+      error: () => {
+        this.saving = false;
+        this.error = 'Impossible d’enregistrer la scène. Veuillez réessayer.';
+      },
     });
-    this.store.addScene(scene);
-
   }
 }

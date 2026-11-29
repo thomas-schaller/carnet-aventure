@@ -1,6 +1,12 @@
 <mat-card class="mb-4 p-5">
   <mat-card-header>
-    <mat-card-title>{{ scene().titre }}</mat-card-title>
+    <mat-card-title>
+      @if (scene().id; as sceneId) {
+        <a class="scene-link" [routerLink]="['scene', sceneId]">{{ scene().titre }}</a>
+      } @else {
+        {{ scene().titre }}
+      }
+    </mat-card-title>
     <mat-card-subtitle>Scène {{ scene().numeroScene }}</mat-card-subtitle>
   </mat-card-header>
   <mat-card-content class="pt-4">

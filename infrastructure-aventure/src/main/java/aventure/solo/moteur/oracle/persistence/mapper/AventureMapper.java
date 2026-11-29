@@ -86,6 +86,7 @@ public class AventureMapper {
 
     public static SceneEntity toEntity(Scene scene, AventureEntity aventureEntity) {
         SceneEntity entity = new SceneEntity();
+        entity.setId(scene.getId());
         entity.setAventure(aventureEntity);
         entity.setTitre(scene.getTitre());
         entity.setDescription(scene.getDescription());
@@ -100,7 +101,7 @@ public class AventureMapper {
         aventure.setNotes(entity.getNotes());
 
         entity.getScenes().forEach(s ->
-                aventure.ajouterScene(toDomain(s))
+                aventure.getScenes().add(toDomain(s))
         );
 
         entity.getObjectifs().forEach(o ->
@@ -122,6 +123,7 @@ public class AventureMapper {
 
     public static Scene toDomain(SceneEntity entity) {
         Scene scene = new Scene(entity.getTitre(),entity.getDescription());
+        scene.setId(entity.getId());
         scene.setNumeroScene(entity.getNumero());
         return scene;
     }
