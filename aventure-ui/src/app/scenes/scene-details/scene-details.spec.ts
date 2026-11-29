@@ -13,7 +13,7 @@ describe('SceneDetails', () => {
   function setupStore() {
     const selectedAventure = signal({ scenes: [
       { id: 'scene-2', titre: 'Le château', description: '<p>Des tours</p>', numeroScene: 2 },
-      { id: 'scene-1', titre: 'La clairière', description: '<p>La forêt</p>', numeroScene: 1 },
+      { id: 'scene-1', titre: 'La clairière', description: '<p>La forêt</p>', numeroScene: 1, image: 'data:image/png;base64,aW1hZ2U=' },
     ] });
     return {
       selectedAventure, loading: signal(false), select: vi.fn(),
@@ -42,6 +42,7 @@ describe('SceneDetails', () => {
     const details = await harness.navigateByUrl('/aventure/aventure-1/scene/scene-1', SceneDetails);
     await harness.fixture.whenStable();
     expect(details.scene()?.titre).toBe('La clairière');
+    expect(harness.routeNativeElement!.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,aW1hZ2U=');
     expect(store.select).toHaveBeenCalledWith('aventure-1');
     expect(details.previous()).toBeUndefined();
     expect(details.next()?.id).toBe('scene-2');
@@ -79,6 +80,7 @@ describe('SceneDetails', () => {
       expect(form.sceneId()).toBe('scene-1');
       expect(form.titre.value).toBe('La clairière');
       form.titre.setValue('Titre modifié');
+      form.image.setValue(action === 'Annuler' ? null : 'data:image/png;base64,bmV3');
       expect(details.scene()?.titre).toBe('La clairière');
       if (action === 'Annuler') {
         const buttons = Array.from(harness.routeNativeElement!.querySelectorAll('button'));
@@ -93,6 +95,8 @@ describe('SceneDetails', () => {
       expect(harness.routeNativeElement!.querySelector('app-scene-form')).toBeNull();
       expect(harness.routeNativeElement!.querySelector('h1')!.textContent)
         .toContain(action === 'Annuler' ? 'La clairière' : 'Titre modifié');
+      expect(harness.routeNativeElement!.querySelector('img')?.getAttribute('src'))
+        .toBe(action === 'Annuler' ? 'data:image/png;base64,aW1hZ2U=' : 'data:image/png;base64,bmV3');
     }, 15000);
   }
 

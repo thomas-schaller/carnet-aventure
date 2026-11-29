@@ -49,10 +49,14 @@ class ModifierSceneUseCaseTest {
         Scene scene = new Scene("Titre", "Description");
         scene.setId(UUID.randomUUID());
         scene.setNumeroScene(4);
+        scene.setImage("data:image/png;base64,aW1hZ2U=");
         var entity = aventure.solo.moteur.oracle.persistence.mapper.AventureMapper.toEntity(scene, null);
         Scene restored = aventure.solo.moteur.oracle.persistence.mapper.AventureMapper.toDomain(entity);
         assertEquals(scene.getId(), restored.getId());
         assertEquals(4, restored.getNumeroScene());
+        assertEquals(scene.getImage(), restored.getImage());
+        var mapper = new aventure.solo.mapper.SceneMapperImpl();
+        assertEquals(scene.getImage(), mapper.toDomain(mapper.toDTO(restored)).getImage());
         assertEquals(scene.getId(), new aventure.solo.mapper.SceneMapperImpl().toDTO(restored).getId());
     }
 }

@@ -91,6 +91,7 @@ public class AventureMapper {
         entity.setTitre(scene.getTitre());
         entity.setDescription(scene.getDescription());
         entity.setNumero(scene.getNumeroScene());
+        entity.setImage(scene.getImage());
         return entity;
     }
 
@@ -125,6 +126,7 @@ public class AventureMapper {
         Scene scene = new Scene(entity.getTitre(),entity.getDescription());
         scene.setId(entity.getId());
         scene.setNumeroScene(entity.getNumero());
+        scene.setImage(entity.getImage());
         return scene;
     }
 

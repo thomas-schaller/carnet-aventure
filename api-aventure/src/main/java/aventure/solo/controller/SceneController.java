@@ -30,7 +30,7 @@ public class SceneController {
     @PostMapping("/{id}/scene")
     public void ajouterScene(@PathVariable("id") UUID id, @RequestBody SceneDTO scene)
     {
-        log.warning(scene.toString());
+        log.info("Ajout d’une scène à l’aventure " + id);
         useCase.execute(id,mapper.toDomain(scene));
     }
 
@@ -43,5 +43,10 @@ public class SceneController {
         } catch (NoSuchElementException exception) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, exception.getMessage());
         }
+    }
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public String invalidScene(IllegalArgumentException exception) {
+        return exception.getMessage();
     }
 }
