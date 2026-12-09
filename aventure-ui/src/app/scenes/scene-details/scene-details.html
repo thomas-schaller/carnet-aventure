@@ -1,0 +1,57 @@
+@if (scene(); as scene) {
+  @if (editing()) {
+    <app-scene-form [sceneId]="sceneId()" (saved)="editing.set(false)" (cancelled)="editing.set(false)" />
+  } @else {
+    <nav class="mb-4 flex flex-wrap items-center justify-between gap-3" aria-label="Navigation entre les scènes">
+      <div class="flex flex-wrap gap-3">
+        @if (previous(); as previous) {
+          <button matButton="outlined"  [routerLink]="['/aventure', aventureId(), 'scene', previous.id]">
+            <mat-icon>arrow_back</mat-icon>Précédente
+          </button>
+        } @else {
+          <button  matButton="outlined"  disabled>
+            <mat-icon>arrow_back</mat-icon>Précédente
+          </button>
+          
+        }
+      <button matButton="tonal"  [routerLink]="['/aventure', aventureId()]">
+          <mat-icon>list</mat-icon>Toutes les scènes
+      </button>
+        <button matButton="filled" (click)="editing.set(true)" extended >
+          Modifier<mat-icon >create</mat-icon>
+        </button>
+
+        @if (next(); as next) {
+          <button  matButton="outlined" [routerLink]="['/aventure', aventureId(), 'scene', next.id]">
+            <mat-icon>arrow_forward</mat-icon>Suivante
+          </button>
+        } @else {
+                   <button  matButton="outlined" disabled>
+            <mat-icon>arrow_forward</mat-icon>Suivante
+          </button>
+
+        @if (!next(); as next) {
+          <button matButton="filled" [routerLink]="['/aventure', aventureId(), 'scene', 'nouvelle']">
+            Nouvelle Scène
+            <mat-icon>add</mat-icon>
+          </button>
+        }
+        }
+      </div>
+    </nav>
+    <mat-card class="scene-display-card gap-4 p-5 sm:p-8">
+      <mat-card-header>
+        <mat-card-title><h1 class="text-2xl font-semibold">{{ scene.titre }}</h1></mat-card-title>
+       <mat-card-subtitle>Scène {{ scene.numeroScene }}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content class="flex flex-col gap-5">
+        <div class="scene-description" [innerHTML]="scene.description"></div>
+      </mat-card-content>
+
+    </mat-card>
+  }
+} @else {
+  <a matButton [routerLink]="['/aventure', aventureId()]">Retour à l’aventure</a>
+  <p role="status">{{ store.loading() ? 'Chargement de la scène…' : 'Scène introuvable.' }}</p>
+}

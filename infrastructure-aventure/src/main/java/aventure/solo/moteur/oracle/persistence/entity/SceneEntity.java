@@ -14,7 +14,7 @@ public class SceneEntity {
 
     private String titre;
 
-    @Column(length = 2000)
+    @Lob
     private String description;
 
     private int numero;

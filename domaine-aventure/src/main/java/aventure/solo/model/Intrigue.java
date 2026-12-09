@@ -3,8 +3,8 @@ package aventure.solo.model;
 import aventure.solo.value.StatutIntrigue;
 
 /**
- * Un objectif est la quête, la tache et la mission que le joueur personnage souhaite poursuivre,
- * Un objectif possède une description et un état.
+ * Une intrigue est une relation avec le joueur. Il peut s'agir d'un groupe, d'une quête, d'une tâche ou d'une mission,  que le joueur personnage souhaite poursuivre.
+ * Une intrigue possède une description et un état.
  */
 public class Intrigue {
     String description;

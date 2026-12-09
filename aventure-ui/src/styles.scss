@@ -115,3 +115,41 @@ mat-form-field {
   -webkit-font-smoothing: antialiased;
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
+
+// Shared reading styles also apply to the HTML inserted by the rich text editor.
+.scene-display-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+
+  mat-card-header,
+  .mat-mdc-card-header-text,
+  mat-card-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .scene-description {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    :where(p, div, li, pre) {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    :where(img, video, iframe) {
+      max-width: 100%;
+      height: auto;
+    }
+
+    table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+  }
+}

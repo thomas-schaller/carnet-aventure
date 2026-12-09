@@ -3,13 +3,14 @@ x (A) 2026-11-12 Améliorer des styles et des couleurs sur les différents écra
 x (A) 2026-11-17 2026-10-02 Implémenter SceneForm.submit()  +aventure-ui +scenes @dev
 x (A) 2026-11-17 2026-11-17 ajout de nouvelles scènes avec appel à AventureStore.addScene() +aventure-ui +scenes @dev
 x (A) 2026-11-17 2026-10-02 Remplacer le placeholder de SceneCard par le titre, le numéro et la description de la scène +aventure-ui +scenes @dev
-(A) 2026-11-18 Permettre d'ajouter une image à une scène
-(A) 2026-10-02 Permettre la modification d'une aventure et la modification des scènes +aventure-ui +fonctionnalites @dev
-(A) 2026-10-02 Ajouter les écrans de consultation, création et modification des personnages +aventure-ui +personnages @dev
+x (A) 2026-12-09 2026-10-02 Permettre la modification d'une aventure et la modification des scènes +aventure-ui +fonctionnalites @dev
+(A) 2026-10-02 Ajouter le journal des événements d'une scène +aventure-ui +journal @dev
 (A) 2026-10-02 Ajouter les écrans de consultation, création et modification des intrigues +aventure-ui +intrigues @dev
-(B) 2026-10-02 Ajouter le lancer de dés +aventure-ui +outils @dev
-(B) 2026-10-02 Ajouter l'oracle de questions oui ou non +aventure-ui +outils @dev
-(B) 2026-10-02 Ajouter le journal des événements d'une scène +aventure-ui +journal @dev
+(A) 2026-10-02 Ajouter les écrans de consultation, création et modification des personnages +aventure-ui +personnages @dev
+(A) 2026-10-02 Ajouter le lancer de dés +aventure-ui +outils @dev
+(A) 2026-10-02 Ajouter l'oracle de questions oui ou non +aventure-ui +outils @dev
+(A) 2026-12-09 Permettre un thème clair et sombre pour l'interface graphique.
+(A) 2026-12-09 Permettre différents thèmes
 (B) 2026-10-02 Ajouter la génération de mots aléatoires décrite dans le README +aventur
 (B) 2026-10-02 Conserver les saisies des formulaires en cas d'échec et les réinitialiser uniquement après confirmation du serveur +aventure-ui +fiabilite @dev
 (B) 2026-10-02 Afficher les erreurs de chargement et de création, ajouter un état d'enregistrement et empêcher les soumissions répétées +aventure-ui +fiabilite @dev
@@ -27,7 +28,7 @@ x (A) 2026-11-17 2026-10-02 Remplacer le placeholder de SceneCard par le titre, 
 (C) 2026-10-02 Différer le chargement de la page de détails et de ses composants pour alléger le démarrage +aventure-ui +performance @dev
 (C) 2026-10-02 Rendre les entrées du menu navigables vers les écrans disponibles +aventure-ui +navigation @dev
 e-ui +outils @dev
-(C) 2026-11-17 implémenter la suppression d'une scène @dev
 (C) 2026-10-02 validation des champs pour le formulaire des scènes  +aventure-ui +scenes @dev
 (C) 2026-10-02 Rendre les cartes d'aventure accessibles au clavier avec un lien de navigation +aventure-ui +accessibilite @dev
 (C) 2026-10-02 Ajouter des labels explicites aux champs et des noms accessibles aux boutons à icône +aventure-ui +accessibilite @dev
+(C) 2026-11-17 implémenter la suppression d'une scène @dev

@@ -1,6 +1,14 @@
 package aventure.solo.model;
 
+import java.util.UUID;
+
 public class Scene {
+
+    private UUID id;
+
+    public UUID getId() { return id; }
+
+    public void setId(UUID id) { this.id = id; }
 
     private final String titre;
     private final String description;

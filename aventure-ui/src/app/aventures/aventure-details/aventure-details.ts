@@ -1,13 +1,13 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Aventure } from '../../common/aventure.model';
-import { ActivatedRoute } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AventureStore } from '../aventure.store';
-import { SceneForm } from '../../scenes/scene-form/scene-form';
 import { SceneCard } from '../../scenes/scene-card/scene-card';
 
 @Component({
   selector: 'app-aventure-details',
-  imports: [SceneForm, SceneCard],
+  imports: [SceneCard, RouterLink, MatButtonModule],
   templateUrl: './aventure-details.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './aventure-details.scss',
