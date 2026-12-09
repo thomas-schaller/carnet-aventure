@@ -17,13 +17,6 @@ public class SceneEntity {
     @Lob
     private String description;
 
-    @Lob
-    private String image;
-
-    public String getImage() { return image; }
-
-    public void setImage(String image) { this.image = image; }
-
     private int numero;
 
     @ManyToOne

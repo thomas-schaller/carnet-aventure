@@ -46,9 +46,6 @@
       </mat-card-header>
 
       <mat-card-content class="flex flex-col gap-5">
-        @if (scene.image; as image) {
-          <img [src]="image" [alt]="'Illustration de la scène : ' + scene.titre" class="max-h-[36rem] w-full rounded-xl object-contain" />
-        }
         <div class="scene-description" [innerHTML]="scene.description"></div>
       </mat-card-content>
 

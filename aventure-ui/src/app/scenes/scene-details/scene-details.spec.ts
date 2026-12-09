@@ -13,7 +13,7 @@ describe('SceneDetails', () => {
   function setupStore() {
     const selectedAventure = signal({ scenes: [
       { id: 'scene-2', titre: 'Le château', description: '<p>Des tours</p>', numeroScene: 2 },
-      { id: 'scene-1', titre: 'La clairière', description: '<p>La forêt</p>', numeroScene: 1, image: 'data:image/png;base64,aW1hZ2U=' },
+      { id: 'scene-1', titre: 'La clairière', description: '<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>', numeroScene: 1 },
     ] });
     return {
       selectedAventure, loading: signal(false), select: vi.fn(),
@@ -46,21 +46,22 @@ describe('SceneDetails', () => {
     expect(store.select).toHaveBeenCalledWith('aventure-1');
     expect(details.previous()).toBeUndefined();
     expect(details.next()?.id).toBe('scene-2');
-    const next = Array.from(harness.routeNativeElement!.querySelectorAll('a'))
-      .find(link => link.textContent?.includes('Scène suivante'))!;
-    expect(next.getAttribute('href')).toBe('/aventure/aventure-1/scene/scene-2');
+    const next = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('nav button'))
+      .find(button => button.textContent?.includes('Suivante'))!;
     next.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(details.scene()?.id).toBe('scene-2');
     expect(details.previous()?.id).toBe('scene-1');
     expect(details.next()).toBeUndefined();
-    const create = Array.from(harness.routeNativeElement!.querySelectorAll('a'))
-      .find(link => link.textContent?.includes('Nouvelle scène'))!;
-    expect(create.getAttribute('href')).toBe('/aventure/aventure-1/scene/nouvelle');
-    expect(harness.routeNativeElement!.textContent).not.toContain('Scène suivante');
-    const back = Array.from(harness.routeNativeElement!.querySelectorAll('a'))
-      .find(link => link.textContent?.includes('Retour'))!;
+    const create = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('nav button'))
+      .find(button => button.textContent?.includes('Nouvelle Scène'))!;
+    expect(create).toBeTruthy();
+    const following = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('nav button'))
+      .find(button => button.textContent?.includes('Suivante'))!;
+    expect(following.disabled).toBe(true);
+    const back = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('nav button'))
+      .find(button => button.textContent?.includes('Toutes les scènes'))!;
     back.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -74,13 +75,14 @@ describe('SceneDetails', () => {
       const harness = await RouterTestingHarness.create();
       const details = await harness.navigateByUrl('/aventure/aventure-1/scene/scene-1', SceneDetails);
       await harness.fixture.whenStable();
-      harness.routeNativeElement!.querySelector<HTMLButtonElement>('mat-card-actions button')!.click();
+      Array.from(harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('nav button'))
+        .find(button => button.textContent?.includes('Modifier'))!.click();
       await harness.fixture.whenStable();
       const form = harness.routeDebugElement!.query(By.directive(SceneForm)).componentInstance as SceneForm;
       expect(form.sceneId()).toBe('scene-1');
       expect(form.titre.value).toBe('La clairière');
       form.titre.setValue('Titre modifié');
-      form.image.setValue(action === 'Annuler' ? null : 'data:image/png;base64,bmV3');
+      form.description.setValue('<p>Description modifiée</p><p><img src="data:image/png;base64,bmV3"></p>');
       expect(details.scene()?.titre).toBe('La clairière');
       if (action === 'Annuler') {
         const buttons = Array.from(harness.routeNativeElement!.querySelectorAll('button'));

@@ -16,7 +16,7 @@
                         <mat-icon>cancel</mat-icon>
                         <span>Annuler</span>
                     </button>
-                    <button matButton="filled" type="submit" [disabled]="saving || readingImage">
+                    <button matButton="filled" type="submit" [disabled]="saving">
                         <mat-icon>{{ sceneId() ? 'save' : 'add' }}</mat-icon>
                         <span>{{ sceneId() ? 'Sauvegarder' : 'Ajouter la scène' }}</span>
                     </button>

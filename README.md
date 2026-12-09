@@ -33,7 +33,7 @@ Le carnet d'aventure est composé d'une liste de :
 Ce sont les différentes scènes constituant l'aventure.
 Elles sont numérotées de 1 pour la scène initiale à la dernière qui a le plus grand nombre.
 
-Elles ont un titre, un texte et une image.
+Elles ont un titre et une description pouvant contenir du texte et des images.
 
 ### Les intrigues
 Ce sont les différentes intrigues poursuivies par les personnages joueurs.

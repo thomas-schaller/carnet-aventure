@@ -35,16 +35,15 @@ describe('Scene creation', () => {
   it('creates in the routed adventure and returns to its refreshed list', async () => {
     const { harness, form } = await openForm();
     form.titre.setValue('Un départ');
-    form.description.setValue('<p>La forêt</p>');
-    form.image.setValue('data:image/png;base64,aW1hZ2U=');
+    form.description.setValue('<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>');
     form.submit();
     const creation = http.expectOne(`${base}/aventure/aventure-1/scene`);
     expect(creation.request.method).toBe('POST');
-    expect(creation.request.body).toEqual({ titre: 'Un départ', description: '<p>La forêt</p>', numeroScene: 1, image: 'data:image/png;base64,aW1hZ2U=' });
+    expect(creation.request.body).toEqual({ titre: 'Un départ', description: '<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>', numeroScene: 1 });
     expect(form.saving).toBe(true);
     creation.flush(null);
     http.expectOne(`${base}/aventure/all`).flush([{ ...aventure, scenes: [
-      { id: 'scene-1', titre: 'Un départ', description: '<p>La forêt</p>', numeroScene: 1, image: 'data:image/png;base64,aW1hZ2U=' },
+      { id: 'scene-1', titre: 'Un départ', description: '<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>', numeroScene: 1 },
     ] }]);
     await harness.fixture.whenStable();
     harness.detectChanges();
