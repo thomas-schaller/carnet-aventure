@@ -1,0 +1,60 @@
+package aventure.solo.application;
+
+import aventure.solo.model.*;
+import aventure.solo.value.TailleCommunaute;
+import aventure.solo.moteur.oracle.persistence.entity.*;
+import aventure.solo.moteur.oracle.persistence.mapper.AventureMapper;
+import org.hibernate.cfg.Configuration;
+import org.junit.jupiter.api.Test;
+import java.util.List;
+import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.*;
+
+class PersonnagePersistenceTest {
+    @Test
+    void savesInventoryAndInheritedDescriptionsIncludingCommunityMembers() {
+        var configuration = new Configuration()
+                .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
+                .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
+                .addAnnotatedClass(CommunauteEntity.class)
+                .setProperty("hibernate.connection.url", "jdbc:h2:mem:personnage-" + UUID.randomUUID())
+                .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
+                .setProperty("hibernate.hbm2ddl.auto", "create-drop");
+        try (var factory = configuration.buildSessionFactory()) {
+            Aventure aventure = new Aventure("Voyage", 5);
+            Personnage personnage = new Personnage("Arthur", "Roi");
+            personnage.ajouterHistorique("Couronnement");
+            personnage.ajouterObjetInventaire("Potion");
+            personnage.ajouterObjetInventaire("Épée");
+            personnage.ajouterObjetInventaire("Potion");
+            aventure.ajouterGroupe(personnage);
+            Communaute communaute = new Communaute("Camelot", TailleCommunaute.values()[0]);
+            communaute.setDescription("Une cité fortifiée");
+            communaute.setDirigeant(new Personnage("Reine", "Dirigeante"));
+            communaute.getDirigeant().ajouterObjetInventaire("Couronne");
+            communaute.ajouterIndividuNotable(new Personnage("Merlin", "Mage"));
+            aventure.ajouterGroupe(communaute);
+            aventure.ajouterGroupe(new Communaute("Village", TailleCommunaute.values()[0]));
+            var entity = AventureMapper.toEntity(aventure);
+            factory.inTransaction(session -> session.persist(entity));
+            factory.inTransaction(session -> {
+                var restored = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()));
+                Personnage saved = (Personnage) restored.getGroupes().getFirst();
+                assertEquals("Roi", saved.getDescription());
+                assertEquals("Couronnement", saved.getHistorique());
+                assertEquals(List.of("Potion", "Épée", "Potion"), saved.getInventaire());
+                Communaute community = (Communaute) restored.getGroupes().get(1);
+                assertEquals("Une cité fortifiée", community.getDescription());
+                assertEquals(List.of("Couronne"), community.getDirigeant().getInventaire());
+                assertEquals("Merlin", community.getIndividusNotables().getFirst().getNom());
+                assertNull(((Communaute) restored.getGroupes().get(2)).getDirigeant());
+                session.find(AventureEntity.class, entity.getId()).getPersonnages().getFirst()
+                        .getInventaire().remove(0);
+            });
+            factory.inTransaction(session -> assertEquals(List.of("Épée", "Potion"),
+                    AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()))
+                            .getGroupes().stream().filter(Personnage.class::isInstance)
+                            .map(Personnage.class::cast).findFirst().orElseThrow().getInventaire()));
+        }
+    }
+}

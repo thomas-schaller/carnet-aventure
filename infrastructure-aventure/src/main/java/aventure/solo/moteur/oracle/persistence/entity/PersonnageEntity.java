@@ -23,6 +23,19 @@ public class PersonnageEntity {
     @CollectionTable(name = "personnage_historique")
     private List<String> historique = new ArrayList<>();
 
+    @ElementCollection
+    @CollectionTable(name = "personnage_inventaire")
+    @OrderColumn(name = "position")
+    private List<String> inventaire = new ArrayList<>();
+
+    public List<String> getInventaire() {
+        return inventaire;
+    }
+
+    public void setInventaire(List<String> inventaire) {
+        this.inventaire = inventaire;
+    }
+
     @ManyToOne
     @JoinColumn(name = "aventure_id")
     private AventureEntity aventure;

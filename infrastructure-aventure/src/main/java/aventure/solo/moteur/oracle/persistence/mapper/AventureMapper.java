@@ -31,8 +31,8 @@ public class AventureMapper {
 
         entity.setPersonnages(
                 new ArrayList<>(aventure.getGroupes().stream()
-                        .filter(PersonnageNonJoueur.class::isInstance)
-                        .map(PersonnageNonJoueur.class::cast)
+                        .filter(Personnage.class::isInstance)
+                        .map(Personnage.class::cast)
                         .map( p -> toEntity(p, entity))
                         .toList())
         );
@@ -56,12 +56,14 @@ public class AventureMapper {
         return entity;
     }
 
-    public static PersonnageEntity toEntity(PersonnageNonJoueur personnageNonJoueur, AventureEntity aventureEntity) {
+    public static PersonnageEntity toEntity(Personnage personnage, AventureEntity aventureEntity) {
 
+        if (personnage == null) return null;
         PersonnageEntity entity = new PersonnageEntity();
-        entity.setName(personnageNonJoueur.getNom());
-        entity.setDescription(personnageNonJoueur.getDescription());
-        entity.setHistorique(personnageNonJoueur.getAllHistorique());
+        entity.setName(personnage.getNom());
+        entity.setDescription(personnage.getDescription());
+        entity.setHistorique(new ArrayList<>(personnage.getAllHistorique()));
+        entity.setInventaire(new ArrayList<>(personnage.getInventaire()));
         entity.setAventure(aventureEntity);
         return entity;
     }
@@ -70,6 +72,7 @@ public class AventureMapper {
 
         CommunauteEntity entity = new CommunauteEntity();
         entity.setNom(communaute.getNom());
+        entity.setDescription(communaute.getDescription());
         entity.setTaille(communaute.getTaille());
         entity.setCalamiteActuelle(communaute.getCalamiteActuelle());
         entity.setEstCelebrePour(communaute.getEstCelebrePour());
@@ -112,6 +115,7 @@ public class AventureMapper {
                 aventure.ajouterGroupe(toDomain(p))
         );
 
+        entity.getCommunautes().forEach(c -> aventure.ajouterGroupe(toDomain(c)));
         return aventure;
     }
 
@@ -128,13 +132,16 @@ public class AventureMapper {
         return scene;
     }
 
-    public static PersonnageNonJoueur toDomain(PersonnageEntity entity){
-        PersonnageNonJoueur personnageNonJoueur = new PersonnageNonJoueur(entity.getName(), entity.getDescription());
-        entity.getHistorique().forEach(personnageNonJoueur::ajouterHistorique);
-        return personnageNonJoueur;
+    public static Personnage toDomain(PersonnageEntity entity){
+        if (entity == null) return null;
+        Personnage personnage = new Personnage(entity.getName(), entity.getDescription());
+        entity.getHistorique().forEach(personnage::ajouterHistorique);
+        entity.getInventaire().forEach(personnage::ajouterObjetInventaire);
+        return personnage;
     }
     public static Communaute toDomain(CommunauteEntity entity){
         Communaute communaute = new Communaute(entity.getNom(),entity.getTaille());
+        communaute.setDescription(entity.getDescription());
         communaute.setTraitsDistinctifs(entity.getTraitsDistinctifs());
         communaute.setLieuxInteret(entity.getLieuxInteret());
         communaute.setEstCelebrePour(entity.getEstCelebrePour());

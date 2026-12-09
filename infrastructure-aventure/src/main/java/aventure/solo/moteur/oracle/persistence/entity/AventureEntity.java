@@ -89,6 +89,10 @@ public class AventureEntity {
         this.personnages = personnages;
     }
 
+    public List<CommunauteEntity> getCommunautes() {
+        return communautes;
+    }
+
     public void setCommunautes(List<CommunauteEntity> communautes) {
         this.communautes = communautes;
     }

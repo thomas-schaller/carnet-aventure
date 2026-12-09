@@ -2,7 +2,7 @@ package aventure.solo.mapper;
 
 import aventure.solo.dto.PersonnageDTO;
 import aventure.solo.model.Groupe;
-import aventure.solo.model.PersonnageNonJoueur;
+import aventure.solo.model.Personnage;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -11,24 +11,28 @@ import org.mapstruct.MappingTarget;
 @Mapper(componentModel = "spring")
 public interface PersonnageMapper {
 
-    PersonnageNonJoueur toDomain(PersonnageDTO dto);
+    @Mapping(target = "inventaire", ignore = true)
+    Personnage toDomain(PersonnageDTO dto);
 
     @Mapping(target = "name", source = "nom")
-    PersonnageDTO toDTO(PersonnageNonJoueur pnj);
+    PersonnageDTO toDTO(Personnage personnage);
 
     default PersonnageDTO toDTO(Groupe groupe) {
-        if (groupe instanceof PersonnageNonJoueur pnj) {
-            return toDTO(pnj);
+        if (groupe instanceof Personnage personnage) {
+            return toDTO(personnage);
         }
         return null;
     }
 
     @AfterMapping
-    default void enrichDomain(PersonnageDTO dto, @MappingTarget PersonnageNonJoueur pnj) {
+    default void enrichDomain(PersonnageDTO dto, @MappingTarget Personnage personnage) {
+        if (dto.getInventaire() != null) {
+            dto.getInventaire().forEach(personnage::ajouterObjetInventaire);
+        }
         if (dto.getHistorique() != null && !dto.getHistorique().isBlank()) {
             for (String h : dto.getHistorique().split("\n")) {
                 if (!h.isBlank()) {
-                    pnj.ajouterHistorique(h);
+                    personnage.ajouterHistorique(h);
                 }
             }
         }

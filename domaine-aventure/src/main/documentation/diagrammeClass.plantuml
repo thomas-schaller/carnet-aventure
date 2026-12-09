@@ -1,34 +1,24 @@
 @startuml
-class Personnage{
--String nom
--String apparence
--String personnalite
--String[] historique
+class Groupe {
+ -String nom
+ -String description
  +getNom() String
- +getApparence() String
- +getAllHistorique() String[]
- +addHistorique(String historique) void
- +getAlignement() Alignement
- +getLangues() Langue[]
+ +getDescription() String
+ +setDescription(String description) void
 }
-
-class PersonnageJoueur
-
-class PersonnageNonJoueur{
-int facteurPuissance
+class Personnage {
+ -List<String> historique
+ -List<String> inventaire
+ +getHistorique() String
+ +getAllHistorique() List<String>
+ +ajouterHistorique(String event) void
+ +getInventaire() List<String>
+ +ajouterObjetInventaire(String objet) void
+ +retirerObjetInventaire(String objet) void
 }
-
-
-enum Alignement {
-String alignement
-}
-
-enum Langue {
-String langue
-}
-Personnage <|--  PersonnageNonJoueur
-Personnage <|-- PersonnageJoueur
-Personnage --> Alignement
-Personnage --> "0..*" Langue
-
+class Communaute
+Groupe <|-- Personnage
+Groupe <|-- Communaute
+Communaute --> "0..1" Personnage : dirigeant
+Communaute --> "0..*" Personnage : individus notables
 @enduml

@@ -1,25 +1,28 @@
 package aventure.solo.model;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-class PersonnageNonJoueurTest {
+class PersonnageTest {
 
     private final String nomPersonnage = "Bital Velyn";
     private final String descriptionPersonnage ="un barde très connu à la côte des épées.";
     String historique1= "Il cherche un compagnon pour voyager jusqu'à la ville de Baldur.";
-    PersonnageNonJoueur personnageNonJoueur;
+    Personnage personnage;
     /**
-     * A la creation, un personnage a un nom, une description et un historique vide
+     * A la creation, un personnage a un nom, une description et un historique vide, il n'est pas un personnage joueur et son inventaire est vide.
      */
     @Test
     public void testInitPersonnage()
     {
-        assertEquals(nomPersonnage, personnageNonJoueur.getNom());
-        assertEquals(descriptionPersonnage, personnageNonJoueur.getDescription());
-        assertEquals("", personnageNonJoueur.getHistorique());
+        assertEquals(nomPersonnage, personnage.getNom());
+        assertEquals(descriptionPersonnage, personnage.getDescription());
+        assertEquals("", new Personnage(nomPersonnage, descriptionPersonnage).getHistorique());
+        assertTrue(personnage.getInventaire().isEmpty());
+        assertFalse(personnage.estJoueur());
     }
 
     /**
@@ -28,9 +31,31 @@ class PersonnageNonJoueurTest {
 
     @Test
     public void testModifierDescription(){
-        String nouvelleDescription = personnageNonJoueur.getDescription()+"Il est jeune et beau.";
-        personnageNonJoueur.setDescription(nouvelleDescription);
-        assertEquals(nouvelleDescription, personnageNonJoueur.getDescription());
+        String nouvelleDescription = personnage.getDescription()+"Il est jeune et beau.";
+        personnage.setDescription(nouvelleDescription);
+        assertEquals(nouvelleDescription, personnage.getDescription());
+    }
+
+    @Test
+    public void testAjoutObjetInventaire(){
+        String objet1 = "un luth";
+        String objet2 = "une épée";
+        personnage.ajouterObjetInventaire(objet1);
+        personnage.ajouterObjetInventaire(objet2);
+        assertEquals(2, personnage.getInventaire().size());
+        assertTrue(personnage.getInventaire().contains(objet1));
+        assertTrue(personnage.getInventaire().contains(objet2));
+    }
+
+    @Test
+    public void testRetirerObjetInventaire(){
+        String objet1 = "un luth";
+        String objet2 = "une épée";
+        personnage.ajouterObjetInventaire(objet1);
+        personnage.ajouterObjetInventaire(objet2);
+        personnage.retirerObjetInventaire(objet1);
+        assertEquals(1, personnage.getInventaire().size());
+        assertTrue(personnage.getInventaire().contains(objet2));
     }
 
     /** l'historique du personnage peut s'étoffer
@@ -40,13 +65,21 @@ class PersonnageNonJoueurTest {
     public void testAjoutHistorique() {
 
         String historique2= "Son luth a été volé par Silas.";
-        personnageNonJoueur.ajouterHistorique(historique2);
-        assertEquals(historique1+"\n"+historique2, personnageNonJoueur.getHistorique());
+        personnage.ajouterHistorique(historique2);
+        assertEquals(historique1+"\n"+historique2, personnage.getHistorique());
     }
 
+    @Test
+    public void testEstJoueur() {
+        personnage.setEstJoueur(true);
+        assertTrue(personnage.estJoueur());
+        personnage.setEstJoueur(false);
+        assertFalse(personnage.estJoueur());
+    }
+    
     @BeforeEach
     public void initPersonnage(){
-        personnageNonJoueur = new PersonnageNonJoueur(nomPersonnage, descriptionPersonnage);
-        personnageNonJoueur.ajouterHistorique(historique1);
+        personnage = new Personnage(nomPersonnage, descriptionPersonnage);
+        personnage.ajouterHistorique(historique1);
     }
 }

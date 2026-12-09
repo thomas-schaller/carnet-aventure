@@ -2,6 +2,7 @@ import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { AventureService } from './aventure.service';
 import { Aventure } from '../common/aventure.model';
 import { Scene } from '../common/scene.model';
+import { Personnage } from '../common/personnage.model';
 import { tap, throwError, switchMap, map } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -111,7 +112,7 @@ constructor(private service: AventureService) {
     );
   }
 
-  addPersonnage(personnage: any) {
+  addPersonnage(personnage: Personnage) {
      if (!this._selectedId()) return;
     this.service.addPersonnage(this._selectedId()!, personnage).subscribe(() => {
       this.loadAll();

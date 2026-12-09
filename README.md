@@ -40,17 +40,20 @@ Ce sont les différentes intrigues poursuivies par les personnages joueurs.
 
 
 ### Les Personnages
-Il y a deux types de personnages:
-* les personnages joueurs,
-* les personnages non joueurs.
 
-Les joueurs incarnent chacun un ou plusieurs personnages et contrôlent ces derniers, ce sont les personnages joueurs.
+Un personnage a au minimum un nom et une description. La description concerne son apparence et sa personnalité.
+Il peut avoir un inventaire qui est une liste d'objets.
+Il peut avoir une fiche de personnage.
+Une fiche de personnage peut être complête ou simplifiée.
+Un personnage peut-être incarné par un joueur et dans ce cas, le personnage a une fiche de personnage complête.
+
+Les joueurs incarnent chacun un ou plusieurs personnages et contrôlent alorsces derniers, ce sont les personnages joueurs.
 Ces personnages joueurs peuvent rencontrer d'autres personnages durant leurs aventures et peuvent intéragir avec eux. Ce sont les personnages non joueurs.
 
-Il est nécessaire de lister les personnages rencontrés par les personnages joueurs notamment lors de la création d'intrigues ou lors de rencontres.
+Les personnages ont un historique. C'est à dire un liste de choses qu'ils ont faites, dits ou leur est arrivé.
 
-Un personnage a un nom, une apparence et une personnalité.
-Un personnage joueur 
+Il est nécessaire de lister les personnages rencontrés par les personnages joueurs.
+
 
 ## L'oracle
 Il est constitué :

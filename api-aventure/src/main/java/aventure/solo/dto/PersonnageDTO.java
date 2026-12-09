@@ -1,6 +1,8 @@
 package aventure.solo.dto;
 
 import lombok.Data;
+import java.util.ArrayList;
+import java.util.List;
 
 
 @Data
@@ -13,5 +15,7 @@ public class PersonnageDTO {
 
     //l'historique du personnage dans l'aventure
     private String historique;
+
+    private List<String> inventaire = new ArrayList<>();
 
 }
