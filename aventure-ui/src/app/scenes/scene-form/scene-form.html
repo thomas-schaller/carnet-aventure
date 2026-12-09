@@ -5,35 +5,21 @@
                     <mat-label>Titre</mat-label>
                     <input matInput type="text" [formControl]="titre" />
                 </mat-form-field>
-                <div class="flex flex-col gap-3">
-                    <span class="font-medium">Image de la scène</span>
-                    <input #imageInput id="scene-image" type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif"
-                        [disabled]="saving || readingImage" (change)="importImage($event)" aria-describedby="scene-image-help" />
-                    <button matButton="filled" type="button" class="self-start" [disabled]="saving || readingImage"
-                        (click)="imageInput.click()" aria-describedby="scene-image-help">
-                        <span class="material-symbols-outlined" aria-hidden="true">upload</span>
-                        {{ image.value ? 'Remplacer l’image' : 'Importer une image' }}
-                    </button>
-                    <p id="scene-image-help" class="text-sm">PNG, JPEG, WebP ou GIF — 5 Mo maximum.</p>
-                    @if (readingImage) { <p role="status">Chargement de l’image…</p> }
-                    @if (imageError) { <p role="alert">{{ imageError }}</p> }
-                    @if (image.value; as image) {
-                        <img [src]="image" alt="Aperçu de l’image de la scène" class="max-h-80 w-full rounded-xl object-contain" />
-                        <button matButton type="button" class="self-start" [disabled]="saving || readingImage" (click)="removeImage()">Retirer l’image</button>
-                    }
-                </div>
                 <quill-editor class="block overflow-hidden rounded-xl" placeholder="Description" [modules]="editorModules"
-                    theme="snow" [formControl]="description" [style]="{ height: '320px' }">
+                    theme="snow" [formControl]="description" >
                 </quill-editor>
                 @if (error) {
                     <p role="alert">{{ error }}</p>
                 }
                 <div class="flex justify-center gap-4">
-                    <button matButton="filled" type="submit" [disabled]="saving || readingImage">
-                        <span class="material-symbols-outlined" aria-hidden="true">{{ sceneId() ? 'save' : 'add' }}</span>
-                        <span>{{ sceneId() ? 'Valider les modifications' : 'Ajouter la scène' }}</span>
+                    <button matButton type="button" [disabled]="saving" (click)="cancelled.emit()">
+                        <mat-icon>cancel</mat-icon>
+                        <span>Annuler</span>
                     </button>
-                    <button matButton type="button" [disabled]="saving" (click)="cancelled.emit()">Annuler</button>
+                    <button matButton="filled" type="submit" [disabled]="saving || readingImage">
+                        <mat-icon>{{ sceneId() ? 'save' : 'add' }}</mat-icon>
+                        <span>{{ sceneId() ? 'Sauvegarder' : 'Ajouter la scène' }}</span>
+                    </button>
                 </div>
             </form>
         </mat-card>

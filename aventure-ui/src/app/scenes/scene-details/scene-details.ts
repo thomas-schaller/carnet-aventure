@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { AventureStore } from '../../aventures/aventure.store';
 import { SceneForm } from '../scene-form/scene-form';
 
 @Component({
   selector: 'app-scene-details',
-  imports: [RouterLink, MatButtonModule, MatCardModule, SceneForm],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatCardModule, SceneForm],
   templateUrl: './scene-details.html',
   changeDetection: ChangeDetectionStrategy.Eager,
 })

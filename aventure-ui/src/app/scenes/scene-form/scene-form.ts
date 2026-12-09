@@ -4,12 +4,13 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { QuillModule } from 'ngx-quill';
 import { AventureStore } from '../../aventures/aventure.store';
 import { Scene } from '../../common/scene.model';
 @Component({
   selector: 'app-scene-form',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, QuillModule],
+  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, QuillModule],
   templateUrl: './scene-form.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './scene-form.scss',
