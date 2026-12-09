@@ -1,14 +1,14 @@
 package aventure.solo.model;
 
-import aventure.solo.value.TailleCommunaute;
-
 import java.util.ArrayList;
 import java.util.List;
 
+import aventure.solo.value.TailleCommunaute;
+
 public class Communaute extends Groupe{
         private final TailleCommunaute taille;
-    private PersonnageNonJoueur dirigeant;
-    private final List<PersonnageNonJoueur> individusNotables = new ArrayList<>();
+    private Personnage dirigeant;
+    private final List<Personnage> individusNotables = new ArrayList<>();
     private String calamiteActuelle;
     private String traitsDistinctifs;
     private String estCelebrePour;
@@ -25,19 +25,19 @@ public class Communaute extends Groupe{
         this.taille = taille;
     }
 
-    public PersonnageNonJoueur getDirigeant() {
+    public Personnage getDirigeant() {
         return dirigeant;
     }
 
-    public void setDirigeant(PersonnageNonJoueur dirigeant) {
+    public void setDirigeant(Personnage dirigeant) {
         this.dirigeant = dirigeant;
     }
 
-    public List<PersonnageNonJoueur> getIndividusNotables() {
+    public List<Personnage> getIndividusNotables() {
         return individusNotables;
     }
 
-    public void ajouterIndividuNotable(PersonnageNonJoueur individuNotable) {
+    public void ajouterIndividuNotable(Personnage individuNotable) {
         this.individusNotables.add(individuNotable);
     }
 

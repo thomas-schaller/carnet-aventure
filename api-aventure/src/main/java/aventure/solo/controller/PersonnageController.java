@@ -1,6 +1,7 @@
 package aventure.solo.controller;
 
 import aventure.solo.application.AjoutPersonnageUseCase;
+import aventure.solo.application.ModifierTypePersonnageUseCase;
 import aventure.solo.dto.PersonnageDTO;
 import aventure.solo.mapper.PersonnageMapper;
 import org.springframework.web.bind.annotation.*;
@@ -12,11 +13,22 @@ import java.util.UUID;
 public class PersonnageController {
     AjoutPersonnageUseCase usecase;
     PersonnageMapper mapper;
+    private final ModifierTypePersonnageUseCase modifierType;
 
-    public PersonnageController(AjoutPersonnageUseCase usecase,PersonnageMapper mapper)
+    public PersonnageController(AjoutPersonnageUseCase usecase, PersonnageMapper mapper, ModifierTypePersonnageUseCase modifierType)
     {
+        this.modifierType = modifierType;
         this.usecase = usecase;
         this.mapper=mapper;
+    }
+
+    public record TypePersonnage(Boolean estJoueur) { }
+
+    @PutMapping("/{id}/personnage/{personnageId}/type")
+    public void modifierType(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId,
+                             @RequestBody TypePersonnage type) {
+        if (type.estJoueur() == null) throw new IllegalArgumentException("Précisez si le personnage est joueur ou non.");
+        modifierType.execute(id, personnageId, type.estJoueur());
     }
 
     @PostMapping("/{id}/personnage")

@@ -1,0 +1,233 @@
+<form [formGroup]="form" (submit)="$event.preventDefault()" class="flex flex-col gap-4">
+  <h3 class="text-xl">Création de la fiche de {{ personnage().name }}</h3>
+  <p>{{ definition().libelle }} · {{ personnage().estJoueur ? 'Personnage joueur (PJ)' : 'Personnage non-joueur (PNJ)' }}</p>
+  <nav aria-label="Étapes de création" class="flex flex-wrap gap-2">
+    @for (titre of titres; track $index) {
+      <button matButton type="button" [attr.aria-current]="etape() === $index ? 'step' : null" (click)="etape.set($index)">{{ $index + 1 }}. {{ titre }}</button>
+    }
+  </nav>
+  @if ((personnage().fiche?.niveau ?? 1) > 1) {
+    <p>Cette fiche appartient à un personnage déjà avancé. Ses scores sont conservés ; ce parcours de création débutante peut être enregistré en brouillon.</p>
+  }
+  <div formGroupName="identite" class="flex flex-col gap-3">
+    @if (etape() === 0) {
+      @if (dnd()) {
+        <p>Choisissez une classe, puis l’historique et l’espèce. Le personnage débute au niveau 1.</p>
+        <mat-form-field><mat-label>Classe</mat-label><mat-select formControlName="classe" (selectionChange)="choisirClasse()">
+          @for (classe of definition().classes; track classe.id) { <mat-option [value]="classe.id">{{ classe.libelle }}</mat-option> }
+        </mat-select></mat-form-field>
+        @if (classe(); as classe) { <p>Dé de vie : d{{ classe.deVie }} · {{ classe.nombreCompetences }} compétences de classe à choisir.</p> }
+        <mat-form-field><mat-label>Historique</mat-label><mat-select formControlName="origine" (selectionChange)="choisirOrigine()">
+          @for (origine of definition().origines; track origine.id) { <mat-option [value]="origine.id">{{ origine.libelle }}</mat-option> }
+        </mat-select></mat-form-field>
+        @if (origine(); as origine) { <p>Don d’origine : {{ origine.don }}. Les deux compétences de l’historique sont ajoutées automatiquement.</p> }
+        <mat-form-field><mat-label>Espèce</mat-label><mat-select formControlName="espece" (selectionChange)="choisirEspece()">
+          @for (espece of definition().especes; track espece) { <mat-option [value]="espece">{{ libelle(espece) }}</mat-option> }
+        </mat-select></mat-form-field>
+      } @else {
+        <p>Choisissez une culture héroïque, puis une vocation. L’Anneau Unique n’utilise pas de niveau global.</p>
+        <mat-form-field><mat-label>Culture héroïque</mat-label><mat-select formControlName="culture" (selectionChange)="choisirCulture()">
+          @for (culture of definition().cultures; track culture.id) { <mat-option [value]="culture.id">{{ culture.libelle }}</mat-option> }
+        </mat-select></mat-form-field>
+        <mat-form-field><mat-label>Vocation</mat-label><mat-select formControlName="vocation">
+          @for (vocation of definition().vocations; track vocation.id) { <mat-option [value]="vocation.id">{{ vocation.libelle }}</mat-option> }
+        </mat-select></mat-form-field>
+      }
+    }
+    @if (etape() === 1 && dnd()) {
+      <mat-form-field><mat-label>Méthode des caractéristiques</mat-label><mat-select formControlName="methode">
+        <mat-option value="STANDARD">Série standard : 15, 14, 13, 12, 10, 8</mat-option>
+        <mat-option value="ACHAT">Achat de caractéristiques : 27 points</mat-option>
+        <mat-option value="DES">Six jets de 4d6, trois meilleurs dés</mat-option>
+      </mat-select></mat-form-field>
+      <p>Les augmentations proviennent de l’historique : +2 et +1 sur deux caractéristiques différentes, ou +1 sur chacune des trois autorisées.</p>
+    }
+    @if (etape() === 2) {
+      @if (dnd()) {
+        @if (definition().lignages?.[identite.controls['espece'].value]; as lignages) {
+          <mat-form-field><mat-label>Ascendance ou lignage</mat-label><mat-select formControlName="lignage">
+            @for (lignage of lignages; track lignage) { <mat-option [value]="lignage">{{ libelle(lignage) }}</mat-option> }
+          </mat-select></mat-form-field>
+        }
+        @if (identite.controls['espece'].value === 'HUMAIN') {
+          <mat-form-field><mat-label>Don d’origine supplémentaire de l’humain</mat-label><mat-select formControlName="donHumain" (selectionChange)="nettoyerCompetences()">
+            @for (don of definition().donsOrigine; track don) { <mat-option [value]="don">{{ don }}</mat-option> }
+          </mat-select></mat-form-field>
+        }
+        @if (classe()?.id === 'CLERC' || classe()?.id === 'DRUIDE') {
+          <mat-form-field><mat-label>Ordre divin ou primordial</mat-label><mat-select formControlName="ordre">
+            <mat-option value="MARTIAL">{{ classe()?.id === 'CLERC' ? 'Protecteur' : 'Gardien' }}</mat-option>
+            <mat-option value="MAGIQUE">{{ classe()?.id === 'CLERC' ? 'Thaumaturge' : 'Magicien' }}</mat-option>
+          </mat-select></mat-form-field>
+        }
+        @if (origine()?.don === 'Doué' || identite.controls['donHumain'].value === 'Doué') {
+          <mat-form-field><mat-label>Outils choisis avec le don Doué (un par ligne)</mat-label><textarea matInput formControlName="outilsDon" (input)="nettoyerCompetences()"></textarea></mat-form-field>
+        }
+        <mat-form-field><mat-label>Maîtrises d’outils (historique et classe)</mat-label><textarea matInput formControlName="outils"></textarea></mat-form-field>
+        <mat-form-field><mat-label>Sorts, tours de magie et choix associés</mat-label><textarea matInput formControlName="sorts"></textarea></mat-form-field>
+      } @else {
+        <mat-form-field><mat-label>Âge en années</mat-label><input matInput inputmode="numeric" formControlName="age" /></mat-form-field>
+        <mat-form-field><mat-label>Première particularité culturelle</mat-label><mat-select formControlName="particularite1">@for (trait of culture()?.particularites; track trait) { <mat-option [value]="trait">{{ trait }}</mat-option> }</mat-select></mat-form-field>
+        <mat-form-field><mat-label>Deuxième particularité culturelle</mat-label><mat-select formControlName="particularite2">@for (trait of culture()?.particularites; track trait) { <mat-option [value]="trait">{{ trait }}</mat-option> }</mat-select></mat-form-field>
+        <mat-form-field><mat-label>Vertu initiale</mat-label><mat-select formControlName="vertu">
+          @for (vertu of definition().vertus; track vertu) { <mat-option [value]="vertu">{{ libelle(vertu) }}</mat-option> }
+        </mat-select></mat-form-field>
+        @if (identite.controls['vertu'].value === 'PROUESSE') {
+          <mat-form-field><mat-label>Attribut dont le seuil est réduit de 1</mat-label><mat-select formControlName="attributProuesse">
+            @for (nom of definition().caracteristiques; track nom) { <mat-option [value]="nom">{{ libelle(nom) }}</mat-option> }
+          </mat-select></mat-form-field>
+        }
+        <mat-form-field><mat-label>Récompense initiale</mat-label><mat-select formControlName="typeRecompense">
+          @for (recompense of definition().recompenses; track recompense) { <mat-option [value]="recompense">{{ libelle(recompense) }}</mat-option> }
+        </mat-select></mat-form-field>
+        <mat-form-field><mat-label>Récompense initiale et équipement concerné</mat-label><input matInput formControlName="recompense" /></mat-form-field>
+      }
+      <mat-form-field><mat-label>Équipement initial choisi dans les règles</mat-label><textarea matInput formControlName="equipement"></textarea></mat-form-field>
+      <mat-form-field><mat-label>Aptitudes et choix particuliers (classe, espèce, culture, vocation, dons)</mat-label><textarea matInput formControlName="aptitudes"></textarea></mat-form-field>
+      <p>Consignez les choix complémentaires à partir du livre : sorts, équipement et effets particuliers. Le contrôle automatique ci-dessous porte sur les caractéristiques, compétences et budgets de création ; il ne valide pas le contenu de ces notes.</p>
+    }
+  </div>
+  @if (etape() === 1) {
+    @if (!dnd() ? culture() : undefined; as culture) {
+      <p>Choisissez l’une des {{ culture.attributs.length }} répartitions proposées par {{ culture.libelle }}. Ce choix ne dépense pas de points d’expérience ; les rangs de compétence de base restent ceux de la culture.</p>
+      <mat-form-field><mat-label>Répartition culturelle des attributs</mat-label><mat-select [formControl]="repartitionCulture" (selectionChange)="repartition($event.value)">
+        @for (attributs of culture.attributs; track $index) { <mat-option [value]="$index">Corps {{ attributs[0] }} · Cœur {{ attributs[1] }} · Esprit {{ attributs[2] }}</mat-option> }
+      </mat-select></mat-form-field>
+    }
+    <div formGroupName="scoresBase" class="grid gap-3 sm:grid-cols-3">
+      @for (nom of definition().caracteristiques; track nom) {
+        <mat-form-field><mat-label>{{ libelle(nom) }} — base</mat-label><input matInput type="number" [formControlName]="nom" [readonly]="!dnd()" /></mat-form-field>
+      }
+    </div>
+    @if (dnd() || culture()?.id === 'DUNEDAIN') {
+      @if (!dnd()) { <p aria-live="polite">Rôdeur du Nord : {{ bonusCultureRestant() }} point de bonus d’attribut disponible sur 1. Ce bonus est indépendant des 10 points d’expérience.</p> }
+      <div formGroupName="ajustements" class="grid gap-3 sm:grid-cols-3">
+        @for (nom of definition().caracteristiques; track nom) {
+          <mat-form-field><mat-label>{{ libelle(nom) }} — augmentation</mat-label><input matInput type="number" [formControlName]="nom" min="0" [max]="dnd() ? 2 : 1" (input)="corrigerAjustementCulture(nom)" /></mat-form-field>
+        }
+      </div>
+    }
+    @if (dnd() && identite.controls['methode'].value === 'DES') {
+      <div formGroupName="identite" class="grid gap-3 sm:grid-cols-2">
+        @for (nom of definition().caracteristiques; track nom) {
+          <mat-form-field><mat-label>4 dés pour {{ libelle(nom) }}</mat-label><input matInput [formControlName]="'des_' + nom" placeholder="6, 4, 3, 1" /></mat-form-field>
+        }
+      </div>
+    }
+    @if (!dnd()) {
+      <div formGroupName="identite" class="grid gap-3 sm:grid-cols-2">
+        <mat-form-field><mat-label>Compétence de combat culturelle (rang 2)</mat-label><mat-select formControlName="armePrincipale" (selectionChange)="choisirArmes()">
+          @for (nom of culture()?.armes; track nom) { <mat-option [value]="nom">{{ libelle(nom) }}</mat-option> }
+        </mat-select></mat-form-field>
+        <mat-form-field><mat-label>Autre compétence de combat (rang 1)</mat-label><mat-select formControlName="armeSecondaire" (selectionChange)="choisirArmes()">
+          @for (nom of armes; track nom) { @if (nom !== identite.controls['armePrincipale'].value) { <mat-option [value]="nom">{{ libelle(nom) }}</mat-option> } }
+        </mat-select></mat-form-field>
+      </div>
+    }
+    <div formGroupName="selections" class="flex flex-col gap-3">
+      @if (dnd()) {
+        <h4>Compétences accordées par l’historique</h4>
+        @if (origine(); as historique) {
+          <p>{{ historique.libelle }} vous accorde automatiquement :</p>
+          <ul class="list-disc pl-5">@for (nom of competencesHistorique(); track nom) { <li>{{ libelle(nom) }} — déjà acquise</li> }</ul>
+        } @else { <p>Choisissez d’abord votre historique à l’étape 1.</p> }
+        <h4>Compétences à choisir pour la classe</h4>
+        @if (classe(); as classe) {
+          <p>{{ classe.libelle }} : choisissez {{ classe.nombreCompetences }} compétences dans la liste de classe. Celles de l’historique sont déjà acquises et retirées de cette liste.</p>
+          <mat-form-field><mat-label>Compétences de {{ classe.libelle }}</mat-label><mat-select formControlName="competencesClasse" multiple (selectionChange)="nettoyerCompetences()">
+            @for (nom of competencesClasseDisponibles(); track nom) { <mat-option [value]="nom" [disabled]="selectionPleine('competencesClasse', nom, classe.nombreCompetences)">{{ libelle(nom) }}</mat-option> }
+          </mat-select><mat-hint>{{ selection('competencesClasse').length }} / {{ classe.nombreCompetences }} choisies</mat-hint></mat-form-field>
+        } @else { <p>Choisissez d’abord votre classe à l’étape 1.</p> }
+        <h4>Compétences liées à l’espèce</h4>
+        @if (definition().competencesEspeces?.[identite.controls['espece'].value]) {
+          <p>{{ identite.controls['espece'].value === 'ELFE' ? 'L’elfe choisit Intuition, Perception ou Survie (Sens aiguisés).' : 'L’humain choisit une compétence supplémentaire.' }} Les compétences déjà acquises sont exclues.</p>
+          <mat-form-field><mat-label>Compétence supplémentaire de l’espèce</mat-label><mat-select formControlName="competencesEspece" multiple (selectionChange)="nettoyerCompetences()">
+            @for (nom of competencesEspeceDisponibles(); track nom) { <mat-option [value]="nom" [disabled]="selectionPleine('competencesEspece', nom, 1)">{{ libelle(nom) }}</mat-option> }
+          </mat-select><mat-hint>{{ selection('competencesEspece').length }} / 1 choisie</mat-hint></mat-form-field>
+        } @else if (identite.controls['espece'].value) {
+          <p>Cette espèce n’accorde pas de compétence supplémentaire à sélectionner.</p>
+        } @else { <p>Choisissez d’abord votre espèce à l’étape 1.</p> }
+        @if (nombreMaitrisesDon()) {
+          <mat-form-field><mat-label>Compétences choisies avec le don Doué</mat-label><mat-select formControlName="competencesDon" multiple (selectionChange)="nettoyerCompetences()">
+            @for (nom of competencesDonDisponibles(); track nom) { <mat-option [value]="nom" [disabled]="selectionPleine('competencesDon', nom, maximumCompetencesDon())">{{ libelle(nom) }}</mat-option> }
+          </mat-select><mat-hint>{{ selection('competencesDon').length }} compétences / {{ maximumCompetencesDon() }} disponibles après les outils</mat-hint></mat-form-field>
+          <p>{{ nombreMaitrisesDon() }} maîtrises de compétences ou d’outils au total pour le don Doué. Les outils se renseignent à l’étape suivante.</p>
+        }
+        @if (classe()?.id === 'ROUBLARD') {
+          <mat-form-field><mat-label>Deux expertises parmi les maîtrises acquises</mat-label><mat-select formControlName="expertises" multiple>
+            @for (nom of maitrisesAcquises(); track nom) { <mat-option [value]="nom" [disabled]="selectionPleine('expertises', nom, 2)">{{ libelle(nom) }}</mat-option> }
+          </mat-select><mat-hint>{{ selection('expertises').length }} / 2 choisies</mat-hint></mat-form-field>
+        }
+        <mat-form-field><mat-label>Deux langues en plus du commun</mat-label><mat-select formControlName="langues" multiple>
+          @for (nom of definition().langues; track nom) { @if (nom !== 'COMMUN') { <mat-option [value]="nom">{{ libelle(nom) }}</mat-option> } }
+        </mat-select></mat-form-field>
+      } @else {
+        <mat-form-field><mat-label>Compétence favorite de culture (1 choix)</mat-label><mat-select formControlName="favoriCulture" multiple>
+          @for (nom of culture()?.favoris; track nom) { <mat-option [value]="nom">{{ libelle(nom) }}</mat-option> }
+        </mat-select></mat-form-field>
+        @if (identite.controls['vertu'].value === 'MAITRISE') {
+          <mat-form-field><mat-label>Deux compétences favorites supplémentaires de la vertu Maîtrise</mat-label><mat-select formControlName="favorisVertu" multiple>
+            @for (nom of definition().competences; track nom) { @if (!armes.includes(nom)) { <mat-option [value]="nom">{{ libelle(nom) }}</mat-option> } }
+          </mat-select></mat-form-field>
+        }
+        <mat-form-field><mat-label>Compétences favorites de vocation (2 choix)</mat-label><mat-select formControlName="favorisVocation" multiple>
+          @for (nom of vocation()?.favoris; track nom) { <mat-option [value]="nom">{{ libelle(nom) }}</mat-option> }
+        </mat-select></mat-form-field>
+      }
+    </div>
+    @if (!dnd()) {
+      @if (culture()) {
+        <h4>Expérience antérieure : 10 points à répartir</h4>
+        <p role="status" aria-live="polite" class="rounded-lg border border-emerald-700 p-3 font-semibold" data-testid="budget-experience">
+          {{ pointsRestants() }} points disponibles sur 10 · {{ pointsDepenses() }} dépensés
+        </p>
+        <p>Chaque compétence commence au rang de base indiqué. Augmenter son rang consomme des points ; revenir vers sa base rembourse ces points. Aucun rang ne peut descendre sous sa base.</p>
+        <p>Coût pour atteindre les rangs de compétence 1/2/3/4 : 1/2/3/5 points par rang. Combat 1/2/3 : 2/4/6 points par rang.</p>
+        @if (!armesCompletes()) { <p>Choisissez vos deux compétences de combat ci-dessus avant d’augmenter leurs rangs.</p> }
+        <div formGroupName="rangs" class="grid gap-4 sm:grid-cols-2">
+          @for (nom of definition().competences; track nom) {
+            <div class="flex flex-col gap-2 rounded-lg border border-emerald-900 p-3" [attr.data-competence]="nom">
+              <mat-form-field><mat-label>{{ libelle(nom) }} — rang final</mat-label>
+                <input matInput type="number" [formControlName]="nom" [min]="rangDeBase(nom)" [max]="maximumRang(nom)"
+                  [readonly]="armes.includes(nom) && !armesCompletes()" (input)="corrigerRang(nom)" (blur)="corrigerRang(nom)" />
+                <mat-hint>Base : {{ rangDeBase(nom) }} · {{ coutRang(nom, rangs.controls[nom].value ?? rangDeBase(nom)) }} points dépensés</mat-hint>
+              </mat-form-field>
+              <div class="flex flex-wrap items-center gap-2">
+                <button matButton type="button" [attr.aria-label]="'Diminuer ' + libelle(nom)" [disabled]="(rangs.controls[nom].value ?? rangDeBase(nom)) <= rangDeBase(nom) || (armes.includes(nom) && !armesCompletes())" (click)="changerRang(nom, -1)">−</button>
+                <button matButton type="button" [attr.aria-label]="'Augmenter ' + libelle(nom)" [disabled]="(rangs.controls[nom].value ?? rangDeBase(nom)) >= maximumRang(nom) || (armes.includes(nom) && !armesCompletes())" (click)="changerRang(nom, 1)">+</button>
+                @if (coutProchainRang(nom); as cout) { <span>Prochain rang : {{ cout }} points</span> } @else { <span>Rang maximal atteint</span> }
+              </div>
+            </div>
+          }
+        </div>
+      } @else { <p>Choisissez une culture à l’étape 1 pour connaître vos rangs de base et dépenser les points.</p> }
+    }
+  }
+  @if (etape() === 2) {
+    <button matButton="outlined" type="button" [disabled]="checking() || saving()" (click)="verifier()">Vérifier et calculer la fiche</button>
+    @if (apercu(); as resultat) {
+      @if (resultat.erreursCreation?.length) {
+        <ul role="alert" class="list-disc pl-5">@for (erreur of resultat.erreursCreation; track $index) { <li>{{ erreur }}</li> }</ul>
+      } @else { <p role="status">Les caractéristiques, compétences et budgets respectent les contrôles de création.</p> }
+      <h4>Caractéristiques finales</h4>
+      <dl class="grid gap-2 sm:grid-cols-3">
+        @for (valeur of resultat.caracteristiques | keyvalue; track valeur.key) { <div><dt>{{ libelle(valeur.key) }}</dt><dd>{{ valeur.value }}</dd></div> }
+      </dl>
+      <details><summary>Compétences finales</summary><dl class="grid gap-2 sm:grid-cols-3">
+        @for (valeur of resultat.competences | keyvalue; track valeur.key) { <div><dt>{{ libelle(valeur.key) }}</dt><dd>{{ valeur.value }}</dd></div> }
+      </dl></details>
+      <h4>Valeurs dérivées calculées</h4>
+      <dl class="grid gap-2 sm:grid-cols-2">
+        @for (valeur of resultat.valeursDerivees | keyvalue; track valeur.key) { <div><dt>{{ libelle(valeur.key) }}</dt><dd>{{ valeur.value }}</dd></div> }
+      </dl>
+    }
+  }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <div class="flex flex-wrap gap-3">
+    @if (etape() > 0) { <button matButton type="button" (click)="etape.set(etape() - 1)">Précédent</button> }
+    @if (etape() < 2) { <button matButton="filled" type="button" (click)="etape.set(etape() + 1)">Suivant</button> }
+    @if (etape() === 2) { <button matButton="filled" type="button" [disabled]="saving() || !apercu() || !!apercu()?.erreursCreation?.length || (personnage().fiche?.niveau ?? 1) !== 1" (click)="enregistrer(true)">Créer la fiche</button> }
+    <button matButton type="button" [disabled]="saving()" (click)="enregistrer()">Enregistrer le brouillon</button>
+    <button matButton type="button" [disabled]="saving()" (click)="cancelled.emit()">Annuler</button>
+  </div>
+</form>

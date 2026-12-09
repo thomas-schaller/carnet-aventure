@@ -41,7 +41,9 @@ public interface AventureMapper {
 
     Intrigue toDomain(ObjectifDTO dto);
 
-    PersonnageNonJoueur toDomain(PersonnageDTO dto);
+    @Mapping(target = "inventaire", ignore = true)
+    @Mapping(target = "estJoueur", dependsOn = "fiche")
+    Personnage toDomain(PersonnageDTO dto);
 
     @AfterMapping
     default void filterPersonnages(@MappingTarget AventureDTO dto) {

@@ -1,4 +1,5 @@
 package aventure.solo.moteur.oracle.persistence.entity;
+import aventure.solo.value.SystemeJeu;
 import jakarta.persistence.*;
 
 import java.util.ArrayList;
@@ -13,6 +14,12 @@ public class AventureEntity {
     @Id
     @GeneratedValue
     private UUID id;
+
+    @Enumerated(EnumType.STRING)
+    private SystemeJeu systemeJeu;
+
+    public SystemeJeu getSystemeJeu() { return systemeJeu; }
+    public void setSystemeJeu(SystemeJeu systemeJeu) { this.systemeJeu = systemeJeu; }
 
     private String titre;
 
@@ -87,6 +94,10 @@ public class AventureEntity {
 
     public void setPersonnages(List<PersonnageEntity> personnages) {
         this.personnages = personnages;
+    }
+
+    public List<CommunauteEntity> getCommunautes() {
+        return communautes;
     }
 
     public void setCommunautes(List<CommunauteEntity> communautes) {

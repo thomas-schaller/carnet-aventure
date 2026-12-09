@@ -14,6 +14,33 @@ public class PersonnageEntity {
     @GeneratedValue
     private UUID id;
 
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "fiche_id", unique = true)
+    private FichePersonnageEntity fiche;
+    private Boolean estJoueur = false;
+
+    public FichePersonnageEntity getFiche() { return fiche; }
+    public void setFiche(FichePersonnageEntity fiche) { this.fiche = fiche; }
+    public boolean isEstJoueur() { return Boolean.TRUE.equals(estJoueur); }
+    public void setEstJoueur(boolean estJoueur) { this.estJoueur = estJoueur; }
+
+    private Double imageZoom;
+    private Double imageX;
+    private Double imageY;
+
+    public Double getImageZoom() { return imageZoom; }
+    public void setImageZoom(Double imageZoom) { this.imageZoom = imageZoom; }
+    public Double getImageX() { return imageX; }
+    public void setImageX(Double imageX) { this.imageX = imageX; }
+    public Double getImageY() { return imageY; }
+    public void setImageY(Double imageY) { this.imageY = imageY; }
+
+    @Lob
+    private String image;
+
+    public String getImage() { return image; }
+    public void setImage(String image) { this.image = image; }
+
     private String name;
 
     @Column(length = 2000)
@@ -22,6 +49,19 @@ public class PersonnageEntity {
     @ElementCollection
     @CollectionTable(name = "personnage_historique")
     private List<String> historique = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "personnage_inventaire")
+    @OrderColumn(name = "position")
+    private List<String> inventaire = new ArrayList<>();
+
+    public List<String> getInventaire() {
+        return inventaire;
+    }
+
+    public void setInventaire(List<String> inventaire) {
+        this.inventaire = inventaire;
+    }
 
     @ManyToOne
     @JoinColumn(name = "aventure_id")

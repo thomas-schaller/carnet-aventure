@@ -2,7 +2,10 @@ import { Objectif } from "./objectif.model";
 import { Personnage } from "./personnage.model";
 import { Scene } from "./scene.model";
 
+import { SystemeJeu } from './systeme-jeu.model';
+
 export interface Aventure {
+    systemeJeu?: SystemeJeu | null;
     id: string,
     titre: string,
     notes: string ,

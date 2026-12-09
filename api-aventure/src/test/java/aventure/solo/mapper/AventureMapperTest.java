@@ -6,7 +6,7 @@ import aventure.solo.dto.PersonnageDTO;
 import aventure.solo.dto.SceneDTO;
 import aventure.solo.model.Aventure;
 import aventure.solo.model.Intrigue;
-import aventure.solo.model.PersonnageNonJoueur;
+import aventure.solo.model.Personnage;
 import aventure.solo.model.Scene;
 import aventure.solo.value.StatutIntrigue;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +47,7 @@ class AventureMapperTest {
         AventureDTO dto = new AventureDTO();
         dto.setId(UUID.randomUUID().toString());
         dto.setTitre("La quête du Graal");
+        dto.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
         dto.setNotes("Notes de test");
 
         SceneDTO sceneDTO = new SceneDTO();
@@ -61,9 +62,14 @@ class AventureMapperTest {
         dto.setObjectifs(List.of(objectifDTO));
 
         PersonnageDTO personnageDTO = new PersonnageDTO();
+        var fiche = new aventure.solo.dto.FichePersonnageDTO();
+        fiche.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        fiche.setCaracteristiques(java.util.Map.of("FORCE", 16));
+        personnageDTO.setFiche(fiche);
         personnageDTO.setName("Arthur");
         personnageDTO.setDescription("Roi de Bretagne");
         personnageDTO.setHistorique("Couronné à Camelot");
+        personnageDTO.setInventaire(List.of("Excalibur", "Couronne"));
         dto.setPersonnages(List.of(personnageDTO));
 
         Aventure aventure = aventureMapper.toDomain(dto);
@@ -88,11 +94,14 @@ class AventureMapperTest {
 
         // Vérification des personnages
         assertEquals(1, aventure.getGroupes().size());
-        assertInstanceOf(PersonnageNonJoueur.class, aventure.getGroupes().getFirst());
-        PersonnageNonJoueur pnj = (PersonnageNonJoueur) aventure.getGroupes().getFirst();
+        assertInstanceOf(Personnage.class, aventure.getGroupes().getFirst());
+        Personnage pnj = (Personnage) aventure.getGroupes().getFirst();
         assertEquals("Arthur", pnj.getNom());
+        assertEquals(dto.getSystemeJeu(), aventure.getSystemeJeu());
+        assertEquals(16, pnj.getFiche().getCaracteristiques().get("FORCE"));
         assertEquals("Roi de Bretagne", pnj.getDescription());
         assertEquals("Couronné à Camelot", pnj.getHistorique());
+        assertEquals(List.of("Excalibur", "Couronne"), pnj.getInventaire());
     }
 
     @Test
@@ -110,8 +119,9 @@ class AventureMapperTest {
         intrigue.setStatut(StatutIntrigue.ACTIVE);
         aventure.ajouterObjectif(intrigue);
 
-        PersonnageNonJoueur pnj = new PersonnageNonJoueur("Silas", "Guerrier amnésique");
+        Personnage pnj = new Personnage("Silas", "Guerrier amnésique");
         pnj.ajouterHistorique("Rencontre avec l'aubergiste");
+        pnj.ajouterObjetInventaire("Épée");
         aventure.ajouterGroupe(pnj);
 
         AventureDTO dto = aventureMapper.toDTO(aventure);
@@ -143,5 +153,6 @@ class AventureMapperTest {
         assertEquals("Silas", personnageDTO.getName());
         assertEquals("Guerrier amnésique", personnageDTO.getDescription());
         assertEquals("Rencontre avec l'aubergiste", personnageDTO.getHistorique());
+        assertEquals(List.of("Épée"), personnageDTO.getInventaire());
     }
 }

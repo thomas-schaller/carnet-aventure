@@ -1,9 +1,10 @@
 package aventure.solo.model;
 
-import aventure.solo.value.TailleCommunaute;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import aventure.solo.value.TailleCommunaute;
 
 
 class AventureTest {
@@ -111,7 +112,7 @@ class AventureTest {
         String nomPersonnage ="Nellie Taly";
         String descriptionPersonnage = "une femme agée et laide.";
         String historique = " Elle cherche à se venger du barde Bital Velyn et elle est satisfaite d'avoir récuperer le luth de ce dernier comme vengeance.";
-        PersonnageNonJoueur p = new PersonnageNonJoueur(nomPersonnage,descriptionPersonnage);
+        Personnage p = new Personnage(nomPersonnage,descriptionPersonnage);
         p.ajouterHistorique(historique);
         a.ajouterGroupe(p);
         Assertions.assertEquals(1, a.getGroupes().size());
@@ -126,7 +127,7 @@ class AventureTest {
         String nomPersonnage ="Nellie Taly";
         String descriptionPersonnage = "une femme agée et laide.";
         String historique = " Elle cherche à se venger du barde Bital Velyn et elle est satisfaite d'avoir récuperer le luth de ce dernier comme vengeance.";
-        PersonnageNonJoueur p = new PersonnageNonJoueur(nomPersonnage,descriptionPersonnage);
+        Personnage p = new Personnage(nomPersonnage,descriptionPersonnage);
         p.ajouterHistorique(historique);
         a.ajouterGroupe(p);
         a.ajouterGroupe(p);

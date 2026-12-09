@@ -1,10 +1,11 @@
 package aventure.solo.model;
 
-import aventure.solo.value.TailleCommunaute;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import aventure.solo.value.TailleCommunaute;
 
 class CommunauteTest {
 
@@ -30,7 +31,7 @@ class CommunauteTest {
 @Test
     void testAjoutDirigeant()
 {
-    PersonnageNonJoueur dirigeant = new PersonnageNonJoueur("Isaac Newton", "grand et brun");
+    Personnage dirigeant = new Personnage("Isaac Newton", "grand et brun");
     communaute.setDirigeant(dirigeant);
     assertEquals(dirigeant,communaute.getDirigeant());
 }

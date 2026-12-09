@@ -13,11 +13,13 @@ public class CommunauteEntity {
     @GeneratedValue
     private UUID id;
     String nom;
+    @Column(length = 2000)
+    private String description;
     private TailleCommunaute taille;
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL)
     private PersonnageEntity dirigeant;
 
-    @OneToMany
+    @OneToMany(cascade = CascadeType.ALL)
     private List<PersonnageEntity> individusNotables = new ArrayList<>();
     private String calamiteActuelle;
     private String traitsDistinctifs;
@@ -26,6 +28,14 @@ public class CommunauteEntity {
     @ManyToOne
     @JoinColumn(name = "aventure_id")
     private AventureEntity aventure;
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
 
     public String getNom() {
         return nom;

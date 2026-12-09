@@ -1,11 +1,19 @@
 package aventure.solo.dto;
 
 import lombok.Data;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 
 @Data
 public class PersonnageDTO {
 
+    private UUID id;
+    private String image;
+    private aventure.solo.value.CadrageImage imageCadrage;
+    private FichePersonnageDTO fiche;
+    private boolean estJoueur;
     private String name;
 
     // La description physique et mental du personnage
@@ -13,5 +21,7 @@ public class PersonnageDTO {
 
     //l'historique du personnage dans l'aventure
     private String historique;
+
+    private List<String> inventaire = new ArrayList<>();
 
 }

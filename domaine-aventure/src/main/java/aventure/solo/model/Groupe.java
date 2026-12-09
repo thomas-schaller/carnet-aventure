@@ -17,11 +17,21 @@ public class Groupe {
 
     private final String nom;
 
+    private  String description;
+
     public Groupe(String nom) {
         this.nom = nom;
     }
     public String getNom() {
         return nom;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+       this.description = description;
     }
 
 
