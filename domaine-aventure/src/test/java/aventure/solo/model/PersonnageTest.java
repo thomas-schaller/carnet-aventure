@@ -3,6 +3,10 @@ package aventure.solo.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import aventure.solo.value.SystemeJeu;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -71,12 +75,28 @@ class PersonnageTest {
 
     @Test
     public void testEstJoueur() {
+        assertThrows(IllegalArgumentException.class, () -> personnage.setEstJoueur(true));
+        assertFalse(personnage.estJoueur());
+        personnage.setFiche(new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of()));
         personnage.setEstJoueur(true);
         assertTrue(personnage.estJoueur());
         personnage.setEstJoueur(false);
         assertFalse(personnage.estJoueur());
     }
     
+    @Test
+    void cannotRemoveTheSheetOfAPlayerUntilTheyAreMarkedAsNonPlayer() {
+        var fiche = new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of());
+        personnage.setFiche(fiche);
+        personnage.setEstJoueur(true);
+        assertThrows(IllegalArgumentException.class, () -> personnage.setFiche(null));
+        assertSame(fiche, personnage.getFiche());
+        assertTrue(personnage.estJoueur());
+        personnage.setEstJoueur(false);
+        personnage.setFiche(null);
+        assertFalse(personnage.estJoueur());
+    }
+
     @BeforeEach
     public void initPersonnage(){
         personnage = new Personnage(nomPersonnage, descriptionPersonnage);

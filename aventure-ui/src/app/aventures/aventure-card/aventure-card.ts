@@ -1,5 +1,6 @@
-import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { Aventure } from '../../common/aventure.model';
+import { LIBELLES_SYSTEMES_JEU } from '../../common/systeme-jeu.model';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +17,10 @@ import { DeleteAventureDialog } from './delete-aventure-dialog';
 export class AventureCard {
 
   aventure = input.required<Aventure>();
+  systemeJeuLibelle = computed(() => {
+    const systeme = this.aventure().systemeJeu;
+    return systeme ? LIBELLES_SYSTEMES_JEU[systeme] : 'Système de jeu non défini';
+  });
   router = inject(Router);
   private store = inject(AventureStore);
   private dialog = inject(MatDialog);

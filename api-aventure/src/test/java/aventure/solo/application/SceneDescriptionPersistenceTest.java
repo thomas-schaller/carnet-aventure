@@ -27,7 +27,7 @@ class SceneDescriptionPersistenceTest {
         var configuration = new Configuration()
                 .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
                 .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
-                .addAnnotatedClass(CommunauteEntity.class)
+                .addAnnotatedClass(CommunauteEntity.class).addAnnotatedClass(FichePersonnageEntity.class)
                 .setProperty("hibernate.connection.url", url)
                 .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
                 .setProperty("hibernate.hbm2ddl.auto", "update");

@@ -1,0 +1,62 @@
+:host {
+  display: block;
+}
+
+.character-card {
+  --character-accent: #cbd5e1;
+  --character-border: rgb(148 163 184 / 0.35);
+  --character-tint: rgb(148 163 184 / 0.07);
+
+  border: 1px solid var(--character-border);
+  border-inline-start: 4px solid var(--character-accent);
+  background: var(--character-tint);
+}
+
+.character-card--player {
+  --character-accent: #fcd34d;
+  --character-border: rgb(251 191 36 / 0.4);
+  --character-tint: rgb(251 191 36 / 0.08);
+
+  box-shadow: 0 4px 20px rgb(251 191 36 / 0.05);
+}
+
+.character-card--npc {
+  --character-accent: #67e8f9;
+  --character-border: rgb(34 211 238 / 0.3);
+  --character-tint: rgb(34 211 238 / 0.06);
+}
+
+.character-card--npc-without-sheet {
+  border-style: dashed;
+  border-inline-start: 4px dashed var(--character-border);
+}
+
+.character-name,
+.character-kind {
+  color: var(--character-accent);
+}
+
+.character-kind {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--character-border);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  background: var(--character-tint);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.character-sheet-status {
+  color: #cbd5e1;
+}
+
+.character-card details {
+  border-top: 1px solid var(--character-border);
+  padding-top: 0.75rem;
+}
+
+.character-card summary {
+  color: var(--character-accent);
+  cursor: pointer;
+}

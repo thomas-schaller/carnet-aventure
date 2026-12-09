@@ -2,7 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Aventure } from '../common/aventure.model';
 import { Scene } from '../common/scene.model';
-import { Personnage } from '../common/personnage.model';
+import { CadrageImage, Personnage } from '../common/personnage.model';
+import { SystemeJeu, DefinitionSysteme, FichePersonnage } from '../common/systeme-jeu.model';
 import { Observable, tap } from 'rxjs';
 
 @Injectable({
@@ -23,9 +24,9 @@ export class AventureService {
     );
   }
 
-  createAventure(titre:string) {
+  createAventure(titre: string, systemeJeu: SystemeJeu) {
     const url = `${this.baseUrl}/aventure/creer`;
-    const body = { titre };
+    const body = { titre, systemeJeu };
     return this.traceExchange(
       'Création d’une aventure',
       url,
@@ -49,7 +50,35 @@ export class AventureService {
   }
 
   addPersonnage(idAventure: string, personnage: Personnage) {
-    return this.httpClient.post(`${this.baseUrl}/${idAventure}/personnage`, personnage);
+    return this.httpClient.post(`${this.baseUrl}/aventure/${idAventure}/personnage`, personnage);
+  }
+
+  getSystemesJeu() {
+    return this.httpClient.get<DefinitionSysteme[]>(`${this.baseUrl}/aventure/systemes-jeu`);
+  }
+
+  modifierSysteme(id: string, systemeJeu: SystemeJeu) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/systeme-jeu`, { systemeJeu });
+  }
+
+  modifierImagePersonnage(id: string, personnageId: string, image: string | null, imageCadrage?: CadrageImage) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/image`, { image, ...(imageCadrage ? { imageCadrage } : {}) });
+  }
+
+  modifierTypePersonnage(id: string, personnageId: string, estJoueur: boolean) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/type`, { estJoueur });
+  }
+
+  apercuFiche(fiche: FichePersonnage) {
+    return this.httpClient.post<FichePersonnage>(`${this.baseUrl}/aventure/fiches/apercu`, fiche);
+  }
+
+  enregistrerFiche(id: string, personnageId: string, fiche: FichePersonnage) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/fiche`, fiche);
+  }
+
+  supprimerFiche(id: string, personnageId: string) {
+    return this.httpClient.delete<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/fiche`);
   }
 
   addScene(idAventure: string, scene: Scene) {

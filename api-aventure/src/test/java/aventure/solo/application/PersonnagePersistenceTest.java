@@ -16,13 +16,15 @@ class PersonnagePersistenceTest {
         var configuration = new Configuration()
                 .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
                 .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
-                .addAnnotatedClass(CommunauteEntity.class)
+                .addAnnotatedClass(CommunauteEntity.class).addAnnotatedClass(FichePersonnageEntity.class)
                 .setProperty("hibernate.connection.url", "jdbc:h2:mem:personnage-" + UUID.randomUUID())
                 .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");
         try (var factory = configuration.buildSessionFactory()) {
             Aventure aventure = new Aventure("Voyage", 5);
             Personnage personnage = new Personnage("Arthur", "Roi");
+            personnage.setImage("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
+            personnage.setImageCadrage(new aventure.solo.value.CadrageImage(2, 20, 80));
             personnage.ajouterHistorique("Couronnement");
             personnage.ajouterObjetInventaire("Potion");
             personnage.ajouterObjetInventaire("Épée");
@@ -41,6 +43,8 @@ class PersonnagePersistenceTest {
                 var restored = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()));
                 Personnage saved = (Personnage) restored.getGroupes().getFirst();
                 assertEquals("Roi", saved.getDescription());
+                assertEquals(personnage.getImage(), saved.getImage());
+                assertEquals(personnage.getImageCadrage(), saved.getImageCadrage());
                 assertEquals("Couronnement", saved.getHistorique());
                 assertEquals(List.of("Potion", "Épée", "Potion"), saved.getInventaire());
                 Communaute community = (Communaute) restored.getGroupes().get(1);

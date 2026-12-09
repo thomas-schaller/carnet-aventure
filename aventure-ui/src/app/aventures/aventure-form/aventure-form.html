@@ -6,7 +6,14 @@
                         <mat-label>Titre</mat-label>
                         <input matInput type="text" [formControl]="titre"/>
                     </mat-form-field>
-                    <button matButton="filled" class="shrink-0" type="submit">
+                    <mat-form-field>
+                        <mat-label>Système de jeu</mat-label>
+                        <mat-select [formControl]="systemeJeu" required>
+                            <mat-option value="ANNEAU_UNIQUE_V2">L’Anneau Unique v2</mat-option>
+                            <mat-option value="DND_5E_2024">D&amp;D 5e (2024)</mat-option>
+                        </mat-select>
+                    </mat-form-field>
+                    <button [disabled]="!titre.value || !systemeJeu.value" matButton="filled" class="shrink-0" type="submit">
                         <span class="material-symbols-outlined" aria-hidden="true">add</span>
                     </button>
                 </form>

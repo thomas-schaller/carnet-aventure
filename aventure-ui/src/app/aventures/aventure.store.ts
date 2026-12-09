@@ -3,6 +3,7 @@ import { AventureService } from './aventure.service';
 import { Aventure } from '../common/aventure.model';
 import { Scene } from '../common/scene.model';
 import { Personnage } from '../common/personnage.model';
+import { SystemeJeu } from '../common/systeme-jeu.model';
 import { tap, throwError, switchMap, map } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -61,8 +62,8 @@ constructor(private service: AventureService) {
     this._selectedId.set(id);
   }
 
-  createAventure(titre: string) {
-    return this.service.createAventure(titre).pipe(
+  createAventure(titre: string, systemeJeu: SystemeJeu) {
+    return this.service.createAventure(titre, systemeJeu).pipe(
       tap((id) => {
         console.info('[AventureStore] Identifiant reçu pour la nouvelle aventure', { id });
         this.select(id);

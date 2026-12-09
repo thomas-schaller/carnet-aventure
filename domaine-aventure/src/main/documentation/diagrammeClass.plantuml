@@ -21,4 +21,25 @@ Groupe <|-- Personnage
 Groupe <|-- Communaute
 Communaute --> "0..1" Personnage : dirigeant
 Communaute --> "0..*" Personnage : individus notables
+class Aventure {
+ -SystemeJeu systemeJeu
+}
+class FichePersonnage {
+ -SystemeJeu systemeJeu
+ -int niveau
+ -ChoixCreation creation
+ -boolean creationValidee
+ -Map<String, Integer> caracteristiques
+ -Map<String, Integer> competences
+}
+enum SystemeJeu {
+ ANNEAU_UNIQUE_V2
+ DND_5E_2024
+}
+Aventure --> "0..1" SystemeJeu : obligatoire pour les nouvelles aventures
+Aventure o-- "0..*" Groupe
+Personnage *-- "0..1" FichePersonnage
+FichePersonnage --> SystemeJeu
+class ChoixCreation
+FichePersonnage *-- "0..1" ChoixCreation
 @enduml

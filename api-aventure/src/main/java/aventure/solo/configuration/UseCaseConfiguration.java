@@ -25,6 +25,21 @@ public class UseCaseConfiguration {
     }
 
     @Bean
+    public ModifierImagePersonnageUseCase modifierImagePersonnageUseCase(AventureRepository repository) {
+        return new ModifierImagePersonnageUseCase(repository);
+    }
+
+    @Bean
+    public ModifierTypePersonnageUseCase modifierTypePersonnageUseCase(AventureRepository repository) {
+        return new ModifierTypePersonnageUseCase(repository);
+    }
+
+    @Bean
+    public GererFichesPersonnageUseCase gererFichesPersonnageUseCase(AventureRepository repository) {
+        return new GererFichesPersonnageUseCase(repository);
+    }
+
+    @Bean
     public AjoutPersonnageUseCase ajouterPersonnageUseCase(AventureRepository aventureRepository)
     {
         return new AjoutPersonnageUseCase(aventureRepository);

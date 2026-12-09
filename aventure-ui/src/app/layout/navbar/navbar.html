@@ -56,8 +56,26 @@
        inkscape:transform-center-x="52.101504"
        inkscape:transform-center-y="-42.362877" /></g></svg>
         @if ( aventureStore.selectedAventure(); as aventure ) {
-            <h1 class="truncate text-lg font-semibold text-emerald-50 md:text-2xl">{{aventure.titre}}</h1>
-            <button matFab  (click)="reset()">
+            <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 class="min-w-0 truncate text-lg font-semibold text-emerald-50 md:text-2xl">{{aventure.titre}}</h1>
+                @if (definition(); as definition) {
+                    <span class="rounded-full border border-emerald-700/60 bg-emerald-950/50 px-3 py-1 text-sm font-medium text-emerald-200" aria-label="Système de jeu">{{ definition.libelle }}</span>
+                } @else if (!aventure.systemeJeu) {
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                        <mat-form-field subscriptSizing="dynamic">
+                            <mat-label>Système de jeu</mat-label>
+                            <mat-select [formControl]="systeme">
+                                @for (definition of definitions(); track definition.id) {
+                                    <mat-option [value]="definition.id">{{ definition.libelle }}</mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                        <button matButton [disabled]="saving() || !systeme.value" (click)="choisirSysteme()">Enregistrer le système</button>
+                    </div>
+                }
+                @if (error()) { <p class="w-full text-sm" role="alert">{{ error() }}</p> }
+            </div>
+            <button matFab class="shrink-0" aria-label="Quitter l’aventure" (click)="reset()">
                 <span class="material-symbols-outlined" aria-hidden="true">exit_to_app</span>
             </button>
         } @else {

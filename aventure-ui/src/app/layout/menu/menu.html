@@ -1,19 +1,30 @@
 <nav aria-label="Sections du carnet" class="grid grid-cols-2 gap-2 rounded-2xl border border-emerald-900/50 bg-emerald-950/25 p-3 md:min-w-52 md:grid-cols-1 md:p-4">
     <h3 class="col-span-2 mb-1 px-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-500 md:col-span-1">Explorer</h3>
-    <div class="rounded-xl bg-emerald-400/10 px-3 py-2.5 text-sm font-medium text-emerald-100">
+    <a [routerLink]="aventureId() ? ['/aventure', aventureId()] : null"
+       [attr.aria-disabled]="aventureId() ? null : 'true'" [attr.tabindex]="aventureId() ? null : -1"
+       [attr.aria-current]="sectionActive() === 'scenes' ? 'page' : null"
+       [class.menu-item-active]="sectionActive() === 'scenes'" [class.menu-item-disabled]="!aventureId()"
+       class="menu-link rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
         <span class="material-symbols-outlined mr-2 align-middle text-emerald-300" aria-hidden="true">movie</span>
         Scènes
-    </div>
+    </a>
     <div class="rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
         <span class="material-symbols-outlined mr-2 align-middle text-emerald-400/80" aria-hidden="true">flag</span>
         Intrigues
     </div>
-    <div class="rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
+    <a [routerLink]="aventureId() ? ['/aventure', aventureId(), 'personnages'] : null"
+       [attr.aria-disabled]="aventureId() ? null : 'true'" [attr.tabindex]="aventureId() ? null : -1"
+       [attr.aria-current]="sectionActive() === 'personnages' ? 'page' : null"
+       [class.menu-item-active]="sectionActive() === 'personnages'" [class.menu-item-disabled]="!aventureId()"
+       class="menu-link rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
         <span class="material-symbols-outlined mr-2 align-middle text-emerald-400/80" aria-hidden="true">groups</span>
         Personnages
-    </div>
+    </a>
     <div class="rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
         <span class="material-symbols-outlined mr-2 align-middle text-emerald-400/80" aria-hidden="true">auto_stories</span>
         Journal
     </div>
+    @if (!aventureId()) {
+        <p class="col-span-2 px-2 text-xs text-emerald-100/60 md:col-span-1">Sélectionnez une aventure pour accéder à ses sections.</p>
+    }
 </nav>

@@ -17,6 +17,7 @@ public class AjoutPersonnageUseCase {
     {
         Aventure aventure = aventureRepository.findById(aventureId)
                 .orElseThrow(() -> new RuntimeException("Aventure non trouvée"));
+        personnage.setId(null);
         aventure.ajouterGroupe(personnage);
         aventureRepository.save(aventure);
     }

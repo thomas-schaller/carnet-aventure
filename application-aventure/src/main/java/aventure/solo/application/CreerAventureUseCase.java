@@ -15,6 +15,8 @@ public class CreerAventureUseCase {
 
     public UUID execute(Aventure aventure)
     {
+        if (aventure.getSystemeJeu() == null) throw new IllegalArgumentException("Le système de jeu de l’aventure est obligatoire.");
+        aventure.validerFiches();
         return aventureRepository.save(aventure);
     }
 }

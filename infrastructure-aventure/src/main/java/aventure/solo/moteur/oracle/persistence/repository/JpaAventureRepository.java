@@ -5,6 +5,7 @@ import aventure.solo.port.AventureRepository;
 import aventure.solo.moteur.oracle.persistence.entity.AventureEntity;
 import aventure.solo.moteur.oracle.persistence.mapper.AventureMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@Transactional
 public class JpaAventureRepository implements AventureRepository {
 
     private final SpringDataAventureRepository repo;

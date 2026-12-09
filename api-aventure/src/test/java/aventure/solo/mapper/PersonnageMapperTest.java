@@ -12,11 +12,31 @@ class PersonnageMapperTest {
     void preservesInventoryOrderDuplicatesAndHistoryAcrossRoundTrip() {
         PersonnageDTO dto = new PersonnageDTO();
         dto.setName("Arthur");
+        dto.setImage("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
         dto.setDescription("Roi");
+        dto.setImageCadrage(new aventure.solo.value.CadrageImage(2, 20, 80));
         dto.setHistorique("Couronnement\nQuête");
         dto.setInventaire(List.of("Potion", "Épée", "Potion"));
+        var fiche = new aventure.solo.dto.FichePersonnageDTO();
+        fiche.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        fiche.setNiveau(3);
+        fiche.setCaracteristiques(java.util.Map.of("FORCE", 16));
+        fiche.setCompetences(java.util.Map.of("ATHLETISME", 5));
+        dto.setFiche(fiche);
+        dto.setId(java.util.UUID.randomUUID());
+        dto.setEstJoueur(true);
         var restored = mapper.toDTO(mapper.toDomain(dto));
-        assertEquals(dto, restored);
+        assertEquals(dto.getId(), restored.getId());
+        assertEquals(dto.getImage(), restored.getImage());
+        assertEquals(dto.getImageCadrage(), restored.getImageCadrage());
+        assertEquals(dto.getName(), restored.getName());
+        assertEquals(dto.getDescription(), restored.getDescription());
+        assertEquals(dto.getHistorique(), restored.getHistorique());
+        assertEquals(dto.getInventaire(), restored.getInventaire());
+        assertEquals(dto.isEstJoueur(), restored.isEstJoueur());
+        assertEquals(dto.getFiche().getCaracteristiques(), restored.getFiche().getCaracteristiques());
+        assertEquals(dto.getFiche().getCompetences(), restored.getFiche().getCompetences());
+        assertFalse(restored.getFiche().getErreursCreation().isEmpty());
         assertEquals(dto.getInventaire(), mapper.toDomain(restored).getInventaire());
     }
 
@@ -27,6 +47,6 @@ class PersonnageMapperTest {
         assertTrue(mapper.toDomain(dto).getInventaire().isEmpty());
         dto.setInventaire(null);
         assertTrue(mapper.toDomain(dto).getInventaire().isEmpty());
-        assertNull(mapper.toDomain(null));
+        assertNull(mapper.toDomain((PersonnageDTO) null));
     }
 }
