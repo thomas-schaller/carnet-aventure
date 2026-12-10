@@ -122,9 +122,9 @@ describe('Personnages', () => {
     const component = fixture.componentInstance;
     const upload = (file: File) => component.modifierImage(personnage, { target: { files: [file], value: '' } } as unknown as Event);
     await upload(new File(['svg'], 'portrait.svg', { type: 'image/svg+xml' }));
-    await upload(new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }));
+    await upload(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }));
     http.expectNone(`${base}/aventure-1/personnage/pnj/image`);
-    expect(component.error()).toContain('2 Mo');
+    expect(component.error()).toContain('5 Mo');
     await upload(new File(['portrait'], 'portrait.png', { type: 'image/png' }));
     dialogClosed.next(cadrage);
     http.expectOne(`${base}/aventure-1/personnage/pnj/image`).flush(null, { status: 500, statusText: 'Error' });
@@ -198,7 +198,7 @@ describe('Personnages', () => {
     const fixture = await ouvrir();
     const tabs = () => Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')) as HTMLElement[];
     const cards = () => Array.from(fixture.nativeElement.querySelectorAll('article')) as HTMLElement[];
-    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Joueurs (1)', 'Non-joueurs (1)']);
+    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Joueurs (1)', 'Non-joueurs (1)', 'Communautés (0)']);
     expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
     expect(cards().length).toBe(1);
     expect(cards()[0].textContent).toContain('Merlin PNJ');
@@ -215,7 +215,7 @@ describe('Personnages', () => {
     request.flush(null);
     selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [{ ...joueur, estJoueur: false }, pnj] });
     await fixture.whenStable();
-    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Joueurs (0)', 'Non-joueurs (2)']);
+    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Joueurs (0)', 'Non-joueurs (2)', 'Communautés (0)']);
     expect(cards().length).toBe(0);
     expect(fixture.nativeElement.textContent).toContain('Aucun personnage joueur.');
     tabs()[1].click();
@@ -276,6 +276,31 @@ describe('Personnages', () => {
     await fixture.whenStable();
     expect(boutonsVue()[0].getAttribute('aria-pressed')).toBe('true');
     expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+  });
+
+  it('offers community creation and weighting in a separate tab and updates its counter', async () => {
+    const communaute = { id: 'camelot', nom: 'Camelot', taille: 'VILLE', description: 'Une cité fortifiée', ponderation: 2 };
+    selectedAventure.set({ id: 'aventure-1', personnages: [], communautes: [communaute] });
+    const fixture = await ouvrir();
+    const tabs = () => fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLElement>;
+    expect(tabs()[2].textContent).toContain('Communautés (1)');
+    tabs()[2].click();
+    await fixture.whenStable();
+    const communautes = fixture.nativeElement.querySelector('app-communautes') as HTMLElement;
+    expect(communautes.textContent).toContain('Camelot');
+    expect(communautes.querySelector('app-ponderation')!.textContent).toContain('2/3');
+    const nom = communautes.querySelector<HTMLInputElement>('input[formControlName="nom"]')!;
+    nom.value = 'Bree';
+    nom.dispatchEvent(new Event('input', { bubbles: true }));
+    communautes.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const creation = http.expectOne(`${base}/aventure-1/communaute`);
+    expect(creation.request.body).toEqual({ nom: 'Bree', taille: 'VILLAGE', description: '' });
+    creation.flush(null);
+    selectedAventure.set({ id: 'aventure-1', personnages: [], communautes: [communaute,
+      { id: 'bree', nom: 'Bree', taille: 'VILLAGE', ponderation: 1 }] });
+    await fixture.whenStable();
+    expect(tabs()[2].textContent).toContain('Communautés (2)');
+    expect(communautes.textContent).toContain('Bree');
   });
 
 });

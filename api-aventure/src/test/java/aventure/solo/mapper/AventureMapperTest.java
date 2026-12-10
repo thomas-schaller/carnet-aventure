@@ -32,6 +32,9 @@ class AventureMapperTest {
         setField(mapperImpl, "sceneMapper", sceneMapper);
         setField(mapperImpl, "objectifMapper", objectifMapper);
         setField(mapperImpl, "personnageMapper", personnageMapper);
+        var communauteMapper = new CommunauteMapperImpl();
+        setField(communauteMapper, "personnageMapper", personnageMapper);
+        setField(mapperImpl, "communauteMapper", communauteMapper);
 
         this.aventureMapper = mapperImpl;
     }
@@ -179,6 +182,33 @@ class AventureMapperTest {
         assertEquals(3, joueur.getPonderation());
         assertEquals(List.of("Couronne"), joueur.getInventaire());
         assertEquals("Couronnement", joueur.getHistorique());
+    }
+
+
+    @Test
+    void exposesCommunitiesAndTheirMembersSeparatelyFromCharacters() {
+        var domaine = new Aventure("Voyage", 5);
+        var communaute = new aventure.solo.model.Communaute("Camelot", aventure.solo.value.TailleCommunaute.VILLE);
+        communaute.setId(UUID.randomUUID()); communaute.setPonderation(3);
+        communaute.setDescription("Une cité fortifiée");
+        communaute.setImage("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
+        communaute.setImageCadrage(new aventure.solo.value.CadrageImage(2, 20, 80));
+        communaute.setDirigeant(new Personnage("Arthur", "Roi"));
+        communaute.ajouterIndividuNotable(new Personnage("Merlin", "Mage"));
+        domaine.ajouterGroupe(communaute);
+        var dto = aventureMapper.toDTO(domaine);
+        assertTrue(dto.getPersonnages().isEmpty());
+        assertEquals(1, dto.getCommunautes().size());
+        var saved = dto.getCommunautes().getFirst();
+        assertEquals(communaute.getId(), saved.getId()); assertEquals(3, saved.getPonderation());
+        assertEquals(communaute.getImage(), saved.getImage()); assertEquals(communaute.getImageCadrage(), saved.getImageCadrage());
+        assertEquals("Arthur", saved.getDirigeant().getName());
+        assertEquals("Merlin", saved.getIndividusNotables().getFirst().getName());
+        var restored = aventureMapper.toDomain(dto).getCommunautes().getFirst();
+        assertEquals(saved.getId(), restored.getId()); assertEquals(3, restored.getPonderation());
+        assertEquals(saved.getImage(), restored.getImage()); assertEquals(saved.getImageCadrage(), restored.getImageCadrage());
+        assertEquals("Arthur", restored.getDirigeant().getNom());
+        assertEquals("Merlin", restored.getIndividusNotables().getFirst().getNom());
     }
 
 }

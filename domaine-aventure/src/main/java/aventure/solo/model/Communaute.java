@@ -6,6 +6,24 @@ import java.util.List;
 import aventure.solo.value.TailleCommunaute;
 
 public class Communaute extends Groupe{
+    private int ponderation = 1;
+
+    public int getPonderation() { return ponderation; }
+    public void setPonderation(int ponderation) {
+        if (ponderation < 1 || ponderation > 3) throw new IllegalArgumentException("La pondération doit être comprise entre 1 et 3.");
+        this.ponderation = ponderation;
+    }
+
+    public void valider() {
+        if (getNom() == null || getNom().isBlank() || getNom().length() > 255) {
+            throw new IllegalArgumentException("Le nom de la communauté est obligatoire et limité à 255 caractères.");
+        }
+        if (taille == null) throw new IllegalArgumentException("La taille de la communauté est obligatoire.");
+        if (getDescription() != null && getDescription().length() > 2000) {
+            throw new IllegalArgumentException("La description de la communauté est limitée à 2 000 caractères.");
+        }
+    }
+
     private java.util.UUID id;
     public java.util.UUID getId() { return id; }
     public void setId(java.util.UUID id) { this.id = id; }

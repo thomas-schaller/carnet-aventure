@@ -70,4 +70,18 @@ class TiragePondereTest {
         assertEquals("sur Joueur", generer(20, 3, 0).generate(List.of(), List.of(joueur)).cible().decrire());
     }
 
+
+    @Test
+    void communitiesUseTheirWeightAlongsideNonPlayerCharacters() {
+        var communaute = new Communaute("Camelot", aventure.solo.value.TailleCommunaute.VILLE);
+        communaute.setPonderation(3);
+        var pnj = new Personnage("Arthur", "Roi");
+        Map<String, Integer> comptes = new HashMap<>();
+        for (int ticket = 0; ticket < 4; ticket++) {
+            var event = generer(20, 4, ticket).generate(List.of(), List.of(communaute, pnj));
+            comptes.merge(event.cible().decrire(), 1, Integer::sum);
+        }
+        assertEquals(Map.of("sur Camelot", 3, "sur Arthur", 1), comptes);
+    }
+
 }

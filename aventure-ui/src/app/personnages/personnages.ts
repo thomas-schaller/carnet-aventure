@@ -10,6 +10,7 @@ import { AventureStore } from '../aventures/aventure.store';
 import { AventureService } from '../aventures/aventure.service';
 import { CadrageImage, Personnage } from '../common/personnage.model';
 import { DefinitionSysteme } from '../common/systeme-jeu.model';
+import { Communautes } from './communautes';
 import { PersonnageFiche } from './personnage-fiche';
 import { PonderationControl } from '../common/ponderation-control';
 import { MatDialog } from '@angular/material/dialog';
@@ -18,7 +19,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
 @Component({
   selector: 'app-personnages',
   styleUrl: './personnages.scss',
-  imports: [KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, PersonnageFiche, PonderationControl],
+  imports: [KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PersonnageFiche, PonderationControl],
   template: `
     <ng-template #cartePersonnage let-personnage let-depuisListe="depuisListe">
       <article class="character-card flex flex-col gap-3 rounded-xl p-4 sm:p-5"
@@ -179,6 +180,9 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                 </ng-template>
               </mat-tab>
             }
+            <mat-tab [label]="'Communautés (' + (aventure.communautes?.length ?? 0) + ')'">
+              <ng-template matTabContent><app-communautes [aventure]="aventure" /></ng-template>
+            </mat-tab>
           </mat-tab-group>
         }
       </section>
@@ -233,8 +237,8 @@ export class Personnages {
     input.value = '';
     if (!fichier || !aventure || !personnage.id || this.saving()) return;
     this.error.set('');
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(fichier.type) || fichier.size > 2 * 1024 * 1024) {
-      this.error.set('Choisissez une image PNG, JPEG ou WebP de 2 Mo maximum.');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(fichier.type) || fichier.size > 5 * 1024 * 1024) {
+      this.error.set('Choisissez une image PNG, JPEG ou WebP de 5 Mo maximum.');
       return;
     }
     this.saving.set(true);

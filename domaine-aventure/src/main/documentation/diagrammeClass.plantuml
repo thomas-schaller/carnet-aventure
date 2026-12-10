@@ -7,6 +7,12 @@ title Modèle métier — systèmes de jeu, personnages et intrigues
 class Groupe {
  -String nom
  -String description
+ -String image
+ -CadrageImage imageCadrage
+ +getImage() : String
+ +setImage(String image) : void
+ +getImageCadrage() : CadrageImage
+ +setImageCadrage(CadrageImage cadrage) : void
  +getNom() : String
  +getDescription() : String
  +setDescription(String description) : void
@@ -17,8 +23,6 @@ class Personnage {
  -int ponderation = 1
  +setPonderation(int ponderation) : void
  -boolean estJoueur
- -String image
- -CadrageImage imageCadrage
  -List<String> historique
  -List<String> inventaire
  +getFiche() : FichePersonnage
@@ -47,12 +51,34 @@ end note
 
 class Communaute {
  -UUID id
+ -TailleCommunaute taille
+ -int ponderation = 1
+ -Personnage dirigeant
+ -List<Personnage> individusNotables
+ -String calamiteActuelle
+ -String traitsDistinctifs
+ -String estCelebrePour
+ -String lieuxInteret
+ +valider() : void
+ +setPonderation(int ponderation) : void
 }
+enum TailleCommunaute {
+ VILLAGE
+ BOURGADE
+ VILLE
+}
+Communaute --> "1" TailleCommunaute
+note right of Communaute
+ Création : nom non vide (255 caractères), taille obligatoire,
+ description facultative (2 000 caractères).
+ Pondération de 1 à 3, utilisée par l’oracle.
+ Image et cadrage hérités de Groupe.
+end note
 Groupe <|-- Personnage
 Groupe <|-- Communaute
 Communaute --> "0..1" Personnage : dirigeant
 Communaute --> "0..*" Personnage : individus notables
-Personnage *-- "1" CadrageImage : imageCadrage
+Groupe *-- "1" CadrageImage : imageCadrage
 
 class Aventure {
  -UUID id
@@ -243,7 +269,7 @@ legend bottom
  Diagramme centré sur les personnages, leur création et les intrigues.
  Les scènes et détails de l’oracle ne sont pas représentés.
  La persistance des choix et les limites fonctionnelles sont décrites dans le README.
- L’oracle pondère ses cibles : personnages non-joueurs et intrigues actives.
+ L’oracle pondère ses cibles : PNJ, communautés et intrigues actives.
  Les personnages joueurs sont exclus des tirages de groupes.
 endlegend
 @enduml

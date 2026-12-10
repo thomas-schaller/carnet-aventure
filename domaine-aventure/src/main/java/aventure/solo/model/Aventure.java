@@ -72,6 +72,21 @@ public class Aventure {
         personnage.setPonderation(ponderation);
     }
 
+    public void modifierPonderationCommunaute(UUID communauteId, int ponderation) {
+        trouverCommunaute(communauteId).setPonderation(ponderation);
+    }
+
+    public void modifierImageCommunaute(UUID communauteId, String image, aventure.solo.value.CadrageImage cadrage) {
+        var communaute = trouverCommunaute(communauteId);
+        communaute.setImage(image);
+        communaute.setImageCadrage(image == null ? null : cadrage);
+    }
+
+    private Communaute trouverCommunaute(UUID communauteId) {
+        return getCommunautes().stream().filter(c -> communauteId.equals(c.getId())).findFirst()
+                .orElseThrow(() -> new NoSuchElementException("Communauté introuvable dans cette aventure."));
+    }
+
     public void modifierPonderationIntrigue(UUID intrigueId, int ponderation) {
         trouverObjectif(intrigueId).setPonderation(ponderation);
     }
@@ -151,6 +166,10 @@ public class Aventure {
         return groupes;
     }
 
+    public List<Communaute> getCommunautes() {
+        return groupes.stream().filter(Communaute.class::isInstance).map(Communaute.class::cast).toList();
+    }
+
     public List<Personnage> getPersonnagesJoueurs() {
         return List.copyOf(personnagesJoueurs);
     }
@@ -188,7 +207,10 @@ public class Aventure {
         AtomicInteger nbSame= new AtomicInteger();
         this.getGroupes().forEach(groupeExistant -> {
             boolean identique = groupeExistant instanceof Personnage existant && groupe instanceof Personnage nouveau
-                    ? memePersonnage(existant, nouveau) : groupeExistant.equals(groupe);
+                    ? memePersonnage(existant, nouveau)
+                    : groupeExistant instanceof Communaute existante && groupe instanceof Communaute nouvelle
+                        ? existante == nouvelle || (existante.getId() != null && existante.getId().equals(nouvelle.getId()))
+                        : groupeExistant.equals(groupe);
             if (identique) nbSame.getAndIncrement();
         });
         if (nbSame.get() <3)

@@ -1,6 +1,7 @@
 package aventure.solo.moteur.oracle;
 
 import aventure.solo.model.Groupe;
+import aventure.solo.model.Communaute;
 import aventure.solo.model.Intrigue;
 import aventure.solo.model.Personnage;
 import java.util.function.ToIntFunction;
@@ -97,7 +98,7 @@ public class MythicRandomEventGenerator implements RandomEventGenerator {
 
     private Groupe aleatoireGroupe(List<Groupe> groupes) {
         var candidats = groupes.stream().filter(g -> !(g instanceof Personnage p) || !p.estJoueur()).toList();
-        return tirerPondere(candidats, g -> g instanceof Personnage p ? p.getPonderation() : 1);
+        return tirerPondere(candidats, g -> g instanceof Personnage p ? p.getPonderation() : g instanceof Communaute c ? c.getPonderation() : 1);
     }
 
     private Intrigue aleatoireObjectif(List<Intrigue> intrigues) {

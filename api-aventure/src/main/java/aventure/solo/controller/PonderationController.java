@@ -25,6 +25,12 @@ public class PonderationController {
         useCase.personnage(id, personnageId, choix.valeur());
     }
 
+    @PutMapping("/communaute/{communauteId}/ponderation")
+    public void communaute(@PathVariable("id") UUID id, @PathVariable("communauteId") UUID communauteId,
+                           @RequestBody ChoixPonderation choix) {
+        useCase.communaute(id, communauteId, choix.valeur());
+    }
+
     @PutMapping("/objectif/{objectifId}/ponderation")
     public void intrigue(@PathVariable("id") UUID id, @PathVariable("objectifId") UUID objectifId,
                          @RequestBody ChoixPonderation choix) {

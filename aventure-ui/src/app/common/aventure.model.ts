@@ -1,3 +1,4 @@
+import { Communaute } from './communaute.model';
 import { Objectif } from "./objectif.model";
 import { Personnage } from "./personnage.model";
 import { Scene } from "./scene.model";
@@ -11,6 +12,7 @@ export interface Aventure {
     notes: string ,
     scenes?: Scene[] ,
     objectifs?: Objectif[]  ,
+    communautes?: Communaute[];
     personnages?: Personnage[] 
 
 }

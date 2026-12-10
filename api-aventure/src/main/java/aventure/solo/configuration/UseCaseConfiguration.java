@@ -25,6 +25,11 @@ public class UseCaseConfiguration {
     }
 
     @Bean
+    public ModifierImageCommunauteUseCase modifierImageCommunauteUseCase(AventureRepository repository) {
+        return new ModifierImageCommunauteUseCase(repository);
+    }
+
+    @Bean
     public ModifierImagePersonnageUseCase modifierImagePersonnageUseCase(AventureRepository repository) {
         return new ModifierImagePersonnageUseCase(repository);
     }
@@ -37,6 +42,11 @@ public class UseCaseConfiguration {
     @Bean
     public GererFichesPersonnageUseCase gererFichesPersonnageUseCase(AventureRepository repository) {
         return new GererFichesPersonnageUseCase(repository);
+    }
+
+    @Bean
+    public AjoutCommunauteUseCase ajoutCommunauteUseCase(AventureRepository repository) {
+        return new AjoutCommunauteUseCase(repository);
     }
 
     @Bean

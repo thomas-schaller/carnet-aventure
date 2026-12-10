@@ -4,7 +4,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import java.util.NoSuchElementException;
 
-@RestControllerAdvice(assignableTypes = {AventureController.class, PersonnageController.class, FichePersonnageController.class, ImagePersonnageController.class, ObjectifController.class, PonderationController.class})
+@RestControllerAdvice(assignableTypes = {AventureController.class, PersonnageController.class, FichePersonnageController.class, ImagePersonnageController.class, ObjectifController.class, PonderationController.class, CommunauteController.class, ImageCommunauteController.class})
 public class ErreurModeleHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)

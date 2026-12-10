@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { Communaute } from '../common/communaute.model';
 import { Aventure } from '../common/aventure.model';
 import { Objectif } from '../common/objectif.model';
 import { Scene } from '../common/scene.model';
@@ -61,6 +62,19 @@ export class AventureService {
   modifierObjectif(idAventure: string, objectif: Objectif) {
     return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/objectif/${objectif.id}`,
       { description: objectif.description, statut: objectif.statut });
+  }
+
+  addCommunaute(idAventure: string, communaute: Pick<Communaute, 'nom' | 'taille' | 'description'>) {
+    return this.httpClient.post<void>(`${this.baseUrl}/aventure/${idAventure}/communaute`, communaute);
+  }
+
+  modifierImageCommunaute(idAventure: string, communauteId: string, image: string | null, imageCadrage?: CadrageImage) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/communaute/${communauteId}/image`,
+      { image, ...(imageCadrage ? { imageCadrage } : {}) });
+  }
+
+  modifierPonderationCommunaute(idAventure: string, communauteId: string, ponderation: number) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/communaute/${communauteId}/ponderation`, { ponderation });
   }
 
   addPersonnage(idAventure: string, personnage: Personnage) {

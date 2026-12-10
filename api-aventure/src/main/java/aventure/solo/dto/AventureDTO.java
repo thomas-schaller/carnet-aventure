@@ -12,6 +12,7 @@ public class AventureDTO {
     String titre;
     String notes;
     List<PersonnageDTO> personnages;
+    List<CommunauteDTO> communautes;
     List<ObjectifDTO> objectifs;
     List<SceneDTO> scenes;
 }

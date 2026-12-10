@@ -15,6 +15,25 @@ public class CommunauteEntity {
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
+    private Integer ponderation = 1;
+    public int getPonderation() { return ponderation == null ? 1 : ponderation; }
+    public void setPonderation(int ponderation) { this.ponderation = ponderation; }
+
+    @Lob
+    private String image;
+    private Double imageZoom;
+    private Double imageX;
+    private Double imageY;
+
+    public String getImage() { return image; }
+    public void setImage(String image) { this.image = image; }
+    public Double getImageZoom() { return imageZoom; }
+    public void setImageZoom(Double imageZoom) { this.imageZoom = imageZoom; }
+    public Double getImageX() { return imageX; }
+    public void setImageX(Double imageX) { this.imageX = imageX; }
+    public Double getImageY() { return imageY; }
+    public void setImageY(Double imageY) { this.imageY = imageY; }
+
     String nom;
     @Column(length = 2000)
     private String description;

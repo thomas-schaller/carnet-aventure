@@ -99,6 +99,11 @@ public class AventureMapper {
                                             java.util.function.Function<Personnage, PersonnageEntity> membre) {
         CommunauteEntity entity = new CommunauteEntity();
         entity.setId(communaute.getId());
+        entity.setPonderation(communaute.getPonderation());
+        entity.setImage(communaute.getImage());
+        entity.setImageZoom(communaute.getImageCadrage().zoom());
+        entity.setImageX(communaute.getImageCadrage().x());
+        entity.setImageY(communaute.getImageCadrage().y());
         entity.setNom(communaute.getNom());
         entity.setDescription(communaute.getDescription());
         entity.setTaille(communaute.getTaille());
@@ -209,6 +214,12 @@ public class AventureMapper {
                                        java.util.function.Function<PersonnageEntity, Personnage> membre) {
         Communaute communaute = new Communaute(entity.getNom(),entity.getTaille());
         communaute.setId(entity.getId());
+        communaute.setPonderation(entity.getPonderation());
+        communaute.setImage(entity.getImage());
+        communaute.setImageCadrage(new aventure.solo.value.CadrageImage(
+                entity.getImageZoom() == null ? 1 : entity.getImageZoom(),
+                entity.getImageX() == null ? 50 : entity.getImageX(),
+                entity.getImageY() == null ? 50 : entity.getImageY()));
         communaute.setDescription(entity.getDescription());
         communaute.setTraitsDistinctifs(entity.getTraitsDistinctifs());
         communaute.setLieuxInteret(entity.getLieuxInteret());

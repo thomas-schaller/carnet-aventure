@@ -15,7 +15,7 @@ import java.util.UUID;
 
 @Mapper(
         componentModel = "spring",
-        uses = {SceneMapper.class, ObjectifMapper.class, PersonnageMapper.class}
+        uses = {SceneMapper.class, ObjectifMapper.class, PersonnageMapper.class, CommunauteMapper.class}
 )
 
 public interface AventureMapper {
@@ -26,12 +26,14 @@ public interface AventureMapper {
     @Mapping(target = "scenes", source = "scenes")
     @Mapping(target = "objectifs", source = "objectifs")
     @Mapping(target = "personnages", source = "personnages")
+    @Mapping(target = "communautes", source = "communautes")
     AventureDTO toDTO(Aventure aventure);
 
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "scenes", ignore = true)
     @Mapping(target = "objectifs", ignore = true)
+    @Mapping(target = "communautes", ignore = true)
     @Mapping(target = "groupes", ignore = true)
     @Mapping(target = "personnagesJoueurs", ignore = true)
     @Mapping(target = "personnages", ignore = true)
@@ -43,6 +45,7 @@ public interface AventureMapper {
 
     Intrigue toDomain(ObjectifDTO dto);
 
+    @org.mapstruct.Named("personnageDuCarnet")
     @Mapping(target = "inventaire", ignore = true)
     @Mapping(target = "estJoueur", dependsOn = "fiche")
     Personnage toDomain(PersonnageDTO dto);
@@ -53,6 +56,8 @@ public interface AventureMapper {
             dto.setPersonnages(dto.getPersonnages().stream().filter(java.util.Objects::nonNull).toList());
         }
     }
+
+    aventure.solo.model.Communaute toDomain(aventure.solo.dto.CommunauteDTO dto);
 
     // ===== UUID mapping =====
 
@@ -96,6 +101,10 @@ public interface AventureMapper {
                     aventure.ajouterGroupe(toDomain(p));
                 }
             });
+        }
+        if (dto.getCommunautes() != null) {
+            dto.getCommunautes().stream().filter(java.util.Objects::nonNull)
+                    .forEach(c -> aventure.ajouterGroupe(toDomain(c)));
         }
     }
 }
