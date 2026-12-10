@@ -1,3 +1,4 @@
+import { API_BASE_URL } from './api-base-url';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
@@ -7,7 +8,7 @@ export interface EtatGenerateurMots {
 @Injectable({ providedIn: 'root' })
 export class GenerateurMotsStore {
   private http = inject(HttpClient);
-  private readonly base = 'http://localhost:8081/configuration/generateur-mots';
+  private readonly base = inject(API_BASE_URL) + '/configuration/generateur-mots';
   etat = signal<EtatGenerateurMots | null>(null);
   urlSaisie = signal('');
   chargement = signal(false);

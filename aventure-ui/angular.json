@@ -53,6 +53,13 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "docker": {
+              "optimization": {
+                "scripts": true,
+                "styles": true,
+                "fonts": false
+              }
             }
           },
           "defaultConfiguration": "production"
