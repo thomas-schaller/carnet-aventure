@@ -47,7 +47,7 @@
 
       <mat-card-content class="flex flex-col gap-5">
         @if (scene.maitrise) {
-          <p class="text-sm text-emerald-100/70">{{ scene.maitrise === 'MAITRISEE' ? 'Situation maîtrisée' : 'Situation hors contrôle' }} · Chaos {{ scene.chaosAvant }} → {{ scene.chaosApres }}</p>
+          <p class="text-sm text-muted">{{ scene.maitrise === 'MAITRISEE' ? 'Situation maîtrisée' : 'Situation hors contrôle' }} · Chaos {{ scene.chaosAvant }} → {{ scene.chaosApres }}</p>
         }
         <div class="scene-description" [innerHTML]="scene.description"></div>
       </mat-card-content>

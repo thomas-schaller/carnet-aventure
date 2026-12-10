@@ -19,17 +19,17 @@ import { ChoixAction, CommandeJournal, ContexteMots, ChoixTablesMots, TypeEntree
   templateUrl: './journal.html',
   styles: [`
     :host { display: block; min-width: 0; }
-    .champ { display: block; width: 100%; padding: .65rem .8rem; border: 1px solid #285247;
-      border-radius: .6rem; background: #09271f; color: #ecfdf5; margin-top: .35rem; }
+    .champ { display: block; width: 100%; padding: .65rem .8rem; border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: .6rem; background: var(--mat-sys-surface-container-lowest); color: var(--mat-sys-on-surface); margin-top: .35rem; }
     textarea.champ { resize: vertical; }
     label { display: block; font-size: .9rem; }
-    .bouton { border: 1px solid #366b57; border-radius: .65rem; padding: .6rem 1rem; color: #d1fae5; }
-    .bouton:hover { background: #154333; }
+    .bouton { border: 1px solid var(--mat-sys-outline); border-radius: .65rem; padding: .6rem 1rem; color: var(--mat-sys-on-secondary-container); }
+    .bouton:hover { background: var(--mat-sys-secondary-container); }
     .bouton:disabled { opacity: .45; cursor: not-allowed; }
-    .principal { background: #166647; color: white; }
-    .actif { background: #1c503b; border-color: #6ee7b7; }
+    .principal { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+    .actif { background: var(--mat-sys-secondary-container); border-color: var(--mat-sys-primary); }
     .case { display: flex; align-items: center; gap: .5rem; }
-    quill-editor { display: block; background: white; color: #111827; }
+    quill-editor { display: block; background: var(--mat-sys-surface-container-lowest); color: var(--mat-sys-on-surface); }
   `],
 })
 export class Journal {

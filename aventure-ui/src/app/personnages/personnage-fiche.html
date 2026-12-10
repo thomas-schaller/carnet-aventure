@@ -178,7 +178,7 @@
     @if (!dnd()) {
       @if (culture()) {
         <h4>Expérience antérieure : 10 points à répartir</h4>
-        <p role="status" aria-live="polite" class="rounded-lg border border-emerald-700 p-3 font-semibold" data-testid="budget-experience">
+        <p role="status" aria-live="polite" class="rounded-lg border border-theme p-3 font-semibold" data-testid="budget-experience">
           {{ pointsRestants() }} points disponibles sur 10 · {{ pointsDepenses() }} dépensés
         </p>
         <p>Chaque compétence commence au rang de base indiqué. Augmenter son rang consomme des points ; revenir vers sa base rembourse ces points. Aucun rang ne peut descendre sous sa base.</p>
@@ -186,7 +186,7 @@
         @if (!armesCompletes()) { <p>Choisissez vos deux compétences de combat ci-dessus avant d’augmenter leurs rangs.</p> }
         <div formGroupName="rangs" class="grid gap-4 sm:grid-cols-2">
           @for (nom of definition().competences; track nom) {
-            <div class="flex flex-col gap-2 rounded-lg border border-emerald-900 p-3" [attr.data-competence]="nom">
+            <div class="flex flex-col gap-2 rounded-lg border border-theme p-3" [attr.data-competence]="nom">
               <mat-form-field><mat-label>{{ libelle(nom) }} — rang final</mat-label>
                 <input matInput type="number" [formControlName]="nom" [min]="rangDeBase(nom)" [max]="maximumRang(nom)"
                   [readonly]="armes.includes(nom) && !armesCompletes()" (input)="corrigerRang(nom)" (blur)="corrigerRang(nom)" />

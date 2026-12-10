@@ -82,14 +82,14 @@ import { PonderationControl } from '../common/ponderation-control';
       </form>
       }
       @if (error()) { <p role="alert" class="text-sm">{{ error() }}</p> }
-      <ul aria-label="Communautés de l’aventure" class="divide-y divide-emerald-900/60 border-y border-emerald-900/60">
+      <ul aria-label="Communautés de l’aventure" class="divide-y border-theme border-y border-theme">
         @for (communaute of aventure().communautes; track communaute.id ?? $index) {
           <li class="py-3">
             <div class="flex flex-wrap items-center gap-3">
-              <span class="material-symbols-outlined text-emerald-300" aria-hidden="true">location_city</span>
+              <span class="material-symbols-outlined text-primary" aria-hidden="true">location_city</span>
               <div class="min-w-0 flex-1">
-                <h4 class="break-words font-semibold text-emerald-50">{{ communaute.nom }}</h4>
-                <p class="text-xs text-emerald-100/60">{{ communaute.taille ? libelles[communaute.taille] : 'Taille non renseignée' }}</p>
+                <h4 class="break-words font-semibold text-on-surface">{{ communaute.nom }}</h4>
+                <p class="text-xs text-muted">{{ communaute.taille ? libelles[communaute.taille] : 'Taille non renseignée' }}</p>
               </div>
               <button matButton type="button" [disabled]="saving() || !communaute.id" (click)="modifier(communaute)">Modifier la communauté</button>
               <app-ponderation [value]="communaute.ponderation ?? 1" [label]="communaute.nom"
@@ -107,10 +107,10 @@ import { PonderationControl } from '../common/ponderation-control';
                 <button matButton type="button" [disabled]="saving() || !communaute.id" (click)="supprimerImage(communaute)">Supprimer l’image</button>
               }
             </div>
-            @if (communaute.description) { <p class="mt-2 whitespace-pre-wrap break-words text-sm text-emerald-100/80">{{ communaute.description }}</p> }
+            @if (communaute.description) { <p class="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{{ communaute.description }}</p> }
             @if (communaute.dirigeant || communaute.individusNotables?.length || communaute.traitsDistinctifs?.length || communaute.calamiteActuelle || communaute.estCelebrePour || communaute.lieuxInteret?.length || communaute.valeurObjetLePlusCher != null) {
-              <details class="mt-2 text-sm text-emerald-100/80">
-                <summary class="cursor-pointer text-emerald-200">Détails de la communauté</summary>
+              <details class="mt-2 text-sm text-muted">
+                <summary class="cursor-pointer text-primary">Détails de la communauté</summary>
                 @if (communaute.dirigeant; as dirigeant) { <p>Dirigeant : {{ dirigeant.name }}</p> }
                 @if (communaute.individusNotables?.length) {
                   <p>Personnages notables :</p>
@@ -128,7 +128,7 @@ import { PonderationControl } from '../common/ponderation-control';
               </details>
             }
           </li>
-        } @empty { <li class="py-5 text-sm text-emerald-100/60">Aucune communauté pour cette aventure.</li> }
+        } @empty { <li class="py-5 text-sm text-muted">Aucune communauté pour cette aventure.</li> }
       </ul>
     </section>
   `,
