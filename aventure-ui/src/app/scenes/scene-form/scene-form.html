@@ -5,6 +5,18 @@
                     <mat-label>Titre</mat-label>
                     <input matInput type="text" [formControl]="titre" />
                 </mat-form-field>
+                @if (!sceneId()) {
+                    <mat-form-field class="w-full">
+                        <mat-label>Degré de maîtrise par les PJ</mat-label>
+                        <select matNativeControl [formControl]="maitrise" required>
+                            <option [ngValue]="null">Choisir le degré de maîtrise</option>
+                            <option value="MAITRISEE">Situation plutôt maîtrisée — chaos −1</option>
+                            <option value="HORS_CONTROLE">Situation plutôt hors contrôle — chaos +1</option>
+                        </select>
+                    </mat-form-field>
+                    @if (chaosApres() !== null) { <p>Chaos après création : {{ chaosApres() }} (limites : 1 à 9).</p> }
+                    <app-mots-oracle [disabled]="saving || motsBusy" [mots]="mots" (generer)="genererMots($event)" />
+                }
                 <quill-editor class="block overflow-hidden rounded-xl" placeholder="Description" [modules]="editorModules"
                     theme="snow" [formControl]="description" >
                 </quill-editor>
@@ -12,11 +24,11 @@
                     <p role="alert">{{ error }}</p>
                 }
                 <div class="flex justify-center gap-4">
-                    <button matButton type="button" [disabled]="saving" (click)="cancelled.emit()">
+                    <button matButton type="button" [disabled]="saving || motsBusy" (click)="cancelled.emit()">
                         <mat-icon>cancel</mat-icon>
                         <span>Annuler</span>
                     </button>
-                    <button matButton="filled" type="submit" [disabled]="saving">
+                    <button matButton="filled" type="submit" [disabled]="saving || motsBusy || (!sceneId() && !maitrise.value)">
                         <mat-icon>{{ sceneId() ? 'save' : 'add' }}</mat-icon>
                         <span>{{ sceneId() ? 'Sauvegarder' : 'Ajouter la scène' }}</span>
                     </button>

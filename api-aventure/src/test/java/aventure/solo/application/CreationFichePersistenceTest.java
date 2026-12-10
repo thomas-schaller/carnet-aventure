@@ -14,6 +14,7 @@ class CreationFichePersistenceTest {
     @Test
     void persistsClassOriginAndOrderedChoicesAndRevalidatesOnReload() {
         var configuration = new Configuration()
+                .addAnnotatedClass(aventure.solo.moteur.oracle.persistence.entity.EntreeJournalEntity.class)
                 .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
                 .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
                 .addAnnotatedClass(CommunauteEntity.class).addAnnotatedClass(FichePersonnageEntity.class)

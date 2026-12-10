@@ -5,6 +5,9 @@ import java.util.UUID;
 
 @Data
 public class SceneDTO {
+    private aventure.solo.value.MaitriseScene maitrise;
+    private Integer chaosAvant;
+    private Integer chaosApres;
     private UUID id;
     private  String titre;
     private  String description;

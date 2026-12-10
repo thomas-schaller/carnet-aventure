@@ -3,7 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { SaisieCommunaute } from '../common/communaute.model';
 import { Aventure } from '../common/aventure.model';
 import { Objectif } from '../common/objectif.model';
-import { Scene } from '../common/scene.model';
+import { MaitriseScene, Scene } from '../common/scene.model';
+import { CommandeJournal, VueJournal } from '../common/journal.model';
 import { CadrageImage, Personnage } from '../common/personnage.model';
 import { SystemeJeu, DefinitionSysteme, FichePersonnage } from '../common/systeme-jeu.model';
 import { Observable, tap } from 'rxjs';
@@ -125,6 +126,18 @@ export class AventureService {
 
   updateScene(idAventure: string, scene: Scene) {
     return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/scene/${scene.id}`, scene);
+  }
+
+  getJournal(id: string) {
+    return this.httpClient.get<VueJournal>(`${this.baseUrl}/aventure/${id}/journal`);
+  }
+
+  ajouterJournal(id: string, commande: CommandeJournal) {
+    return this.httpClient.post<VueJournal>(`${this.baseUrl}/aventure/${id}/journal`, commande);
+  }
+
+  creerSceneJournal(id: string, scene: { id: string; numeroScene: number; titre: string; description: string; maitrise: MaitriseScene }) {
+    return this.httpClient.post<VueJournal>(`${this.baseUrl}/aventure/${id}/journal/scene`, scene);
   }
 
   private traceExchange<T>(

@@ -26,7 +26,8 @@ class FichePersonnagePersistenceTest {
             statement.execute("insert into personnage (id, name, description, aventure_id) values ('" + legacyPersonnageId
                     + "', 'Ancien personnage', 'Description conservée', '" + legacyId + "')");
             var configuration = new Configuration()
-                    .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
+                    .addAnnotatedClass(aventure.solo.moteur.oracle.persistence.entity.EntreeJournalEntity.class)
+                .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
                     .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
                     .addAnnotatedClass(CommunauteEntity.class).addAnnotatedClass(FichePersonnageEntity.class)
                     .setProperty("hibernate.connection.url", url)

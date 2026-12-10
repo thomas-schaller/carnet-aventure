@@ -14,7 +14,7 @@ public class AjoutSceneUseCase {
     {
         Aventure aventure = aventureRepository.findById(aventureId)
                 .orElseThrow(() -> new RuntimeException("Aventure non trouvée"));
-        aventure.ajouterScene(scene);
+        aventure.creerScene(scene);
         aventureRepository.save(aventure);
     }
 }

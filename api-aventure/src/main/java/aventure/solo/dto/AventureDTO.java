@@ -8,6 +8,7 @@ import java.util.List;
 @Data
 public class AventureDTO {
     SystemeJeu systemeJeu;
+    int chaosFactor;
     String id;
     String titre;
     String notes;

@@ -19,6 +19,7 @@ describe('Menu navigation', () => {
       imports: [Layout],
       providers: [
         provideRouter([
+          { path: 'aventure/:id/journal', component: Page },
           { path: 'aventure/:id/intrigues', component: Page },
           { path: 'aventure/:id/personnages', component: Page },
           { path: 'aventure/:id/scene/:sceneId', component: Page },
@@ -56,6 +57,12 @@ describe('Menu navigation', () => {
     expect(router.url).toBe('/aventure/aventure-1/intrigues');
     expect(intrigues.getAttribute('aria-current')).toBe('page');
     expect(personnages.hasAttribute('aria-current')).toBe(false);
+    const journal = link(fixture.nativeElement, 'Journal');
+    journal.click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/aventure/aventure-1/journal');
+    expect(journal.getAttribute('aria-current')).toBe('page');
+    expect(intrigues.hasAttribute('aria-current')).toBe(false);
     scenes.click();
     await fixture.whenStable();
     expect(router.url).toBe('/aventure/aventure-1');

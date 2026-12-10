@@ -12,6 +12,17 @@ public class SceneEntity {
     @GeneratedValue
     private UUID id;
 
+    @Enumerated(EnumType.STRING)
+    private aventure.solo.value.MaitriseScene maitrise;
+    private Integer chaosAvant;
+    private Integer chaosApres;
+    public aventure.solo.value.MaitriseScene getMaitrise() { return maitrise; }
+    public void setMaitrise(aventure.solo.value.MaitriseScene maitrise) { this.maitrise = maitrise; }
+    public Integer getChaosAvant() { return chaosAvant; }
+    public void setChaosAvant(Integer valeur) { chaosAvant = valeur; }
+    public Integer getChaosApres() { return chaosApres; }
+    public void setChaosApres(Integer valeur) { chaosApres = valeur; }
+
     private String titre;
 
     @Lob

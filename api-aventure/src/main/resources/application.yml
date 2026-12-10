@@ -14,3 +14,7 @@ server:
   h2:
     console:
       enabled: true
+
+generateur:
+  mot:
+    url: ${GENERATEUR_MOTS_URL:http://localhost:8080}

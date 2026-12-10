@@ -6,6 +6,7 @@ import { Scene } from "./scene.model";
 import { SystemeJeu } from './systeme-jeu.model';
 
 export interface Aventure {
+    chaosFactor?: number;
     systemeJeu?: SystemeJeu | null;
     id: string,
     titre: string,
