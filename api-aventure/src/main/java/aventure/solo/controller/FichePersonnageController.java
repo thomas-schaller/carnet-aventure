@@ -69,6 +69,12 @@ public class FichePersonnageController {
         useCase.modifierFiche(id, personnageId, mapper.toDomain(fiche));
     }
 
+    public record ValeursFiche(int niveau, java.util.Map<String, Integer> caracteristiques, java.util.Map<String, Integer> competences) { }
+    @PutMapping("/{id}/personnage/{personnageId}/fiche/valeurs")
+    public void actualiser(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId, @RequestBody ValeursFiche valeurs) {
+        useCase.actualiserFiche(id, personnageId, valeurs.niveau(), valeurs.caracteristiques(), valeurs.competences());
+    }
+
     @DeleteMapping("/{id}/personnage/{personnageId}/fiche")
     public void supprimerFiche(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId) {
         useCase.modifierFiche(id, personnageId, null);

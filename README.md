@@ -627,3 +627,26 @@ La navigation s’adapte aux petits écrans et un lien « Aller au contenu » es
 
 Références : [Material Design 3](https://m3.material.io/),
 [thèmes Angular Material](https://github.com/angular/components/blob/main/guides/theming.md).
+
+### Description, historique et inventaire des personnages
+
+Les détails d’un PJ ou PNJ, en carte ou en liste, permettent de modifier sa description,
+de consulter son historique et son inventaire, puis d’ajouter un événement ou un objet.
+Les ajouts conservent les entrées existantes. La description peut être vidée ; les ajouts
+vides sont refusés. Chaque saisie est limitée à 2 000 caractères. Une erreur conserve le brouillon.
+Les modifications ciblent le personnage par UUID dans son aventure et préservent sa fiche,
+son statut, son image et ses liens avec les communautés.
+
+API : `PUT /aventure/{id}/personnage/{personnageId}/description`,
+`POST /aventure/{id}/personnage/{personnageId}/historique` et
+`POST /aventure/{id}/personnage/{personnageId}/inventaire`, avec `{ "texte": "…" }`.
+
+### Modifier une fiche après sa création
+
+« Modifier la fiche » ouvre les valeurs actuelles : niveau, caractéristiques et compétences.
+La sauvegarde utilise `PUT /aventure/{id}/personnage/{personnageId}/fiche/valeurs` et conserve
+le système, les choix d’origine et la validation de création. Les valeurs sont conservées
+en base sans recalcul depuis le personnage débutant ; une colonne facultative `progression`
+permet de distinguer ce cas des anciennes fiches. Les limites du système restent vérifiées.
+Les bonus de compétence D&D sont des totaux modifiables ; les rangs de L’Anneau Unique restent
+compris entre 0 et 6. Les brouillons disposent d’une commande distincte « Reprendre la création ».

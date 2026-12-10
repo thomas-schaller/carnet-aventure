@@ -16,6 +16,9 @@ public class FichePersonnageEntity {
     private SystemeJeu systemeJeu;
     private int niveau;
     private Boolean creationValidee = false;
+    private Boolean progression = false;
+    public boolean isProgression() { return Boolean.TRUE.equals(progression); }
+    public void setProgression(boolean valeur) { progression = valeur; }
     @ElementCollection
     @CollectionTable(name = "fiche_creation_identite", joinColumns = @JoinColumn(name = "fiche_id"))
     @MapKeyColumn(name = "cle") @Column(name = "valeur", length = 10000)

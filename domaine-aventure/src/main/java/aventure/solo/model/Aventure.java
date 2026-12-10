@@ -132,6 +132,27 @@ public class Aventure {
         trouverObjectif(intrigueId).setPonderation(ponderation);
     }
 
+    public void modifierInformationsPersonnage(UUID personnageId, String operation, String texte) {
+        var personnage = trouverPersonnage(personnageId);
+        switch (operation) {
+            case "DESCRIPTION" -> personnage.setDescription(texte);
+            case "HISTORIQUE" -> personnage.ajouterHistorique(texte);
+            case "INVENTAIRE" -> personnage.ajouterObjetInventaire(texte);
+            default -> throw new IllegalArgumentException("Modification inconnue.");
+        }
+    }
+
+    public void actualiserFiche(UUID personnageId, int niveau, java.util.Map<String, Integer> attributs, java.util.Map<String, Integer> competences) {
+        var personnage = trouverPersonnage(personnageId);
+        if (personnage.getFiche() == null) throw new IllegalArgumentException("Ce personnage n’a pas encore de fiche.");
+        var actuelle = personnage.getFiche();
+        if (!attributs.keySet().containsAll(actuelle.getCaracteristiques().keySet())
+                || !competences.keySet().containsAll(actuelle.getCompetences().keySet())) {
+            throw new IllegalArgumentException("Conservez les caractéristiques et compétences déjà renseignées.");
+        }
+        personnage.setFiche(actuelle.actualiser(niveau, attributs, competences));
+    }
+
     private Personnage trouverPersonnage(UUID personnageId) {
         List<Personnage> personnages = new ArrayList<>(personnagesJoueurs);
         for (Groupe groupe : groupes) {

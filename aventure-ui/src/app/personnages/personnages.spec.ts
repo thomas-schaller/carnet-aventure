@@ -271,11 +271,11 @@ describe('Personnages', () => {
     await fixture.whenStable();
     expect(choixVue()).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('article').length).toBe(1);
-    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    expect(fixture.nativeElement.querySelector('form[aria-label="Créer un personnage"]')).toBeNull();
     tabs[1].click();
     await fixture.whenStable();
     expect(boutonsVue()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('form[aria-label="Créer un personnage"]')).not.toBeNull();
   });
 
   it('offers community creation and weighting in a separate tab and updates its counter', async () => {

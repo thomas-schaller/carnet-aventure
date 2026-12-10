@@ -10,7 +10,9 @@ import { AventureStore } from '../aventures/aventure.store';
 import { AventureService } from '../aventures/aventure.service';
 import { CadrageImage, Personnage } from '../common/personnage.model';
 import { DefinitionSysteme } from '../common/systeme-jeu.model';
+import { PersonnageInformations } from './personnage-informations';
 import { Communautes } from './communautes';
+import { FicheEdition } from './fiche-edition';
 import { PersonnageFiche } from './personnage-fiche';
 import { PonderationControl } from '../common/ponderation-control';
 import { MatDialog } from '@angular/material/dialog';
@@ -19,7 +21,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
 @Component({
   selector: 'app-personnages',
   styleUrl: './personnages.scss',
-  imports: [KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PersonnageFiche, PonderationControl],
+  imports: [FicheEdition, PersonnageInformations, KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PersonnageFiche, PonderationControl],
   template: `
     <ng-template #cartePersonnage let-personnage let-depuisListe="depuisListe">
       <article class="character-card flex flex-col gap-3 rounded-xl p-4 sm:p-5"
@@ -61,7 +63,8 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
           <span class="character-kind">{{ personnage.estJoueur ? 'Joueur' : (personnage.fiche ? 'PNJ avec fiche' : 'PNJ sans fiche') }}</span>
         </div>
         @if (!personnage.fiche) { <p class="text-sm text-muted">Ajoutez une fiche pour pouvoir marquer ce personnage comme joueur.</p> }
-        <p>{{ personnage.description }}</p>
+        <app-personnage-informations [personnage]="personnage" [aventureId]="store.selectedAventure()!.id"
+          [disabled]="saving()" (busyChange)="saving.set($event)" (saved)="rafraichir()" />
         @if (!personnage.fiche?.creationValidee) {
           <p class="character-sheet-status text-sm">{{ personnage.fiche ? 'Brouillon de fiche' : 'Sans fiche de personnage' }}</p>
           }
@@ -86,7 +89,10 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
           </details>
           }
         @if (definition() && personnage.id) {
-          <button matButton [disabled]="saving()" (click)="editing.set(personnage)">{{ personnage.fiche ? 'Modifier la fiche' : 'Ajouter une fiche' }}</button>
+          <button matButton [disabled]="saving()" (click)="reprendreCreation.set(false); editing.set(personnage)">{{ personnage.fiche ? 'Modifier la fiche' : 'Ajouter une fiche' }}</button>
+          @if (personnage.fiche && !personnage.fiche.creationValidee) {
+            <button matButton [disabled]="saving()" (click)="reprendreCreation.set(true); editing.set(personnage)">Reprendre la création du brouillon</button>
+          }
           @if (personnage.fiche) {
             <button matButton [disabled]="saving() || !!personnage.estJoueur" (click)="supprimer(personnage)">Supprimer la fiche</button>
             @if (personnage.estJoueur) { <p class="text-sm text-muted">Décochez « Personnage joueur » avant de supprimer sa fiche.</p> }
@@ -100,8 +106,12 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (editing(); as personnage) {
           @if (definition(); as definition) {
+            @if (personnage.fiche && !reprendreCreation()) {
+              <app-fiche-edition [aventureId]="aventure.id" [personnage]="personnage" (saved)="rafraichir()" (cancelled)="editing.set(null)" />
+            } @else {
             <app-personnage-fiche [aventureId]="aventure.id" [personnage]="personnage" [definition]="definition"
               (saved)="rafraichir()" (cancelled)="editing.set(null)" />
+            }
           }
         } @else {
           <mat-tab-group [selectedIndex]="ongletActif()" (selectedIndexChange)="ongletActif.set($event)" animationDuration="0ms" dynamicHeight>
@@ -113,7 +123,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                     @if (groupe.id === 'non-joueurs') {
                       <h3 class="text-xl">Ajouter un personnage</h3>
                       <p>Indiquez son nom et, si vous le souhaitez, une description. Le personnage commence non-joueur : ajoutez-lui une fiche pour activer ensuite la case « Personnage joueur ».</p>
-                      <form (submit)="$event.preventDefault(); ajouter()" class="flex flex-wrap gap-3">
+                      <form aria-label="Créer un personnage" (submit)="$event.preventDefault(); ajouter()" class="flex flex-wrap gap-3">
                         <mat-form-field><mat-label>Nom du personnage</mat-label><input matInput [formControl]="nom" /></mat-form-field>
                         <mat-form-field><mat-label>Description</mat-label><textarea matInput [formControl]="description"></textarea></mat-form-field>
                         <button type="submit" matButton="filled" [disabled]="saving() || !nom.value.trim()">Ajouter un personnage</button>
@@ -206,6 +216,7 @@ export class Personnages {
   pnjDetailOuvert = signal<string | null>(null);
   ongletActif = signal(1);
   editing = signal<Personnage | null>(null);
+  reprendreCreation = signal(false);
   saving = signal(false);
   error = signal('');
   nom = new FormControl('', { nonNullable: true });

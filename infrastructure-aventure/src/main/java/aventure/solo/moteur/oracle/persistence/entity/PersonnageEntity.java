@@ -52,11 +52,13 @@ public class PersonnageEntity {
 
     @ElementCollection
     @CollectionTable(name = "personnage_historique")
+    @Column(length = 2000)
     private List<String> historique = new ArrayList<>();
 
     @ElementCollection
     @CollectionTable(name = "personnage_inventaire")
     @OrderColumn(name = "position")
+    @Column(length = 2000)
     private List<String> inventaire = new ArrayList<>();
 
     public List<String> getInventaire() {

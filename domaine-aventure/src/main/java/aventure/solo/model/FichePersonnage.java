@@ -11,6 +11,8 @@ import aventure.solo.model.creation.ReglesCreation;
 public final class FichePersonnage {
     private final ChoixCreation creation;
     private final boolean creationValidee;
+    private final boolean progression;
+    public boolean isProgression() { return progression; }
     private final SystemeJeu systemeJeu;
     private final int niveau;
     private final Map<String, Integer> caracteristiques;
@@ -23,6 +25,12 @@ public final class FichePersonnage {
 
     public FichePersonnage(SystemeJeu systemeJeu, int niveau, Map<String, Integer> caracteristiques,
                            Map<String, Integer> competences, ChoixCreation creation, boolean creationValidee) {
+        this(systemeJeu, niveau, caracteristiques, competences, creation, creationValidee, false);
+    }
+
+    public FichePersonnage(SystemeJeu systemeJeu, int niveau, Map<String, Integer> caracteristiques,
+                           Map<String, Integer> competences, ChoixCreation creation, boolean creationValidee, boolean progression) {
+        this.progression = progression;
         if (systemeJeu == null) throw new IllegalArgumentException("Le système de jeu de la fiche est obligatoire.");
         if (niveau < 1 || (systemeJeu == SystemeJeu.DND_5E_2024 && niveau > 20)) {
             throw new IllegalArgumentException("Niveau invalide pour ce système de jeu.");
@@ -43,13 +51,13 @@ public final class FichePersonnage {
             }
         });
         var resultat = ReglesCreation.calculer(systemeJeu, creation);
-        if (creationValidee && (niveau != 1 || !resultat.erreurs().isEmpty())) {
+        if (creationValidee && ((!progression && niveau != 1) || !resultat.erreurs().isEmpty())) {
             throw new IllegalArgumentException(niveau != 1 ? "Le parcours crée un personnage débutant ; la progression est distincte."
                     : String.join("\n", resultat.erreurs()));
         }
         this.creation = creation;
         this.creationValidee = creationValidee;
-        if (creationValidee) {
+        if (creationValidee && !progression) {
             caracteristiques = resultat.caracteristiques();
             competences = resultat.competences();
         }
@@ -59,11 +67,22 @@ public final class FichePersonnage {
         this.competences = Map.copyOf(competences);
     }
 
+    public FichePersonnage actualiser(int niveau, Map<String, Integer> attributs, Map<String, Integer> competences) {
+        return new FichePersonnage(systemeJeu, niveau, attributs, competences, creation, creationValidee, true);
+    }
+
     public ChoixCreation getCreation() { return creation; }
     public boolean isCreationValidee() { return creationValidee; }
     public String getClasse() { return creation == null ? null : creation.choix("classe"); }
     public List<String> getErreursCreation() { return ReglesCreation.calculer(systemeJeu, creation).erreurs(); }
-    public Map<String, Integer> getValeursDerivees() { return ReglesCreation.calculer(systemeJeu, creation).derivees(); }
+    public Map<String, Integer> getValeursDerivees() {
+        var valeurs = new java.util.LinkedHashMap<>(ReglesCreation.calculer(systemeJeu, creation).derivees());
+        if (progression) caracteristiques.forEach((nom, score) -> valeurs.put(
+                systemeJeu == SystemeJeu.DND_5E_2024 ? "MOD_" + nom : "SR_" + nom,
+                systemeJeu == SystemeJeu.DND_5E_2024 ? Math.floorDiv(score - 10, 2) : 20 - score
+                        - (creation != null && "PROUESSE".equals(creation.choix("vertu")) && nom.equals(creation.choix("attributProuesse")) ? 1 : 0)));
+        return Map.copyOf(valeurs);
+    }
 
     public SystemeJeu getSystemeJeu() { return systemeJeu; }
     public int getNiveau() { return niveau; }
