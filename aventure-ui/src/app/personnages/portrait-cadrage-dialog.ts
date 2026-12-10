@@ -51,17 +51,17 @@ export interface PortraitCadrageData {
       margin-inline: auto;
       overflow: hidden;
       border-radius: 12px;
-      outline: 1px solid #6ee7b7;
-      background: #022c22;
+      outline: 1px solid var(--mat-sys-primary);
+      background: var(--mat-sys-surface-container);
       cursor: grab;
       touch-action: none;
       user-select: none;
     }
     .portrait-frame:active { cursor: grabbing; }
-    .portrait-frame:focus-visible { outline: 3px solid #6ee7b7; outline-offset: 3px; }
+    .portrait-frame:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 3px; }
     .portrait-frame img { display: block; width: 100%; height: 100%; object-fit: cover; max-width: none; pointer-events: none; }
     .zoom-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
-    .zoom-controls input { flex: 1; min-width: 70px; width: 100px; accent-color: #34d399; }
+    .zoom-controls input { flex: 1; min-width: 70px; width: 100px; accent-color: var(--mat-sys-primary); }
     .zoom-controls output { min-width: 48px; font-size: 14px; }
   `,
 })

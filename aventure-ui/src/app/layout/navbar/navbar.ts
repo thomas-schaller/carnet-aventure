@@ -1,3 +1,4 @@
+import { ThemePicker } from '../../theme/theme-picker';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { AventureStore } from '../../aventures/aventure.store';
@@ -9,7 +10,7 @@ import { AventureService } from '../../aventures/aventure.service';
 import { DefinitionSysteme, SystemeJeu } from '../../common/systeme-jeu.model';
 @Component({
   selector: 'app-navbar',
-  imports: [MatButtonModule, ReactiveFormsModule, MatFormFieldModule, MatSelectModule],
+  imports: [ThemePicker, MatButtonModule, ReactiveFormsModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './navbar.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './navbar.scss',

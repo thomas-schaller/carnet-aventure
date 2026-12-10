@@ -1,13 +1,13 @@
-<mat-card class="cursor-pointer p-5 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-emerald-950/50" (click)="selectionAventure()">
+<mat-card class="cursor-pointer p-5 transition duration-200 hover:-translate-y-0.5 hover:border-theme hover:shadow-emerald-950/50" (click)="selectionAventure()">
     <mat-card-header class="justify-center text-center">
         <mat-card-title class="text-xl font-semibold">{{aventure().titre}}
         <button matMiniFab type="button" class="delete-button" [attr.aria-label]="'Supprimer l’aventure ' + aventure().titre" (click)="$event.stopPropagation(); deleteAventure()">
                 <span class="material-symbols-outlined" aria-hidden="true">delete</span>
         </button>
         </mat-card-title>
-        <mat-card-subtitle class="mt-2 text-sm text-emerald-200">{{ systemeJeuLibelle() }}</mat-card-subtitle>
+        <mat-card-subtitle class="mt-2 text-sm text-primary">{{ systemeJeuLibelle() }}</mat-card-subtitle>
     </mat-card-header>
-    <mat-card-content class="pt-3 text-center leading-relaxed text-emerald-100/65">
+    <mat-card-content class="pt-3 text-center leading-relaxed text-muted">
         {{aventure().notes}}
     </mat-card-content>
 </mat-card>

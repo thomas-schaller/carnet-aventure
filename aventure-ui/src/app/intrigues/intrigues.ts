@@ -15,7 +15,7 @@ import { AventureService } from '../aventures/aventure.service';
   template: `
     <section class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-3xl font-semibold text-emerald-100">Intrigues</h1>
+        <h1 class="text-3xl font-semibold text-muted">Intrigues</h1>
         <button matButton="filled" type="button" [disabled]="store.loading() || !aventure()" (click)="ouvrir()">
           <span class="material-symbols-outlined mr-2 align-middle" aria-hidden="true">add</span>
           Nouvelle intrigue
@@ -23,14 +23,14 @@ import { AventureService } from '../aventures/aventure.service';
       </div>
       @if (error()) { <p role="alert" class="text-sm">{{ error() }}</p> }
       @if (store.loading()) {
-        <p role="status" class="py-5 text-center text-emerald-100/60">Chargement des intrigues…</p>
+        <p role="status" class="py-5 text-center text-muted">Chargement des intrigues…</p>
       } @else if (aventure(); as aventure) {
         @if (aventure.objectifs?.length) {
-          <ul aria-label="Intrigues de l’aventure" class="divide-y divide-emerald-900/60 border-y border-emerald-900/60">
+          <ul aria-label="Intrigues de l’aventure" class="divide-y border-theme border-y border-theme">
             @for (intrigue of aventure.objectifs; track intrigue.id ?? $index) {
               <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <p class="min-w-0 basis-full truncate text-sm sm:flex-1 sm:basis-0 text-emerald-50" [title]="intrigue.description">{{ intrigue.description }}</p>
-                <span class="inline-flex shrink-0 items-center gap-1.5 text-xs text-emerald-100/70 sm:w-24">
+                <p class="min-w-0 basis-full truncate text-sm sm:flex-1 sm:basis-0 text-on-surface" [title]="intrigue.description">{{ intrigue.description }}</p>
+                <span class="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted sm:w-24">
                   <span class="material-symbols-outlined text-base" aria-hidden="true">{{ intrigue.statut === 'RESOLVED' ? 'check_circle' : intrigue.statut === 'FAILED' ? 'cancel' : 'flag' }}</span>
                   {{ libelles[intrigue.statut] ?? 'État non renseigné' }}
                 </span>
@@ -44,7 +44,7 @@ import { AventureService } from '../aventures/aventure.service';
             }
           </ul>
         } @else {
-          <p class="py-5 text-center text-sm text-emerald-100/60">
+          <p class="py-5 text-center text-sm text-muted">
             Aucune intrigue pour cette aventure. Ajoutez une quête, une mission ou un objectif à poursuivre.
           </p>
         }

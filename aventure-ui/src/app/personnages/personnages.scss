@@ -3,9 +3,9 @@
 }
 
 .character-card {
-  --character-accent: #cbd5e1;
-  --character-border: rgb(148 163 184 / 0.35);
-  --character-tint: rgb(148 163 184 / 0.07);
+  --character-accent: var(--mat-sys-on-surface-variant);
+  --character-border: var(--mat-sys-outline-variant);
+  --character-tint: var(--mat-sys-surface-container-low);
 
   border: 1px solid var(--character-border);
   border-inline-start: 4px solid var(--character-accent);
@@ -13,17 +13,17 @@
 }
 
 .character-card--player {
-  --character-accent: #fcd34d;
-  --character-border: rgb(251 191 36 / 0.4);
-  --character-tint: rgb(251 191 36 / 0.08);
+  --character-accent: var(--mat-sys-tertiary);
+  --character-border: var(--mat-sys-outline-variant);
+  --character-tint: var(--mat-sys-surface-container-low);
 
-  box-shadow: 0 4px 20px rgb(251 191 36 / 0.05);
+  box-shadow: none;
 }
 
 .character-card--npc {
-  --character-accent: #67e8f9;
-  --character-border: rgb(34 211 238 / 0.3);
-  --character-tint: rgb(34 211 238 / 0.06);
+  --character-accent: var(--mat-sys-primary);
+  --character-border: var(--mat-sys-outline-variant);
+  --character-tint: var(--mat-sys-surface-container-low);
 }
 
 .character-card--npc-without-sheet {
@@ -48,7 +48,7 @@
 }
 
 .character-sheet-status {
-  color: #cbd5e1;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .character-card details {
@@ -62,6 +62,6 @@
 }
 
 .view-toggle-active {
-  background: rgb(52 211 153 / 0.12);
-  outline: 1px solid rgb(52 211 153 / 0.4);
+  background: var(--mat-sys-secondary-container);
+  outline: 1px solid var(--mat-sys-outline);
 }

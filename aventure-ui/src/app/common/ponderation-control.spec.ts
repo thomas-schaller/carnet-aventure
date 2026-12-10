@@ -10,14 +10,14 @@ describe('PonderationControl', () => {
     await fixture.whenStable();
     const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
     expect(buttons[0].disabled).toBe(true);
-    expect(fixture.nativeElement.querySelectorAll('.bg-emerald-400').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.bg-primary').length).toBe(1);
     buttons[1].click();
     expect(changed).toHaveBeenLastCalledWith(2);
     fixture.componentRef.setInput('value', 3);
     await fixture.whenStable();
     expect(buttons[1].disabled).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('3/3');
-    expect(fixture.nativeElement.querySelectorAll('.bg-emerald-400').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.bg-primary').length).toBe(3);
     buttons[0].click();
     expect(changed).toHaveBeenLastCalledWith(2);
     fixture.componentRef.setInput('disabled', true);

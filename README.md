@@ -615,3 +615,15 @@ complètent les quatre historiques des règles gratuites.
 
 Il fournit un système de réponse oui/non aux questions et une génération d’événements
 aléatoires pour orienter les scènes.
+
+### Apparence Material 3
+
+Le bouton **Apparence** du bandeau propose les palettes Angular Material M3 Azur/Bleu,
+Rose/Rouge, Cyan/Orange, Magenta/Violet et une palette supplémentaire Vert forêt.
+Chaque palette est disponible en clair, en sombre ou selon le réglage de l’appareil.
+Le choix est conservé dans le navigateur (`carnet-theme`). Les couleurs de surface,
+textes, états et formulaires utilisent les rôles Material plutôt que des couleurs fixes.
+La navigation s’adapte aux petits écrans et un lien « Aller au contenu » est disponible au clavier.
+
+Références : [Material Design 3](https://m3.material.io/),
+[thèmes Angular Material](https://github.com/angular/components/blob/main/guides/theming.md).

@@ -1,104 +1,62 @@
+@use 'sass:list';
 @use 'tailwindcss';
 @use '@angular/material' as mat;
 
-@include mat.theme((
-  color: (
-    theme-type: dark,
-    primary: mat.$spring-green-palette,
-    tertiary: mat.$green-palette,
-  ),
-  typography: (
-    plain-family: 'Inter, Roboto, sans-serif',
-    brand-family: 'Inter, Roboto, sans-serif',
-  ),
-  density: 0,
-));
+html {
+  @include mat.theme((color: (theme-type: color-scheme, primary: mat.$green-palette, tertiary: mat.$spring-green-palette), typography: Inter, density: 0));
+}
+$palettes: (
+  'azure-blue': (mat.$azure-palette, mat.$blue-palette),
+  'rose-red': (mat.$rose-palette, mat.$red-palette),
+  'cyan-orange': (mat.$cyan-palette, mat.$orange-palette),
+  'magenta-violet': (mat.$magenta-palette, mat.$violet-palette),
+  'green': (mat.$green-palette, mat.$spring-green-palette)
+);
+@each $name, $colors in $palettes {
+  html[data-palette='#{$name}'] {
+    @include mat.theme((color: (theme-type: color-scheme, primary: list.nth($colors, 1), tertiary: list.nth($colors, 2))));
+  }
+}
 
 @import 'quill/dist/quill.core.css';
 @import 'quill/dist/quill.snow.css';
 
-html {
-  color-scheme: dark;
-  min-height: 100%;
-  background: #070d09;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: #e6f4e9;
-  font-family: 'Inter', 'Roboto', sans-serif;
-  background:
-    radial-gradient(ellipse at 50% -20%, rgb(20 83 45 / 35%), transparent 58%),
-    linear-gradient(180deg, #0b130d 0%, #070d09 42rem);
-}
-
-app-root {
-  display: block;
-  min-height: 100vh;
-}
-
-h1,
-h2,
-h3,
-p {
-  margin-top: 0;
-}
-
-h1,
-h2,
-h3 {
-  color: #e6f4e9;
-  letter-spacing: -0.025em;
-}
-
-mat-card {
-  color: #e6f4e9;
-  background: linear-gradient(145deg, rgb(18 35 23 / 96%), rgb(10 19 13 / 98%));
-  border: 1px solid rgb(74 222 128 / 16%);
-  border-radius: 1.25rem !important;
-  box-shadow: 0 18px 45px rgb(0 0 0 / 24%);
-}
-
-mat-card-title {
-  color: #ecfdf1;
-}
-
-mat-form-field {
-  width: 100%;
-}
-
-.ql-toolbar.ql-snow,
-.ql-container.ql-snow {
-  border-color: rgb(74 222 128 / 24%);
-  color: #e6f4e9;
-}
-
-.ql-toolbar.ql-snow {
-  border-radius: 0.75rem 0.75rem 0 0;
-  background: #102017;
-}
-
-.ql-container.ql-snow {
-  border-radius: 0 0 0.75rem 0.75rem;
-  background: #0a130d;
-}
-
-.ql-snow .ql-stroke {
-  stroke: #b6d6bf;
-}
-
-.ql-snow .ql-fill {
-  fill: #b6d6bf;
-}
-
-.ql-snow .ql-picker {
-  color: #b6d6bf;
-}
-
-.ql-editor.ql-blank::before {
-  color: #86a48e;
-}
+html { color-scheme: light dark; min-height: 100%; background: var(--mat-sys-surface); }
+body { margin: 0; min-height: 100vh; color: var(--mat-sys-on-surface); font-family: Inter, Roboto, sans-serif; background: var(--mat-sys-surface); }
+app-root { display: block; min-height: 100vh; }
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3 { color: var(--mat-sys-on-surface); letter-spacing: -.025em; }
+mat-card { background: var(--mat-sys-surface-container-low) !important; color: var(--mat-sys-on-surface); border: 1px solid var(--mat-sys-outline-variant); border-radius: 24px !important; box-shadow: none !important; }
+mat-card-title { color: var(--mat-sys-on-surface); }
+mat-form-field { width: 100%; }
+:where(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 3px; }
+button, input, select, textarea { font: inherit; }
+input, select, textarea { accent-color: var(--mat-sys-primary); }
+.ql-toolbar.ql-snow, .ql-container.ql-snow { border-color: var(--mat-sys-outline-variant); color: var(--mat-sys-on-surface); }
+.ql-toolbar.ql-snow { background: var(--mat-sys-surface-container); border-radius: 12px 12px 0 0; }
+.ql-container.ql-snow { background: var(--mat-sys-surface-container-lowest); border-radius: 0 0 12px 12px; }
+.ql-snow .ql-stroke { stroke: var(--mat-sys-on-surface-variant); }
+.ql-snow .ql-fill { fill: var(--mat-sys-on-surface-variant); }
+.ql-snow .ql-picker { color: var(--mat-sys-on-surface-variant); }
+.ql-editor.ql-blank::before { color: var(--mat-sys-on-surface-variant); }
+.ql-snow .ql-picker-options, .ql-snow .ql-tooltip { background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface); }
+.theme-menu-heading { padding: 12px 16px 4px; font-size: 12px; font-weight: 600; color: var(--mat-sys-primary); }
+.text-on-surface { color: var(--mat-sys-on-surface); }
+.text-muted { color: var(--mat-sys-on-surface-variant); }
+.text-primary { color: var(--mat-sys-primary); }
+.bg-surface { background-color: var(--mat-sys-surface-container-low); }
+.bg-tonal { background-color: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.border-theme { border-color: var(--mat-sys-outline-variant); }
+.text-error { color: var(--mat-sys-error); }
+.bg-error { background-color: var(--mat-sys-error-container); }
+.border-error { border-color: var(--mat-sys-error); }
+.app-shell { max-width: 1440px; margin: auto; display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 28px; padding: 28px 32px 64px; }
+.app-header { background: var(--mat-sys-surface-container); border-bottom: 1px solid var(--mat-sys-outline-variant); padding: 16px 32px; }
+.app-header > div { max-width: 1376px; }
+.skip-link { position: fixed; top: -80px; left: 16px; z-index: 1000; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); padding: 12px 20px; border-radius: 12px; }
+.skip-link:focus { top: 8px; }
+@media (max-width: 767px) { .app-shell { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 20px; } .app-header { padding: 12px 16px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; } }
 
 .material-symbols-outlined {
   display: inline-flex;
@@ -153,3 +111,9 @@ mat-form-field {
     }
   }
 }
+
+.hover\:bg-surface:hover { background-color: var(--mat-sys-surface-container-high); }
+.hover\:bg-tonal:hover { background-color: var(--mat-sys-secondary-container); }
+.divide-y.border-theme > :not(:last-child) { border-color: var(--mat-sys-outline-variant); }
+
+.bg-primary { background-color: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }

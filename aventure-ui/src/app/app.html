@@ -1,8 +1,6 @@
-
+<a class="skip-link" href="#contenu">Aller au contenu</a>
 <app-navbar />
-<div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pb-10 pt-2 md:flex-row md:items-start md:px-6">
+<div class="app-shell">
   <app-menu />
-  <main class="min-w-0 flex-1 space-y-6">
-    <router-outlet />
-  </main>
+  <main id="contenu" class="min-w-0 space-y-6" tabindex="-1"><router-outlet /></main>
 </div>

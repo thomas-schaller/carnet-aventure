@@ -23,8 +23,8 @@ import { MatButtonModule } from '@angular/material/button';
   `,
   styles: `
     button.confirm-delete {
-      background-color: #b91c1c;
-      color: #fff;
+      background-color: var(--mat-sys-error);
+      color: var(--mat-sys-on-error);
     }
   `,
 })

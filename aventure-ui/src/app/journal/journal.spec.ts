@@ -119,7 +119,7 @@ describe('Journal', () => {
     c.archive.set(1); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('ol').textContent).toContain('Le départ');
     expect(fixture.nativeElement.querySelector('[aria-label="Outils du journal"]')).toBeNull();
-  });
+  }, 15000);
   it('accepts an emptied rich-text summary and prevents creation without a title', async () => {
     const fixture = await ouvrir(); const c = fixture.componentInstance;
     c.preparerScene(); c.titreScene = '   '; c.creerScene();

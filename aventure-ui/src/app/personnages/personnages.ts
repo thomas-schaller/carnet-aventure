@@ -60,7 +60,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
             (change)="modifierType(personnage, $event)">Personnage joueur</mat-checkbox>
           <span class="character-kind">{{ personnage.estJoueur ? 'Joueur' : (personnage.fiche ? 'PNJ avec fiche' : 'PNJ sans fiche') }}</span>
         </div>
-        @if (!personnage.fiche) { <p class="text-sm text-emerald-100/70">Ajoutez une fiche pour pouvoir marquer ce personnage comme joueur.</p> }
+        @if (!personnage.fiche) { <p class="text-sm text-muted">Ajoutez une fiche pour pouvoir marquer ce personnage comme joueur.</p> }
         <p>{{ personnage.description }}</p>
         @if (!personnage.fiche?.creationValidee) {
           <p class="character-sheet-status text-sm">{{ personnage.fiche ? 'Brouillon de fiche' : 'Sans fiche de personnage' }}</p>
@@ -89,13 +89,13 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
           <button matButton [disabled]="saving()" (click)="editing.set(personnage)">{{ personnage.fiche ? 'Modifier la fiche' : 'Ajouter une fiche' }}</button>
           @if (personnage.fiche) {
             <button matButton [disabled]="saving() || !!personnage.estJoueur" (click)="supprimer(personnage)">Supprimer la fiche</button>
-            @if (personnage.estJoueur) { <p class="text-sm text-emerald-100/70">Décochez « Personnage joueur » avant de supprimer sa fiche.</p> }
+            @if (personnage.estJoueur) { <p class="text-sm text-muted">Décochez « Personnage joueur » avant de supprimer sa fiche.</p> }
             }
           }
       </article>
     </ng-template>
     @if (store.selectedAventure(); as aventure) {
-      <section class="my-6 flex flex-col gap-4 rounded-xl border border-emerald-900 p-5">
+      <section class="my-6 flex flex-col gap-4 rounded-xl border border-theme p-5">
         <h2 class="text-2xl">Personnages</h2>
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (editing(); as personnage) {
@@ -109,7 +109,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
               <mat-tab [label]="groupe.onglet + ' (' + groupe.personnages.length + ')'">
                 <ng-template matTabContent>
                   <section class="flex flex-col gap-3 py-4" [attr.aria-labelledby]="'personnages-' + groupe.id">
-                    <h3 class="text-xl font-semibold" [id]="'personnages-' + groupe.id">{{ groupe.titre }} <span class="text-emerald-100/60">({{ groupe.personnages.length }})</span></h3>
+                    <h3 class="text-xl font-semibold" [id]="'personnages-' + groupe.id">{{ groupe.titre }} <span class="text-muted">({{ groupe.personnages.length }})</span></h3>
                     @if (groupe.id === 'non-joueurs') {
                       <h3 class="text-xl">Ajouter un personnage</h3>
                       <p>Indiquez son nom et, si vous le souhaitez, une description. Le personnage commence non-joueur : ajoutez-lui une fiche pour activer ensuite la case « Personnage joueur ».</p>
@@ -121,7 +121,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                     }
                     @if (groupe.id === 'non-joueurs') {
                       <div role="group" aria-label="Affichage des personnages non-joueurs" class="flex flex-wrap items-center gap-2">
-                        <span class="mr-1 text-sm text-emerald-100/70">Affichage</span>
+                        <span class="mr-1 text-sm text-muted">Affichage</span>
                         <button matButton type="button" [attr.aria-pressed]="affichagePnj() === 'liste'"
                           [class.view-toggle-active]="affichagePnj() === 'liste'" (click)="affichagePnj.set('liste')">
                           <span class="material-symbols-outlined mr-1 align-middle" aria-hidden="true">format_list_bulleted</span>
@@ -135,25 +135,25 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                       </div>
                     }
                     @if (groupe.id === 'non-joueurs' && affichagePnj() === 'liste') {
-                      <ul aria-label="Liste des personnages non-joueurs" class="divide-y divide-emerald-900/60 border-y border-emerald-900/60">
+                      <ul aria-label="Liste des personnages non-joueurs" class="divide-y border-theme border-y border-theme">
                         @for (personnage of groupe.personnages; track personnage.id ?? $index) {
                           @let cle = personnage.id ?? 'pnj-' + $index;
                           <li>
                             <div class="flex flex-wrap items-center gap-3 py-2">
-                              <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-emerald-950/50">
+                              <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface">
                                 @if (personnage.image) {
                                   <img [src]="personnage.image" [alt]="'Portrait de ' + personnage.name" class="h-full w-full object-cover" loading="lazy"
                                     [style.object-position]="positionImage(personnage)" [style.transform-origin]="positionImage(personnage)"
                                     [style.transform]="'scale(' + (personnage.imageCadrage?.zoom ?? 1) + ')'" />
                                 } @else {
-                                  <span class="material-symbols-outlined text-emerald-100/50" aria-hidden="true">person_outline</span>
+                                  <span class="material-symbols-outlined text-muted" aria-hidden="true">person_outline</span>
                                 }
                               </div>
                               <div class="min-w-0 flex-1">
-                                <h4 class="truncate text-sm font-semibold text-emerald-50" [title]="personnage.name">{{ personnage.name }}</h4>
-                                <p class="truncate text-xs text-emerald-100/60" [title]="personnage.description">{{ personnage.description }}</p>
+                                <h4 class="truncate text-sm font-semibold text-on-surface" [title]="personnage.name">{{ personnage.name }}</h4>
+                                <p class="truncate text-xs text-muted" [title]="personnage.description">{{ personnage.description }}</p>
                               </div>
-                              <span class="text-xs text-emerald-100/60">{{ personnage.fiche ? 'Avec fiche' : 'Sans fiche' }}</span>
+                              <span class="text-xs text-muted">{{ personnage.fiche ? 'Avec fiche' : 'Sans fiche' }}</span>
                               <app-ponderation [value]="personnage.ponderation ?? 1" [label]="personnage.name"
                                 [disabled]="saving() || !personnage.id" (valueChange)="modifierPonderation(personnage, $event)" />
                               <button matIconButton type="button" [attr.aria-expanded]="pnjDetailOuvert() === cle"
@@ -169,12 +169,12 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                               </div>
                             }
                           </li>
-                        } @empty { <li class="py-5 text-emerald-100/60">{{ groupe.messageVide }}</li> }
+                        } @empty { <li class="py-5 text-muted">{{ groupe.messageVide }}</li> }
                       </ul>
                     } @else {
                       @for (personnage of groupe.personnages; track personnage.id ?? $index) {
                         <ng-container [ngTemplateOutlet]="cartePersonnage" [ngTemplateOutletContext]="{ $implicit: personnage }" />
-                      } @empty { <p class="text-emerald-100/60">{{ groupe.messageVide }}</p> }
+                      } @empty { <p class="text-muted">{{ groupe.messageVide }}</p> }
                     }
                   </section>
                 </ng-template>

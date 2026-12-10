@@ -11,8 +11,8 @@ x (A) 2026-12-10 2026-12-10 Séparer les personnages joueurs des personnages non
 x (A) 2026-12-10 2026-12-10 Etre aussi capable d'ajouter des communauté aux personnages dans la liste des personnages.
 x (A) 2026-12-10 2026-10-02 Ajouter le lancer de dés +aventure-ui +outils @dev
 x (A) 2026-12-10 2026-10-02 Ajouter l'oracle de questions oui ou non +aventure-ui +outils @dev
-(A) 2026-12-09 Permettre un thème clair et sombre pour l'interface graphique.
-(A) 2026-12-09 Permettre différents thèmes +aventure-ui 
+x (A) 2026-12-10 2026-12-09 Permettre un mode clair et sombre pour l'interface graphique.
+x (A) 2026-12-10 2026-12-09 Permettre différentes palettes +aventure-ui 
 (A) 2026-12-10 Conteneriser le projet et ses dépendances +integration
 x (B) 2026-12-10 2026-10-02 Ajouter la génération de mots aléatoires décrite dans le README
 (B) 2026-10-02 Conserver les saisies des formulaires en cas d'échec et les réinitialiser uniquement après confirmation du serveur +aventure-ui +fiabilite @dev
