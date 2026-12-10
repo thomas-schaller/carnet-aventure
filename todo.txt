@@ -7,8 +7,8 @@ x (A) 2026-12-09 2026-10-02 Permettre la modification d'une aventure et la modif
 (A) 2026-10-02 Ajouter le journal des événements d'une scène +aventure-ui +journal @dev
 x (A) 2026-12-10 2026-10-02 Ajouter les écrans de consultation, création et modification des intrigues +aventure-ui +intrigues @dev
 x (A) 2026-12-09 2026-10-02 Ajouter les écrans de consultation, création et modification des personnages +aventure-ui +personnages @dev
-(A) 2026-12-10 Séparer les personnages joueurs des personnages non joueurs dans la liste des personnages.
-(A) 2026-12-10 Etre aussi capable d'ajouter des communauté aux personnages dans la liste des personnages.
+x (A) 2026-12-10 2026-12-10 Séparer les personnages joueurs des personnages non joueurs dans la liste des personnages.
+x (A) 2026-12-10 2026-12-10 Etre aussi capable d'ajouter des communauté aux personnages dans la liste des personnages.
 (A) 2026-10-02 Ajouter le lancer de dés +aventure-ui +outils @dev
 (A) 2026-10-02 Ajouter l'oracle de questions oui ou non +aventure-ui +outils @dev
 (A) 2026-12-09 Permettre un thème clair et sombre pour l'interface graphique.
