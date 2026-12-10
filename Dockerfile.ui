@@ -1,0 +1,14 @@
+# syntax=docker/dockerfile:1
+FROM node:24-alpine AS build
+WORKDIR /workspace
+COPY aventure-ui/package*.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY aventure-ui/ ./
+RUN npm run build -- --configuration production,docker
+
+FROM nginxinc/nginx-unprivileged:stable-alpine
+COPY deployment/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /workspace/dist/aventure-ui/browser/ /usr/share/nginx/html/
+COPY deployment/nginx/runtime-config.js /usr/share/nginx/html/runtime-config.js
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1

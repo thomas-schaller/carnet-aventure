@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../common/api-base-url';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { SaisieCommunaute } from '../common/communaute.model';
@@ -13,7 +14,7 @@ import { Observable, tap } from 'rxjs';
   providedIn: 'root',
 })
 export class AventureService {
-  private baseUrl ='http://localhost:8081'
+  private baseUrl = inject(API_BASE_URL)
 
   httpClient = inject(HttpClient);
 

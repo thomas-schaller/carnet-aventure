@@ -1,0 +1,1 @@
+window.carnetConfig = { apiBaseUrl: '/api' };

@@ -650,3 +650,82 @@ en base sans recalcul depuis le personnage débutant ; une colonne facultative `
 permet de distinguer ce cas des anciennes fiches. Les limites du système restent vérifiées.
 Les bonus de compétence D&D sont des totaux modifiables ; les rangs de L’Anneau Unique restent
 compris entre 0 et 6. Les brouillons disposent d’une commande distincte « Reprendre la création ».
+
+## Déploiement avec Docker Compose
+
+Le déploiement comprend trois services : Nginx pour le front Angular, l’API Java 21 et le
+générateur de mots Java 21. Les deux projets doivent être placés côte à côte :
+
+```text
+projets/
+  carnet-aventure/
+  generateur-mots/
+```
+
+Depuis `carnet-aventure` :
+
+```sh
+cp .env.example .env
+docker compose up --build -d
+docker compose ps
+```
+
+Ouvrir **http://localhost:8088**. `WEB_PORT` permet de changer le port ;
+`GENERATEUR_MOTS_CONTEXT` indique le dossier du projet générateur si nécessaire.
+Les premiers builds téléchargent les images de base et les dépendances Maven/npm.
+Les images utilisent des constructions multi-étapes ; Maven et Node ne sont pas inclus
+dans les images d’exécution. Les processus Java et Nginx s’exécutent sans privilèges root.
+Les contrôles de santé ordonnent le démarrage du générateur, de l’API puis du front.
+
+Le navigateur utilise `/api` sur la même origine. Nginx transmet ces requêtes à `api:8081` ;
+il sert aussi les routes Angular, y compris après un rechargement direct d’une scène.
+`runtime-config.js` configure l’adresse de l’API du front sans coder l’adresse du serveur
+public dans les bundles. Les builds Docker désactivent l’intégration des polices Google
+pendant la compilation ; le navigateur peut toujours les charger, avec une police de secours.
+
+Le générateur est joint depuis l’API sur `http://generateur-mots:8080`. **Si une URL avait
+été enregistrée dans le carnet avant migration**, elle reste prioritaire : remplacer son
+ancienne valeur `localhost` par `http://generateur-mots:8080` dans « Inspiration de l’oracle »,
+puis utiliser le bouton de test. `localhost` dans un conteneur désigne ce même conteneur.
+Les catégories sont incluses dans l’image du générateur. Après une modification de ses
+fichiers `categories/`, reconstruire son image et recréer son conteneur.
+
+### Données et maintenance
+
+La base H2 est enregistrée dans le volume nommé `carnet-data` à `/data/aventure.mv.db`.
+Un premier lancement crée une base vide ; la base utilisée dans l’IDE n’est pas importée
+automatiquement. `docker compose down` conserve les données. **`docker compose down -v`
+supprime les volumes et les aventures enregistrées.**
+
+Pour importer une base existante : arrêter d’abord toute API écrivant dans cette base,
+en faire une copie de sauvegarde, puis, avant le premier démarrage sur un volume vide :
+
+```sh
+docker compose build
+docker compose run --rm --no-deps --user 0 --entrypoint sh api -c \
+  'test ! -e /data/aventure.mv.db && cat > /data/aventure.mv.db && chown 10001:10001 /data/aventure.mv.db' \
+  < api-aventure/aventure.mv.db
+docker compose up -d
+```
+
+La commande refuse de remplacer une base déjà présente dans le volume. Adapter le chemin
+source si l’API locale utilise un autre répertoire de travail.
+
+```sh
+docker compose logs -f           # consulter les journaux
+docker compose stop             # arrêter sans supprimer les conteneurs
+docker compose up --build -d     # reconstruire et remplacer les services
+docker compose down             # retirer les conteneurs, conserver les volumes
+```
+
+Le port web est lié à `127.0.0.1` par défaut. Pour une exposition publique, placer un
+reverse proxy HTTPS et un contrôle d’accès devant le carnet : l’application n’intègre pas
+encore une gestion des comptes utilisateurs. L’API et le générateur ne publient aucun port
+hôte dans la composition commune. H2 convient ici à une instance unique de l’API ; ne pas
+partager son fichier entre plusieurs réplicas.
+
+Le générateur peut aussi être lancé seul depuis son propre projet avec `docker compose up
+--build -d` ; voir son fichier `README-docker.md`. Il n’est plus une dépendance Maven du carnet.
+
+Références : [ordre de démarrage Compose](https://docs.docker.com/compose/how-tos/startup-order/),
+[JAR exécutables Spring Boot](https://docs.spring.io/spring-boot/maven-plugin/packaging.html).
