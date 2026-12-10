@@ -20,6 +20,12 @@ public class ModifierPonderationUseCase {
         repository.save(aventure);
     }
 
+    public void communaute(UUID aventureId, UUID communauteId, int ponderation) {
+        var aventure = trouver(aventureId);
+        aventure.modifierPonderationCommunaute(communauteId, ponderation);
+        repository.save(aventure);
+    }
+
     public void intrigue(UUID aventureId, UUID intrigueId, int ponderation) {
         var aventure = trouver(aventureId);
         aventure.modifierPonderationIntrigue(intrigueId, ponderation);

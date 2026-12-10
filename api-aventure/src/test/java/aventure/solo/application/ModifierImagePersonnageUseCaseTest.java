@@ -38,7 +38,7 @@ class ModifierImagePersonnageUseCaseTest {
         clearInvocations(repository);
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(id, arthur.getId(), "data:image/svg+xml;base64,PHN2Zz4="));
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(id, arthur.getId(), "data:image/png;base64,Ym9uam91cg=="));
-        assertThrows(IllegalArgumentException.class, () -> useCase.execute(id, arthur.getId(), "data:image/png;base64," + "A".repeat(2_800_000)));
+        assertThrows(IllegalArgumentException.class, () -> useCase.execute(id, arthur.getId(), "data:image/png;base64," + "A".repeat(7_000_000)));
         assertThrows(NoSuchElementException.class, () -> useCase.execute(id, UUID.randomUUID(), IMAGE));
         assertThrows(NoSuchElementException.class, () -> useCase.execute(UUID.randomUUID(), arthur.getId(), IMAGE));
         assertThrows(IllegalArgumentException.class, () -> new CadrageImage(0.5, 50, 50));

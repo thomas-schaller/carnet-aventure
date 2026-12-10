@@ -14,7 +14,7 @@ export interface PortraitCadrageData {
   imports: [MatDialogModule, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>Recadrer le portrait de {{ data.nom }}</h2>
+    <h2 mat-dialog-title>Recadrer l’image de {{ data.nom }}</h2>
     <mat-dialog-content>
       <p class="mb-4 text-sm">Déplacez l’image pour choisir la zone visible, puis ajustez le zoom.</p>
       <div class="portrait-frame" tabindex="0" role="group"

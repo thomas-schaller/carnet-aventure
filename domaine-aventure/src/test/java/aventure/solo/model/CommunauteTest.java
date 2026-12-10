@@ -24,8 +24,8 @@ class CommunauteTest {
         assertNull(communaute.getDirigeant());
         assertNull(communaute.getCalamiteActuelle());
         assertNull(communaute.getEstCelebrePour());
-        assertNull(communaute.getLieuxInteret());
-        assertNull(communaute.getTraitsDistinctifs());
+        assertEquals(java.util.List.of(), communaute.getLieuxInteret());
+        assertEquals(java.util.List.of(), communaute.getTraitsDistinctifs());
     }
 
 @Test
@@ -48,8 +48,8 @@ class CommunauteTest {
     void testLieuInteret()
 {
     String lieuInteret = "un autel de la chance";
-    communaute.setLieuxInteret(lieuInteret);
-    assertEquals(lieuInteret,communaute.getLieuxInteret());
+    communaute.setLieuxInteret(java.util.List.of(lieuInteret));
+    assertEquals(java.util.List.of(lieuInteret),communaute.getLieuxInteret());
 }
 
     @Test
@@ -64,7 +64,7 @@ class CommunauteTest {
     void testTraitsDistinctifs()
     {
         String trait = "la ville a été construite à partir d'antiques murailles d'un matériau inconnu.";
-        communaute.setTraitsDistinctifs(trait);
-        assertEquals(trait,communaute.getTraitsDistinctifs());
+        communaute.setTraitsDistinctifs(java.util.List.of(trait));
+        assertEquals(java.util.List.of(trait),communaute.getTraitsDistinctifs());
     }
 }

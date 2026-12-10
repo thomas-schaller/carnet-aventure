@@ -38,7 +38,8 @@ Le carnet d'aventure est composé d’une liste de :
 
 - scènes,
 - intrigues,
-- personnages.
+- personnages ;
+- communautés.
 
 ### Les scènes
 
@@ -106,9 +107,18 @@ d’une fiche pour un personnage joueur ; il n’exige actuellement ni qu’elle
 ni que sa création soit validée. Un personnage non-joueur peut avoir une fiche ou aucune.
 Pour supprimer la fiche d’un joueur, il faut d’abord le repasser en non-joueur.
 
-La liste distingue les personnages joueurs et non-joueurs. Elle permet de consulter et
-modifier les fiches ainsi que de gérer les portraits. Les brouillons sont signalés ; les
-fiches validées n’affichent pas de mention « Fiche créée ».
+La section Personnages propose trois onglets : « Joueurs », « Non-joueurs » et « Communautés »,
+chacun avec son compteur. Seule la liste de l’onglet sélectionné est affichée ; l’onglet
+« Non-joueurs » est ouvert par défaut. Dans cet onglet, un sélecteur « Liste / Cartes » permet
+de choisir l’affichage. Les cartes restent le mode initial ; la liste compacte présente une
+vignette du portrait avec son cadrage, le nom, un aperçu de la description, la présence d’une
+fiche et la pondération. Le bouton de détails déplie les commandes complètes du personnage
+(fiche, portrait et statut joueur). Le choix de vue est conservé pendant les changements
+d’onglet ; les joueurs conservent leur affichage en cartes. Les onglets « Joueurs » et « Non-joueurs » permettent de
+consulter et modifier les fiches ainsi que de gérer les portraits. Le formulaire d’ajout est
+placé au début de l’onglet « Non-joueurs », avant la liste, et n’apparaît pas dans l’onglet
+« Joueurs ». Après une création, l’onglet « Non-joueurs » affiche le nouveau personnage.
+Les brouillons sont signalés ; les fiches validées n’affichent pas de mention « Fiche créée ».
 
 Dans le domaine, `Aventure.personnagesJoueurs` contient les PJ et `Aventure.groupes` contient
 les PNJ et les communautés. `modifierTypePersonnage` déplace le personnage entre ces listes
@@ -129,12 +139,88 @@ Les liens d’un personnage avec sa communauté restent conservés lorsqu’il d
 Les mappers préservent les identifiants des communautés et réutilisent une même instance
 pour un personnage référencé à plusieurs endroits, afin de ne pas dupliquer ses données.
 
-### Pondération des personnages non-joueurs et des intrigues
+### Les communautés
 
-Chaque personnage non-joueur et chaque intrigue peut recevoir une `ponderation` entière
+Dans la section Personnages, l’onglet « Communautés » permet de créer une communauté et
+de modifier ses informations avec « Modifier la communauté ». Le nom (255 caractères
+maximum) et la taille sont obligatoires. Les autres informations sont facultatives :
+
+- description, renommée (« Célèbre pour ») et calamité actuelle : textes de 2 000 caractères maximum ;
+- traits distinctifs et lieux dignes d’intérêt : listes ordonnées, saisies avec un élément par
+  ligne, de 2 000 caractères maximum par élément ; les lignes vides sont ignorées ;
+- dirigeant : un personnage existant de l’aventure ;
+- individus notables : plusieurs personnages existants de l’aventure, sans doublons ;
+- valeur de l’objet le plus cher en PO : montant positif ou nul, avec au plus deux décimales.
+  Un champ vide signifie que la valeur est inconnue ; zéro est une valeur renseignée.
+
+Les sélections de personnages incluent les PNJ, les PJ et les membres déjà liés aux
+communautés. Elles utilisent leurs UUID et conservent leurs fiches et leur statut.
+Un personnage peut être dirigeant ou notable de plusieurs communautés. Retirer un lien
+ne supprime pas le personnage de l’aventure. Une référence à un personnage d’une autre
+aventure est refusée.
+
+Le bouton « Ajouter une communauté » ouvre le formulaire en tête de liste. Celui-ci est
+masqué au départ et se referme après un enregistrement réussi ou une annulation. Les zones
+de description, de traits et de lieux occupent toute la largeur et proposent six lignes,
+avec une hauteur ajustable. En modification, le formulaire est prérempli et propose
+« Enregistrer les modifications » et « Annuler ». Une erreur conserve les saisies.
+La modification préserve l’UUID, l’image et la pondération de la communauté. Plusieurs
+communautés peuvent porter le même nom.
+
+La liste affiche le nom, la taille, la description et une pondération réglable avec « − »
+et « + ». Les autres informations apparaissent dans « Détails de la communauté ».
+Après création, « Ajouter une image » permet de choisir une image PNG, JPEG ou WebP de
+5 Mo maximum. Elle est affichée en grand sous le nom, en conservant ses proportions et
+son contenu entier, notamment pour les cartes. L’import se fait directement, sans
+recadrage. Le remplacement et la suppression sont disponibles dans la même ligne.
+
+`Aventure.getCommunautes()` extrait les communautés de `groupes`. L’API les expose dans
+`AventureDTO.communautes`, séparément de `personnages`. La table `communaute` conserve les
+textes et la valeur en PO (`DECIMAL(19,2)`). Les listes ordonnées sont enregistrées dans
+`communaute_traits` et `communaute_lieux`. Les relations partagées utilisent `responsable_id`
+et `communaute_notables`. Hibernate ajoute les nouvelles colonnes et tables au redémarrage.
+Les anciennes colonnes et relations restent lisibles : les anciens textes de traits et de
+lieux deviennent chacun un élément de liste ; la prochaine sauvegarde les transfère vers
+les nouvelles listes et relations. Les anciens poids absents sont relus avec un poids de 1.
+
+L’API expose :
+
+- `GET /aventure/all` : communautés et détails inclus pour chaque aventure ;
+- `POST /aventure/{id}/communaute` : création ;
+- `PUT /aventure/{id}/communaute/{communauteId}` : modification des informations, avec le
+  même corps que la création ; les champs facultatifs omis sont vidés ;
+- `PUT /aventure/{id}/communaute/{communauteId}/ponderation` : réglage du poids ;
+- `PUT /aventure/{id}/communaute/{communauteId}/image` : image et cadrage, ou suppression
+  avec `{ "image": null }`.
+
+Exemple de création (remplacer les UUID par ceux de personnages de l’aventure) :
+
+```json
+{
+  "nom": "Camelot",
+  "taille": "VILLE",
+  "description": "Une cité fortifiée",
+  "traitsDistinctifs": ["Remparts blancs", "Tours élancées"],
+  "estCelebrePour": "La Table ronde",
+  "calamiteActuelle": "Une famine",
+  "dirigeantId": "11111111-1111-4111-8111-111111111111",
+  "lieuxInteret": ["Le château", "Le marché"],
+  "individusNotablesIds": ["22222222-2222-4222-8222-222222222222"],
+  "valeurObjetLePlusCher": 1250.50
+}
+```
+
+En lecture, `dirigeant` et `individusNotables` contiennent les objets personnages ; en
+écriture, les champs `dirigeantId` et `individusNotablesIds` désignent ces personnages.
+Les tailles acceptées sont `VILLAGE`, `BOURGADE` et `VILLE`. Une saisie invalide produit
+une erreur 400 ; une aventure, une communauté ou un personnage introuvable produit une erreur 404.
+
+### Pondération des PNJ, communautés et intrigues
+
+Chaque personnage non-joueur, communauté et intrigue peut recevoir une `ponderation` entière
 de 1 à 3, valant 1 par défaut. Les personnages joueurs sont exclus des tirages de personnages
-de l’oracle : aucun contrôle de pondération n’est affiché pour eux. Dans les deux listes,
-les boutons « − » et « + » permettent de diminuer ou d’augmenter le poids des PNJ et des intrigues. Un compteur `1/3`, `2/3` ou `3/3` et trois barres indiquent visuellement la
+de l’oracle : aucun contrôle de pondération n’est affiché pour eux. Dans les listes concernées,
+les boutons « − » et « + » permettent de diminuer ou d’augmenter le poids des PNJ, communautés et intrigues. Un compteur `1/3`, `2/3` ou `3/3` et trois barres indiquent visuellement la
 valeur enregistrée. Les commandes sont désactivées aux bornes et pendant l’enregistrement.
 La pondération des PNJ se règle indépendamment de leur fiche et de leur portrait ; celle
 des intrigues se règle indépendamment de leur état. Elle ne crée pas de copie supplémentaire
@@ -145,17 +231,18 @@ représente trois fois le poids d’une valeur de 1 parmi les candidats du même
 Les tirages d’intrigues ne prennent en compte que les intrigues actives ; les résolues et
 échouées restent exclues, quelle que soit leur pondération. Les personnages joueurs sont
 également exclus des tirages de groupes, même si une ancienne pondération est stockée.
-Les communautés conservent un poids de 1 dans les tirages de groupes. En l’absence de candidat, l’événement ne désigne
+Les communautés participent également aux tirages de groupes avec leur poids de 1 à 3. En l’absence de candidat, l’événement ne désigne
 aucune cible.
 
-Les poids sont portés par `Personnage` et `Intrigue`, exposés dans leurs DTO et enregistrés
-dans les colonnes `personnage.ponderation` et `objectif.ponderation`. Les anciennes lignes
+Les poids sont portés par `Personnage`, `Communaute` et `Intrigue`, exposés dans leurs DTO
+et enregistrés dans `personnage.ponderation`, `communaute.ponderation` et `objectif.ponderation`. Les anciennes lignes
 sans valeur sont relues avec une pondération de 1. Les nouvelles colonnes sont ajoutées
 par Hibernate au redémarrage de l’API.
 
 L’API accepte le corps `{ "ponderation": 2 }` sur les routes suivantes :
 
 - `PUT /aventure/{id}/personnage/{personnageId}/ponderation` ;
+- `PUT /aventure/{id}/communaute/{communauteId}/ponderation` ;
 - `PUT /aventure/{id}/objectif/{objectifId}/ponderation`.
 
 Une valeur absente, fractionnaire ou hors de l’intervalle 1–3 produit une erreur 400.
@@ -250,12 +337,18 @@ sont consignés à partir du livre dans des champs dédiés : leurs listes, pré
 effets particuliers ne sont pas tous validés automatiquement. La progression après la
 création, le multiclassage et les suppléments ne sont pas gérés par ce parcours.
 
-### Portraits et recadrage
+### Images des personnages et communautés, et recadrage
 
-Chaque personnage peut recevoir un portrait PNG, JPEG ou WebP de 2 Mo maximum. Depuis sa
-carte, il est possible d’ajouter ou remplacer l’image, de la recadrer et de la supprimer.
-Le recadrage s’ouvre aussi après la sélection d’un nouveau fichier ; l’enregistrement
-n’a lieu qu’après confirmation. Annuler laisse le portrait précédent inchangé.
+Les personnages et les communautés acceptent les images PNG, JPEG ou WebP de 5 Mo maximum.
+Les commandes permettent d’ajouter, remplacer ou supprimer une image.
+
+Les communautés affichent l’image entière en grand, avec sa hauteur proportionnelle à la
+largeur disponible. Aucun zoom ni recadrage n’est appliqué, y compris si un ancien cadrage
+est encore enregistré. La sélection d’un fichier enregistre directement l’original.
+
+Les personnages utilisent un portrait carré. Leur recadrage s’ouvre après la sélection d’un
+nouveau fichier ; l’enregistrement n’a lieu qu’après confirmation. Annuler laisse le portrait
+précédent inchangé. Le bouton « Recadrer l’image » permet d’ajuster à nouveau ce portrait.
 
 Le cadre carré représente la zone visible dans la liste. L’image se déplace à la souris,
 au doigt ou avec les flèches du clavier. Le zoom se règle avec le curseur, les boutons ou
@@ -263,12 +356,14 @@ la molette, de 1 à 4. Le minimum remplit le cadre ; il ne permet pas de laisser
 pour faire tenir une image rectangulaire entière. « Réinitialiser » recentre le portrait
 au zoom minimal.
 
-L’image d’origine est conservée dans `Personnage.image` sous forme d’URL de données Base64.
+L’image d’origine est conservée dans `Groupe.image`, hérité par les personnages et communautés,
+sous forme d’URL de données Base64.
 Le recadrage est enregistré séparément dans `imageCadrage`, un objet
 [CadrageImage](domaine-aventure/src/main/java/aventure/solo/value/CadrageImage.java) contenant
 `zoom`, `x` et `y`. Les positions sont comprises entre 0 et 100 ; le cadrage par défaut est
-`{ "zoom": 1, "x": 50, "y": 50 }`. Cela permet de revenir sur le cadrage sans réimporter
-l’image ni perdre les zones masquées.
+`{ "zoom": 1, "x": 50, "y": 50 }`. Cela permet de revenir sur le cadrage d’un personnage sans réimporter
+l’image ni perdre les zones masquées. Les communautés conservent le même format de stockage
+pour la compatibilité des données, mais leur affichage utilise toujours l’image entière.
 
 ### API
 
@@ -311,8 +406,8 @@ les compétences. Les choix de création sont enregistrés dans `fiche_creation_
 `fiche_creation_selections`. L’ordre des sélections est conservé. Les erreurs et valeurs
 dérivées sont recalculées depuis les choix ; elles ne sont pas stockées séparément.
 
-Le portrait est stocké dans un champ texte volumineux de `PersonnageEntity` ; son zoom et
-ses positions sont stockés dans trois colonnes distinctes. Les anciennes données sans
+L’image est stockée dans un champ texte volumineux de `PersonnageEntity` ou
+`CommunauteEntity` ; son zoom et ses positions sont stockés dans trois colonnes distinctes. Les anciennes données sans
 cadrage sont relues avec les valeurs par défaut.
 
 Les nouveaux champs et tables sont ajoutés par Hibernate au démarrage (`ddl-auto: update`).
