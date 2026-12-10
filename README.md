@@ -159,7 +159,10 @@ Un personnage peut être dirigeant ou notable de plusieurs communautés. Retirer
 ne supprime pas le personnage de l’aventure. Une référence à un personnage d’une autre
 aventure est refusée.
 
-Le formulaire reste en tête de liste. En modification, il est prérempli et propose
+Le bouton « Ajouter une communauté » ouvre le formulaire en tête de liste. Celui-ci est
+masqué au départ et se referme après un enregistrement réussi ou une annulation. Les zones
+de description, de traits et de lieux occupent toute la largeur et proposent six lignes,
+avec une hauteur ajustable. En modification, le formulaire est prérempli et propose
 « Enregistrer les modifications » et « Annuler ». Une erreur conserve les saisies.
 La modification préserve l’UUID, l’image et la pondération de la communauté. Plusieurs
 communautés peuvent porter le même nom.

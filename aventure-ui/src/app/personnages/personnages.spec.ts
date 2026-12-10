@@ -289,6 +289,9 @@ describe('Personnages', () => {
     const communautes = fixture.nativeElement.querySelector('app-communautes') as HTMLElement;
     expect(communautes.textContent).toContain('Camelot');
     expect(communautes.querySelector('app-ponderation')!.textContent).toContain('2/3');
+    expect(communautes.querySelector('form')).toBeNull();
+    Array.from(communautes.querySelectorAll('button')).find(button => button.textContent?.trim() === 'Ajouter une communauté')!.click();
+    await fixture.whenStable();
     const nom = communautes.querySelector<HTMLInputElement>('input[formControlName="nom"]')!;
     nom.value = 'Bree';
     nom.dispatchEvent(new Event('input', { bubbles: true }));

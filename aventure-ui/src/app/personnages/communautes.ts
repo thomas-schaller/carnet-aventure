@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -17,6 +17,10 @@ import { PonderationControl } from '../common/ponderation-control';
   template: `
     <section class="flex flex-col gap-4 py-4" aria-labelledby="communautes-titre">
       <h3 id="communautes-titre" class="text-xl font-semibold">Communautés</h3>
+      @if (!formulaireOuvert()) {
+        <div><button matButton="filled" type="button" [disabled]="saving()" (click)="ouvrirCreation()">Ajouter une communauté</button></div>
+      }
+      @if (formulaireOuvert()) {
       <h4 class="text-lg">{{ edition() ? 'Modifier la communauté' : 'Ajouter une communauté' }}</h4>
       <form [formGroup]="form" (ngSubmit)="ajouter()" class="flex flex-wrap items-start gap-3">
         <mat-form-field>
@@ -73,9 +77,10 @@ import { PonderationControl } from '../common/ponderation-control';
           <input matInput type="number" formControlName="valeurObjetLePlusCher" min="0" step="0.01" />
           @if (form.controls.valeurObjetLePlusCher.invalid) { <mat-error>Saisissez une valeur positive ou nulle, avec au plus deux décimales.</mat-error> }
         </mat-form-field>
-        @if (edition()) { <button matButton type="button" [disabled]="saving()" (click)="annulerEdition()">Annuler</button> }
+        <button matButton type="button" [disabled]="saving()" (click)="annulerEdition()">Annuler</button>
         <button matButton="filled" type="submit" [disabled]="saving() || form.invalid || !form.controls.nom.value.trim()">{{ edition() ? 'Enregistrer les modifications' : 'Ajouter une communauté' }}</button>
       </form>
+      }
       @if (error()) { <p role="alert" class="text-sm">{{ error() }}</p> }
       <ul aria-label="Communautés de l’aventure" class="divide-y divide-emerald-900/60 border-y border-emerald-900/60">
         @for (communaute of aventure().communautes; track communaute.id ?? $index) {
@@ -134,7 +139,9 @@ export class Communautes {
   private store = inject(AventureStore);
   readonly tailles: TailleCommunaute[] = ['VILLAGE', 'BOURGADE', 'VILLE'];
   readonly libelles = TAILLES_COMMUNAUTE;
+  formulaireOuvert = signal(false);
   edition = signal<Communaute | null>(null);
+  private injector = inject(Injector);
   private nomInput = viewChild<ElementRef<HTMLInputElement>>('nomCommunaute');
   personnagesDisponibles = computed(() => {
     const aventure = this.aventure();
@@ -174,6 +181,17 @@ export class Communautes {
     this.executer(request, () => this.annulerEdition());
   }
 
+  ouvrirCreation() {
+    if (this.saving()) return;
+    this.annulerEdition();
+    this.afficherFormulaire();
+  }
+
+  private afficherFormulaire() {
+    this.formulaireOuvert.set(true);
+    afterNextRender(() => this.nomInput()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   modifier(communaute: Communaute) {
     if (this.saving() || !communaute.id) return;
     this.edition.set(communaute); this.error.set('');
@@ -182,10 +200,10 @@ export class Communautes {
       calamiteActuelle: communaute.calamiteActuelle ?? '', lieuxInteret: (communaute.lieuxInteret ?? []).join('\n'),
       dirigeantId: communaute.dirigeant?.id ?? null, individusNotablesIds: (communaute.individusNotables ?? []).flatMap(p => p.id ? [p.id] : []),
       valeurObjetLePlusCher: communaute.valeurObjetLePlusCher ?? null });
-    this.nomInput()?.nativeElement.focus();
+    this.afficherFormulaire();
   }
 
-  annulerEdition() { this.edition.set(null); this.form.reset(); }
+  annulerEdition() { this.edition.set(null); this.form.reset(); this.formulaireOuvert.set(false); this.error.set(''); }
 
   valeurPo(valeur: number) { return valeur.toLocaleString('fr-FR', { maximumFractionDigits: 2 }); }
 

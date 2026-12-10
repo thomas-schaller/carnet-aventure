@@ -25,6 +25,33 @@ describe('Communautes', () => {
     return fixture;
   }
 
+  it('opens the creation form on demand and closes it on cancel or successful save', async () => {
+    const fixture = await ouvrir();
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    const ajouter = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(button => button.textContent?.trim() === 'Ajouter une communauté')!;
+    ajouter.click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('form')).toBeTruthy();
+    fixture.componentInstance.form.controls.nom.setValue('Brouillon');
+    const annuler = Array.from(fixture.nativeElement.querySelectorAll('form button') as NodeListOf<HTMLButtonElement>)
+      .find(button => button.textContent?.trim() === 'Annuler')!;
+    annuler.click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    fixture.componentInstance.ouvrirCreation();
+    expect(fixture.componentInstance.form.controls.nom.value).toBe('');
+    fixture.componentInstance.form.controls.nom.setValue('Camelot');
+    fixture.componentInstance.ajouter();
+    http.expectOne(base).flush(null);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    fixture.componentInstance.modifier({ id: 'camelot', nom: 'Camelot', taille: 'VILLE' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('form')).toBeTruthy();
+    expect(fixture.componentInstance.form.controls.nom.value).toBe('Camelot');
+  });
+
   it('validates input, creates a community and refreshes the list without duplicate requests', async () => {
     const fixture = await ouvrir();
     const component = fixture.componentInstance;
