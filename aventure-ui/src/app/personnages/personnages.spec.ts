@@ -294,7 +294,7 @@ describe('Personnages', () => {
     nom.dispatchEvent(new Event('input', { bubbles: true }));
     communautes.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     const creation = http.expectOne(`${base}/aventure-1/communaute`);
-    expect(creation.request.body).toEqual({ nom: 'Bree', taille: 'VILLAGE', description: '' });
+    expect(creation.request.body).toMatchObject({ nom: 'Bree', taille: 'VILLAGE', description: '' });
     creation.flush(null);
     selectedAventure.set({ id: 'aventure-1', personnages: [], communautes: [communaute,
       { id: 'bree', nom: 'Bree', taille: 'VILLAGE', ponderation: 1 }] });

@@ -82,6 +82,47 @@ public class Aventure {
         communaute.setImageCadrage(image == null ? null : cadrage);
     }
 
+    public void ajouterCommunaute(Communaute communaute, UUID dirigeantId, List<UUID> notablesIds) {
+        communaute.valider();
+        renseignerMembres(communaute, dirigeantId, notablesIds);
+        ajouterGroupe(communaute);
+    }
+
+    public void modifierCommunaute(UUID communauteId, Communaute modification, UUID dirigeantId, List<UUID> notablesIds) {
+        var existante = trouverCommunaute(communauteId);
+        modification.valider();
+        renseignerMembres(modification, dirigeantId, notablesIds);
+        rattacherPersonnage(existante.getDirigeant());
+        existante.getIndividusNotables().forEach(this::rattacherPersonnage);
+        modification.setId(existante.getId());
+        modification.setImage(existante.getImage());
+        modification.setImageCadrage(existante.getImageCadrage());
+        modification.setPonderation(existante.getPonderation());
+        for (int i = 0; i < groupes.size(); i++) {
+            if (groupes.get(i) == existante) { groupes.set(i, modification); return; }
+        }
+    }
+
+    private void renseignerMembres(Communaute communaute, UUID dirigeantId, List<UUID> notablesIds) {
+        var ids = notablesIds == null ? List.<UUID>of() : notablesIds;
+        if (ids.stream().anyMatch(java.util.Objects::isNull) || new java.util.HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("Sélectionnez des individus notables distincts.");
+        }
+        var dirigeant = dirigeantId == null ? null : trouverPersonnage(dirigeantId);
+        var notables = ids.stream().map(this::trouverPersonnage).toList();
+        rattacherPersonnage(dirigeant);
+        notables.forEach(this::rattacherPersonnage);
+        communaute.setDirigeant(dirigeant);
+        communaute.getIndividusNotables().clear();
+        notables.forEach(communaute::ajouterIndividuNotable);
+    }
+
+    private void rattacherPersonnage(Personnage personnage) {
+        if (personnage != null && getPersonnages().stream().noneMatch(p -> memePersonnage(p, personnage))) {
+            ajouterGroupe(personnage);
+        }
+    }
+
     private Communaute trouverCommunaute(UUID communauteId) {
         return getCommunautes().stream().filter(c -> communauteId.equals(c.getId())).findFirst()
                 .orElseThrow(() -> new NoSuchElementException("Communauté introuvable dans cette aventure."));

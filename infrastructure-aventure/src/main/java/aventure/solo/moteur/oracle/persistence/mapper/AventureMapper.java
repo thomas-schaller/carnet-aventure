@@ -111,6 +111,7 @@ public class AventureMapper {
         entity.setEstCelebrePour(communaute.getEstCelebrePour());
         entity.setLieuxInteret(communaute.getLieuxInteret());
         entity.setTraitsDistinctifs(communaute.getTraitsDistinctifs());
+        entity.setValeurObjetLePlusCher(communaute.getValeurObjetLePlusCher());
         entity.setDirigeant(membre.apply(communaute.getDirigeant()));
         entity.setIndividusNotables(
                 communaute.getIndividusNotables().stream()
@@ -222,6 +223,7 @@ public class AventureMapper {
                 entity.getImageY() == null ? 50 : entity.getImageY()));
         communaute.setDescription(entity.getDescription());
         communaute.setTraitsDistinctifs(entity.getTraitsDistinctifs());
+        communaute.setValeurObjetLePlusCher(entity.getValeurObjetLePlusCher());
         communaute.setLieuxInteret(entity.getLieuxInteret());
         communaute.setEstCelebrePour(entity.getEstCelebrePour());
         communaute.setDirigeant(membre.apply(entity.getDirigeant()));

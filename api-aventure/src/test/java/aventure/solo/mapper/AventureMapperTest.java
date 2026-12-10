@@ -5,6 +5,8 @@ import aventure.solo.dto.ObjectifDTO;
 import aventure.solo.dto.PersonnageDTO;
 import aventure.solo.dto.SceneDTO;
 import aventure.solo.model.Aventure;
+import aventure.solo.model.Communaute;
+import aventure.solo.value.TailleCommunaute;
 import aventure.solo.model.Intrigue;
 import aventure.solo.model.Personnage;
 import aventure.solo.model.Scene;
@@ -188,7 +190,7 @@ class AventureMapperTest {
     @Test
     void exposesCommunitiesAndTheirMembersSeparatelyFromCharacters() {
         var domaine = new Aventure("Voyage", 5);
-        var communaute = new aventure.solo.model.Communaute("Camelot", aventure.solo.value.TailleCommunaute.VILLE);
+        var communaute = new Communaute("Camelot", TailleCommunaute.VILLE);
         communaute.setId(UUID.randomUUID()); communaute.setPonderation(3);
         communaute.setDescription("Une cité fortifiée");
         communaute.setImage("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
@@ -209,6 +211,27 @@ class AventureMapperTest {
         assertEquals(saved.getImage(), restored.getImage()); assertEquals(saved.getImageCadrage(), restored.getImageCadrage());
         assertEquals("Arthur", restored.getDirigeant().getNom());
         assertEquals("Merlin", restored.getIndividusNotables().getFirst().getNom());
+    }
+
+    @Test
+    void exposesAllCommunityDetailsForReading() {
+        var aventure = new Aventure("Voyage", 5);
+        var communaute = new Communaute("Camelot", TailleCommunaute.VILLE);
+        communaute.setTraitsDistinctifs(List.of("Tours", "Remparts"));
+        communaute.setLieuxInteret(List.of("Château", "Marché"));
+        communaute.setEstCelebrePour("Chevaliers"); communaute.setCalamiteActuelle("Famine");
+        communaute.setValeurObjetLePlusCher(new java.math.BigDecimal("125.50"));
+        var arthur = new Personnage("Arthur", "Roi"); arthur.setId(UUID.randomUUID());
+        var merlin = new Personnage("Merlin", "Mage"); merlin.setId(UUID.randomUUID());
+        communaute.setDirigeant(arthur); communaute.ajouterIndividuNotable(merlin);
+        aventure.ajouterGroupe(communaute);
+        var dto = aventureMapper.toDTO(aventure).getCommunautes().getFirst();
+        assertEquals(communaute.getTraitsDistinctifs(), dto.getTraitsDistinctifs());
+        assertEquals(communaute.getLieuxInteret(), dto.getLieuxInteret());
+        assertEquals("Chevaliers", dto.getEstCelebrePour()); assertEquals("Famine", dto.getCalamiteActuelle());
+        assertEquals(new java.math.BigDecimal("125.50"), dto.getValeurObjetLePlusCher());
+        assertEquals(arthur.getId(), dto.getDirigeant().getId());
+        assertEquals(merlin.getId(), dto.getIndividusNotables().getFirst().getId());
     }
 
 }

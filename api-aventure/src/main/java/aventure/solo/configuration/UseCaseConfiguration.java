@@ -45,6 +45,11 @@ public class UseCaseConfiguration {
     }
 
     @Bean
+    public ModifierCommunauteUseCase modifierCommunauteUseCase(AventureRepository repository) {
+        return new ModifierCommunauteUseCase(repository);
+    }
+
+    @Bean
     public AjoutCommunauteUseCase ajoutCommunauteUseCase(AventureRepository repository) {
         return new AjoutCommunauteUseCase(repository);
     }

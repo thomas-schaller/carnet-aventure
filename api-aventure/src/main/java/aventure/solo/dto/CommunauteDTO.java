@@ -17,7 +17,8 @@ public class CommunauteDTO {
     private PersonnageDTO dirigeant;
     private List<PersonnageDTO> individusNotables;
     private String calamiteActuelle;
-    private String traitsDistinctifs;
+    private List<String> traitsDistinctifs;
     private String estCelebrePour;
-    private String lieuxInteret;
+    private List<String> lieuxInteret;
+    private java.math.BigDecimal valeurObjetLePlusCher;
 }

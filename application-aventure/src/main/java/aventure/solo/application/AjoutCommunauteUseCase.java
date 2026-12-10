@@ -18,4 +18,14 @@ public class AjoutCommunauteUseCase {
         aventure.ajouterGroupe(communaute);
         repository.save(aventure);
     }
+
+    public void execute(UUID aventureId, Communaute communaute, UUID dirigeantId, java.util.List<UUID> notablesIds) {
+        communaute.valider();
+        communaute.setId(null);
+        var aventure = repository.findById(aventureId)
+                .orElseThrow(() -> new NoSuchElementException("Aventure introuvable."));
+        aventure.ajouterCommunaute(communaute, dirigeantId, notablesIds);
+        repository.save(aventure);
+    }
+
 }

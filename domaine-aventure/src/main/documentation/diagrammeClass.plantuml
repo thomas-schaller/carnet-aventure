@@ -56,9 +56,10 @@ class Communaute {
  -Personnage dirigeant
  -List<Personnage> individusNotables
  -String calamiteActuelle
- -String traitsDistinctifs
+ -List<String> traitsDistinctifs
  -String estCelebrePour
- -String lieuxInteret
+ -List<String> lieuxInteret
+ -BigDecimal valeurObjetLePlusCher
  +valider() : void
  +setPonderation(int ponderation) : void
 }
@@ -70,7 +71,9 @@ enum TailleCommunaute {
 Communaute --> "1" TailleCommunaute
 note right of Communaute
  Création : nom non vide (255 caractères), taille obligatoire,
- description facultative (2 000 caractères).
+ Textes facultatifs (2 000 caractères), traits et lieux en listes.
+ Dirigeant et notables : personnages de la même aventure.
+ Valeur facultative en PO, positive ou nulle, deux décimales.
  Pondération de 1 à 3, utilisée par l’oracle.
  Image et cadrage hérités de Groupe.
 end note

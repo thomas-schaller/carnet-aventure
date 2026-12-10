@@ -17,7 +17,21 @@ export interface Communaute {
   dirigeant?: Personnage | null;
   individusNotables?: Personnage[];
   calamiteActuelle?: string | null;
-  traitsDistinctifs?: string | null;
+  traitsDistinctifs?: string[];
   estCelebrePour?: string | null;
-  lieuxInteret?: string | null;
+  lieuxInteret?: string[];
+  valeurObjetLePlusCher?: number | null;
+}
+
+export interface SaisieCommunaute {
+  nom: string;
+  taille: TailleCommunaute;
+  description: string;
+  traitsDistinctifs: string[];
+  estCelebrePour: string;
+  calamiteActuelle: string;
+  lieuxInteret: string[];
+  valeurObjetLePlusCher: number | null;
+  dirigeantId: string | null;
+  individusNotablesIds: string[];
 }

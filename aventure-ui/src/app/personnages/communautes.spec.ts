@@ -31,11 +31,11 @@ describe('Communautes', () => {
     component.form.controls.nom.setValue('   ');
     component.ajouter();
     http.expectNone(base);
-    component.form.setValue({ nom: '  Camelot  ', taille: 'VILLE', description: 'Une cité fortifiée' });
+    component.form.patchValue({ nom: '  Camelot  ', taille: 'VILLE', description: 'Une cité fortifiée' });
     component.ajouter(); component.ajouter();
     const request = http.expectOne(base);
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ nom: 'Camelot', taille: 'VILLE', description: 'Une cité fortifiée' });
+    expect(request.request.body).toMatchObject({ nom: 'Camelot', taille: 'VILLE', description: 'Une cité fortifiée' });
     request.flush(null);
     expect(store.loadAll).toHaveBeenCalledOnce();
     expect(component.form.controls.nom.value).toBe('');
@@ -68,10 +68,10 @@ describe('Communautes', () => {
   it('keeps entered community information after a creation error', async () => {
     const fixture = await ouvrir();
     const component = fixture.componentInstance;
-    component.form.setValue({ nom: 'Bree', taille: 'BOURGADE', description: 'Une auberge' });
+    component.form.patchValue({ nom: 'Bree', taille: 'BOURGADE', description: 'Une auberge' });
     component.ajouter();
     http.expectOne(base).flush(null, { status: 500, statusText: 'Error' });
-    expect(component.form.getRawValue()).toEqual({ nom: 'Bree', taille: 'BOURGADE', description: 'Une auberge' });
+    expect(component.form.getRawValue()).toMatchObject({ nom: 'Bree', taille: 'BOURGADE', description: 'Une auberge' });
     expect(component.saving()).toBe(false);
     expect(component.error()).toBeTruthy();
     expect(store.loadAll).not.toHaveBeenCalled();
@@ -122,6 +122,53 @@ describe('Communautes', () => {
     await uploader(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'image.png', { type: 'image/png' }));
     http.expectNone(`${base}/camelot/image`);
     expect(fixture.componentInstance.error()).toContain('5 Mo');
+  });
+
+  it('creates all details, selects existing characters and edits or clears them without losing failed input', async () => {
+    const fixture = await ouvrir();
+    const component = fixture.componentInstance;
+    const arthur = { id: 'arthur', name: 'Arthur', description: 'Roi' };
+    const merlin = { id: 'merlin', name: 'Merlin', estJoueur: true };
+    fixture.componentRef.setInput('aventure', { id: 'aventure-1', titre: 'Voyage', personnages: [arthur, merlin], communautes: [] });
+    await fixture.whenStable();
+    expect(component.personnagesDisponibles()).toEqual([arthur, merlin]);
+    component.form.patchValue({ nom: 'Camelot', taille: 'VILLE', traitsDistinctifs: ' Remparts \n\nTours',
+      estCelebrePour: 'La Table ronde', calamiteActuelle: 'Famine', lieuxInteret: 'Château\nMarché',
+      dirigeantId: 'arthur', individusNotablesIds: ['merlin'], valeurObjetLePlusCher: 1234.5 });
+    component.ajouter();
+    const creation = http.expectOne(base);
+    expect(creation.request.body).toEqual({ nom: 'Camelot', taille: 'VILLE', description: '',
+      traitsDistinctifs: ['Remparts', 'Tours'], estCelebrePour: 'La Table ronde', calamiteActuelle: 'Famine',
+      lieuxInteret: ['Château', 'Marché'], dirigeantId: 'arthur', individusNotablesIds: ['merlin'], valeurObjetLePlusCher: 1234.5 });
+    creation.flush(null);
+    const communaute = { ...creation.request.body, id: 'camelot', dirigeant: arthur, individusNotables: [merlin] };
+    fixture.componentRef.setInput('aventure', { id: 'aventure-1', titre: 'Voyage', personnages: [arthur, merlin], communautes: [communaute] });
+    await fixture.whenStable();
+    for (const texte of ['Remparts', 'Tours', 'Famine', 'La Table ronde', 'Château', 'Marché', 'Arthur', 'Merlin', 'PO']) {
+      expect(fixture.nativeElement.querySelector('details').textContent).toContain(texte);
+    }
+    component.modifier(communaute);
+    expect(component.form.controls.traitsDistinctifs.value).toBe('Remparts\nTours');
+    expect(component.form.controls.dirigeantId.value).toBe('arthur');
+    expect(component.form.controls.individusNotablesIds.value).toEqual(['merlin']);
+    component.form.controls.valeurObjetLePlusCher.setValue(-1);
+    component.ajouter(); http.expectNone(`${base}/camelot`);
+    component.form.controls.valeurObjetLePlusCher.setValue(1.123);
+    component.ajouter(); http.expectNone(`${base}/camelot`);
+    component.form.patchValue({ traitsDistinctifs: '', lieuxInteret: '', dirigeantId: null, individusNotablesIds: [], valeurObjetLePlusCher: 0 });
+    component.ajouter();
+    const failed = http.expectOne(`${base}/camelot`);
+    expect(failed.request.method).toBe('PUT');
+    expect(failed.request.body).toMatchObject({ traitsDistinctifs: [], lieuxInteret: [], dirigeantId: null, individusNotablesIds: [], valeurObjetLePlusCher: 0 });
+    failed.flush(null, { status: 500, statusText: 'Error' });
+    expect(component.edition()).toBe(communaute);
+    expect(component.form.controls.valeurObjetLePlusCher.value).toBe(0);
+    component.ajouter(); http.expectOne(`${base}/camelot`).flush(null);
+    expect(component.edition()).toBeNull();
+    expect(component.form.controls.nom.value).toBe('');
+    component.modifier(communaute); component.annulerEdition();
+    expect(component.edition()).toBeNull();
+    expect(component.form.controls.individusNotablesIds.value).toEqual([]);
   });
 
 });

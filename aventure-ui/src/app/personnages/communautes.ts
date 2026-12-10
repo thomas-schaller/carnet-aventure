@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,7 +7,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { AventureService } from '../aventures/aventure.service';
 import { AventureStore } from '../aventures/aventure.store';
 import { Aventure } from '../common/aventure.model';
-import { Communaute, TailleCommunaute, TAILLES_COMMUNAUTE } from '../common/communaute.model';
+import { Communaute, SaisieCommunaute, TailleCommunaute, TAILLES_COMMUNAUTE } from '../common/communaute.model';
+import { Personnage } from '../common/personnage.model';
 import { PonderationControl } from '../common/ponderation-control';
 
 @Component({
@@ -16,11 +17,11 @@ import { PonderationControl } from '../common/ponderation-control';
   template: `
     <section class="flex flex-col gap-4 py-4" aria-labelledby="communautes-titre">
       <h3 id="communautes-titre" class="text-xl font-semibold">Communautés</h3>
-      <h4 class="text-lg">Ajouter une communauté</h4>
+      <h4 class="text-lg">{{ edition() ? 'Modifier la communauté' : 'Ajouter une communauté' }}</h4>
       <form [formGroup]="form" (ngSubmit)="ajouter()" class="flex flex-wrap items-start gap-3">
         <mat-form-field>
           <mat-label>Nom de la communauté</mat-label>
-          <input matInput formControlName="nom" maxlength="255" required />
+          <input #nomCommunaute matInput formControlName="nom" maxlength="255" required />
         </mat-form-field>
         <mat-form-field>
           <mat-label>Taille</mat-label>
@@ -28,11 +29,52 @@ import { PonderationControl } from '../common/ponderation-control';
             @for (taille of tailles; track taille) { <mat-option [value]="taille">{{ libelles[taille] }}</mat-option> }
           </mat-select>
         </mat-form-field>
-        <mat-form-field class="min-w-48 flex-1">
+        <mat-form-field class="w-full basis-full">
           <mat-label>Description</mat-label>
-          <textarea matInput formControlName="description" maxlength="2000"></textarea>
+          <textarea matInput formControlName="description" maxlength="2000" rows="6" class="resize-y"></textarea>
         </mat-form-field>
-        <button matButton="filled" type="submit" [disabled]="saving() || form.invalid || !form.controls.nom.value.trim()">Ajouter une communauté</button>
+        <mat-form-field class="w-full basis-full">
+          <mat-label>Traits distinctifs</mat-label>
+          <textarea matInput formControlName="traitsDistinctifs" rows="6" class="resize-y"></textarea>
+          <mat-hint>Un trait par ligne.</mat-hint>
+        </mat-form-field>
+        <mat-form-field class="min-w-48 flex-1">
+          <mat-label>Célèbre pour</mat-label>
+          <textarea matInput formControlName="estCelebrePour" maxlength="2000"></textarea>
+        </mat-form-field>
+        <mat-form-field class="min-w-48 flex-1">
+          <mat-label>Calamité actuelle</mat-label>
+          <textarea matInput formControlName="calamiteActuelle" maxlength="2000"></textarea>
+        </mat-form-field>
+        <mat-form-field class="w-full basis-full">
+          <mat-label>Lieux dignes d’intérêt</mat-label>
+          <textarea matInput formControlName="lieuxInteret" rows="6" class="resize-y"></textarea>
+          <mat-hint>Un lieu par ligne.</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Dirigeant</mat-label>
+          <mat-select formControlName="dirigeantId">
+            <mat-option [value]="null">Aucun dirigeant</mat-option>
+            @for (personnage of personnagesDisponibles(); track personnage.id) {
+              <mat-option [value]="personnage.id">{{ personnage.name }}{{ personnage.description ? ' — ' + personnage.description.slice(0, 60) : '' }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Individus notables</mat-label>
+          <mat-select formControlName="individusNotablesIds" multiple>
+            @for (personnage of personnagesDisponibles(); track personnage.id) {
+              <mat-option [value]="personnage.id">{{ personnage.name }}{{ personnage.description ? ' — ' + personnage.description.slice(0, 60) : '' }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Valeur de l’objet le plus cher (PO)</mat-label>
+          <input matInput type="number" formControlName="valeurObjetLePlusCher" min="0" step="0.01" />
+          @if (form.controls.valeurObjetLePlusCher.invalid) { <mat-error>Saisissez une valeur positive ou nulle, avec au plus deux décimales.</mat-error> }
+        </mat-form-field>
+        @if (edition()) { <button matButton type="button" [disabled]="saving()" (click)="annulerEdition()">Annuler</button> }
+        <button matButton="filled" type="submit" [disabled]="saving() || form.invalid || !form.controls.nom.value.trim()">{{ edition() ? 'Enregistrer les modifications' : 'Ajouter une communauté' }}</button>
       </form>
       @if (error()) { <p role="alert" class="text-sm">{{ error() }}</p> }
       <ul aria-label="Communautés de l’aventure" class="divide-y divide-emerald-900/60 border-y border-emerald-900/60">
@@ -44,6 +86,7 @@ import { PonderationControl } from '../common/ponderation-control';
                 <h4 class="break-words font-semibold text-emerald-50">{{ communaute.nom }}</h4>
                 <p class="text-xs text-emerald-100/60">{{ communaute.taille ? libelles[communaute.taille] : 'Taille non renseignée' }}</p>
               </div>
+              <button matButton type="button" [disabled]="saving() || !communaute.id" (click)="modifier(communaute)">Modifier la communauté</button>
               <app-ponderation [value]="communaute.ponderation ?? 1" [label]="communaute.nom"
                 [disabled]="saving() || !communaute.id" (valueChange)="modifierPonderation(communaute, $event)" />
             </div>
@@ -60,7 +103,7 @@ import { PonderationControl } from '../common/ponderation-control';
               }
             </div>
             @if (communaute.description) { <p class="mt-2 whitespace-pre-wrap break-words text-sm text-emerald-100/80">{{ communaute.description }}</p> }
-            @if (communaute.dirigeant || communaute.individusNotables?.length || communaute.traitsDistinctifs || communaute.calamiteActuelle || communaute.estCelebrePour || communaute.lieuxInteret) {
+            @if (communaute.dirigeant || communaute.individusNotables?.length || communaute.traitsDistinctifs?.length || communaute.calamiteActuelle || communaute.estCelebrePour || communaute.lieuxInteret?.length || communaute.valeurObjetLePlusCher != null) {
               <details class="mt-2 text-sm text-emerald-100/80">
                 <summary class="cursor-pointer text-emerald-200">Détails de la communauté</summary>
                 @if (communaute.dirigeant; as dirigeant) { <p>Dirigeant : {{ dirigeant.name }}</p> }
@@ -68,10 +111,15 @@ import { PonderationControl } from '../common/ponderation-control';
                   <p>Personnages notables :</p>
                   <ul class="list-inside list-disc">@for (personnage of communaute.individusNotables; track personnage.id ?? $index) { <li>{{ personnage.name }}</li> }</ul>
                 }
-                @if (communaute.traitsDistinctifs) { <p>Traits distinctifs : {{ communaute.traitsDistinctifs }}</p> }
+                @if (communaute.traitsDistinctifs?.length) {
+                  <p>Traits distinctifs :</p><ul class="list-inside list-disc">@for (trait of communaute.traitsDistinctifs; track $index) { <li>{{ trait }}</li> }</ul>
+                }
                 @if (communaute.calamiteActuelle) { <p>Calamité actuelle : {{ communaute.calamiteActuelle }}</p> }
                 @if (communaute.estCelebrePour) { <p>Célèbre pour : {{ communaute.estCelebrePour }}</p> }
-                @if (communaute.lieuxInteret) { <p>Lieux d’intérêt : {{ communaute.lieuxInteret }}</p> }
+                @if (communaute.lieuxInteret?.length) {
+                  <p>Lieux dignes d’intérêt :</p><ul class="list-inside list-disc">@for (lieu of communaute.lieuxInteret; track $index) { <li>{{ lieu }}</li> }</ul>
+                }
+                @if (communaute.valeurObjetLePlusCher != null) { <p>Objet le plus cher : {{ valeurPo(communaute.valeurObjetLePlusCher!) }} PO</p> }
               </details>
             }
           </li>
@@ -86,21 +134,60 @@ export class Communautes {
   private store = inject(AventureStore);
   readonly tailles: TailleCommunaute[] = ['VILLAGE', 'BOURGADE', 'VILLE'];
   readonly libelles = TAILLES_COMMUNAUTE;
+  edition = signal<Communaute | null>(null);
+  private nomInput = viewChild<ElementRef<HTMLInputElement>>('nomCommunaute');
+  personnagesDisponibles = computed(() => {
+    const aventure = this.aventure();
+    const candidats = [...(aventure.personnages ?? []), ...(aventure.communautes ?? []).flatMap(c =>
+      [...(c.dirigeant ? [c.dirigeant] : []), ...(c.individusNotables ?? [])])];
+    const uniques = new Map<string, Personnage>();
+    for (const personnage of candidats) if (personnage.id && !uniques.has(personnage.id)) uniques.set(personnage.id, personnage);
+    return Array.from(uniques.values());
+  });
   saving = signal(false);
   error = signal('');
   form = new FormGroup({
     nom: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(255)] }),
     taille: new FormControl<TailleCommunaute>('VILLAGE', { nonNullable: true, validators: [Validators.required] }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2000)] }),
+    traitsDistinctifs: new FormControl('', { nonNullable: true }),
+    estCelebrePour: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2000)] }),
+    calamiteActuelle: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2000)] }),
+    lieuxInteret: new FormControl('', { nonNullable: true }),
+    dirigeantId: new FormControl<string | null>(null),
+    individusNotablesIds: new FormControl<string[]>([], { nonNullable: true }),
+    valeurObjetLePlusCher: new FormControl<number | null>(null, [Validators.min(0), Validators.pattern(/^\d+(?:\.\d{1,2})?$/)]),
   });
 
   ajouter() {
     if (this.saving() || this.form.invalid || !this.form.controls.nom.value.trim()) return;
-    const valeurs = { ...this.form.getRawValue(), nom: this.form.controls.nom.value.trim() };
-    this.executer(this.service.addCommunaute(this.aventure().id, valeurs), () => {
-      this.form.controls.nom.reset(); this.form.controls.description.reset();
-    });
+    const valeurs = this.form.getRawValue();
+    const liste = (texte: string) => texte.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+    const saisie: SaisieCommunaute = { ...valeurs, nom: valeurs.nom.trim(),
+      traitsDistinctifs: liste(valeurs.traitsDistinctifs), lieuxInteret: liste(valeurs.lieuxInteret) };
+    if ([...saisie.traitsDistinctifs, ...saisie.lieuxInteret].some(v => v.length > 2000)) {
+      this.error.set('Chaque trait ou lieu est limité à 2 000 caractères.'); return;
+    }
+    const id = this.edition()?.id;
+    const request = id ? this.service.modifierCommunaute(this.aventure().id, id, saisie)
+      : this.service.addCommunaute(this.aventure().id, saisie);
+    this.executer(request, () => this.annulerEdition());
   }
+
+  modifier(communaute: Communaute) {
+    if (this.saving() || !communaute.id) return;
+    this.edition.set(communaute); this.error.set('');
+    this.form.setValue({ nom: communaute.nom, taille: communaute.taille ?? 'VILLAGE', description: communaute.description ?? '',
+      traitsDistinctifs: (communaute.traitsDistinctifs ?? []).join('\n'), estCelebrePour: communaute.estCelebrePour ?? '',
+      calamiteActuelle: communaute.calamiteActuelle ?? '', lieuxInteret: (communaute.lieuxInteret ?? []).join('\n'),
+      dirigeantId: communaute.dirigeant?.id ?? null, individusNotablesIds: (communaute.individusNotables ?? []).flatMap(p => p.id ? [p.id] : []),
+      valeurObjetLePlusCher: communaute.valeurObjetLePlusCher ?? null });
+    this.nomInput()?.nativeElement.focus();
+  }
+
+  annulerEdition() { this.edition.set(null); this.form.reset(); }
+
+  valeurPo(valeur: number) { return valeur.toLocaleString('fr-FR', { maximumFractionDigits: 2 }); }
 
   async modifierImage(communaute: Communaute, event: Event) {
     const input = event.target as HTMLInputElement;

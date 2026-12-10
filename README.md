@@ -141,47 +141,76 @@ pour un personnage référencé à plusieurs endroits, afin de ne pas dupliquer 
 
 ### Les communautés
 
-Dans la section Personnages, l’onglet « Communautés » permet de créer un village, une
-bourgade ou une ville pour l’aventure sélectionnée. Le formulaire est placé avant la liste.
-Le nom est obligatoire (255 caractères maximum), la taille est obligatoire et la description
-est facultative (2 000 caractères maximum). La communauté est ajoutée aux groupes de
-l’aventure et apparaît dans sa liste après sauvegarde. Une erreur laisse les saisies disponibles.
+Dans la section Personnages, l’onglet « Communautés » permet de créer une communauté et
+de modifier ses informations avec « Modifier la communauté ». Le nom (255 caractères
+maximum) et la taille sont obligatoires. Les autres informations sont facultatives :
 
-La liste affiche l’image éventuelle, le nom, la taille, la description et une pondération
-réglable avec « − » et « + ». Après création, « Ajouter une image » permet de choisir une
-image PNG, JPEG ou WebP de 5 Mo maximum. Elle est affichée en grand sous le nom, sur la
-largeur disponible, en conservant ses proportions et son contenu entier, notamment pour
-les cartes. L’import se fait directement, sans étape de recadrage. Les commandes de
-remplacement et de suppression restent disponibles dans la même ligne. Les informations déjà présentes dans le modèle — dirigeant, individus notables,
-calamité, traits distinctifs, renommée et lieux d’intérêt — restent conservées et consultables
-quand elles sont renseignées. Les communautés restent distinctes des personnages individuels ;
-plusieurs communautés peuvent porter le même nom et sont modifiées par leur UUID.
+- description, renommée (« Célèbre pour ») et calamité actuelle : textes de 2 000 caractères maximum ;
+- traits distinctifs et lieux dignes d’intérêt : listes ordonnées, saisies avec un élément par
+  ligne, de 2 000 caractères maximum par élément ; les lignes vides sont ignorées ;
+- dirigeant : un personnage existant de l’aventure ;
+- individus notables : plusieurs personnages existants de l’aventure, sans doublons ;
+- valeur de l’objet le plus cher en PO : montant positif ou nul, avec au plus deux décimales.
+  Un champ vide signifie que la valeur est inconnue ; zéro est une valeur renseignée.
+
+Les sélections de personnages incluent les PNJ, les PJ et les membres déjà liés aux
+communautés. Elles utilisent leurs UUID et conservent leurs fiches et leur statut.
+Un personnage peut être dirigeant ou notable de plusieurs communautés. Retirer un lien
+ne supprime pas le personnage de l’aventure. Une référence à un personnage d’une autre
+aventure est refusée.
+
+Le formulaire reste en tête de liste. En modification, il est prérempli et propose
+« Enregistrer les modifications » et « Annuler ». Une erreur conserve les saisies.
+La modification préserve l’UUID, l’image et la pondération de la communauté. Plusieurs
+communautés peuvent porter le même nom.
+
+La liste affiche le nom, la taille, la description et une pondération réglable avec « − »
+et « + ». Les autres informations apparaissent dans « Détails de la communauté ».
+Après création, « Ajouter une image » permet de choisir une image PNG, JPEG ou WebP de
+5 Mo maximum. Elle est affichée en grand sous le nom, en conservant ses proportions et
+son contenu entier, notamment pour les cartes. L’import se fait directement, sans
+recadrage. Le remplacement et la suppression sont disponibles dans la même ligne.
 
 `Aventure.getCommunautes()` extrait les communautés de `groupes`. L’API les expose dans
-`AventureDTO.communautes`, séparément de `personnages`. La table existante `communaute`
-conserve les données ; sa nouvelle colonne `ponderation` est ajoutée par Hibernate au
-redémarrage. Les anciennes communautés sans poids renseigné sont relues avec un poids de 1.
+`AventureDTO.communautes`, séparément de `personnages`. La table `communaute` conserve les
+textes et la valeur en PO (`DECIMAL(19,2)`). Les listes ordonnées sont enregistrées dans
+`communaute_traits` et `communaute_lieux`. Les relations partagées utilisent `responsable_id`
+et `communaute_notables`. Hibernate ajoute les nouvelles colonnes et tables au redémarrage.
+Les anciennes colonnes et relations restent lisibles : les anciens textes de traits et de
+lieux deviennent chacun un élément de liste ; la prochaine sauvegarde les transfère vers
+les nouvelles listes et relations. Les anciens poids absents sont relus avec un poids de 1.
 
 L’API expose :
 
-- `GET /aventure/all` : communautés incluses dans `communautes` pour chaque aventure ;
-- `POST /aventure/{id}/communaute` : création avec `nom`, `taille` et `description` ;
+- `GET /aventure/all` : communautés et détails inclus pour chaque aventure ;
+- `POST /aventure/{id}/communaute` : création ;
+- `PUT /aventure/{id}/communaute/{communauteId}` : modification des informations, avec le
+  même corps que la création ; les champs facultatifs omis sont vidés ;
 - `PUT /aventure/{id}/communaute/{communauteId}/ponderation` : réglage du poids ;
-- `PUT /aventure/{id}/communaute/{communauteId}/image` : image et cadrage, ou suppression avec
-  `{ "image": null }`.
+- `PUT /aventure/{id}/communaute/{communauteId}/image` : image et cadrage, ou suppression
+  avec `{ "image": null }`.
 
-Exemple de création :
+Exemple de création (remplacer les UUID par ceux de personnages de l’aventure) :
 
 ```json
 {
   "nom": "Camelot",
   "taille": "VILLE",
-  "description": "Une cité fortifiée"
+  "description": "Une cité fortifiée",
+  "traitsDistinctifs": ["Remparts blancs", "Tours élancées"],
+  "estCelebrePour": "La Table ronde",
+  "calamiteActuelle": "Une famine",
+  "dirigeantId": "11111111-1111-4111-8111-111111111111",
+  "lieuxInteret": ["Le château", "Le marché"],
+  "individusNotablesIds": ["22222222-2222-4222-8222-222222222222"],
+  "valeurObjetLePlusCher": 1250.50
 }
 ```
 
-Les tailles acceptées sont `VILLAGE`, `BOURGADE` et `VILLE`. Une saisie invalide est refusée
-avec une erreur 400 ; une aventure ou une communauté introuvable produit une erreur 404.
+En lecture, `dirigeant` et `individusNotables` contiennent les objets personnages ; en
+écriture, les champs `dirigeantId` et `individusNotablesIds` désignent ces personnages.
+Les tailles acceptées sont `VILLAGE`, `BOURGADE` et `VILLE`. Une saisie invalide produit
+une erreur 400 ; une aventure, une communauté ou un personnage introuvable produit une erreur 404.
 
 ### Pondération des PNJ, communautés et intrigues
 

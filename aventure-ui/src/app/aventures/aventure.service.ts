@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Communaute } from '../common/communaute.model';
+import { SaisieCommunaute } from '../common/communaute.model';
 import { Aventure } from '../common/aventure.model';
 import { Objectif } from '../common/objectif.model';
 import { Scene } from '../common/scene.model';
@@ -64,8 +64,12 @@ export class AventureService {
       { description: objectif.description, statut: objectif.statut });
   }
 
-  addCommunaute(idAventure: string, communaute: Pick<Communaute, 'nom' | 'taille' | 'description'>) {
+  addCommunaute(idAventure: string, communaute: SaisieCommunaute) {
     return this.httpClient.post<void>(`${this.baseUrl}/aventure/${idAventure}/communaute`, communaute);
+  }
+
+  modifierCommunaute(idAventure: string, communauteId: string, communaute: SaisieCommunaute) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/communaute/${communauteId}`, communaute);
   }
 
   modifierImageCommunaute(idAventure: string, communauteId: string, image: string | null, imageCadrage?: CadrageImage) {
