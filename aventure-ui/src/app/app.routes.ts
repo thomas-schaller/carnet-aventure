@@ -5,6 +5,7 @@ import { AventureList } from './aventures/aventure-list/aventure-list';
 import { AventureDetails } from './aventures/aventure-details/aventure-details';
 
 export const routes: Routes = [
+  { path: 'aventure/:id/intrigues', loadComponent: () => import('./intrigues/intrigues').then(m => m.Intrigues) },
   { path: 'aventure/:id/personnages', loadComponent: () => import('./personnages/personnages-page').then(m => m.PersonnagesPage) },
   { path: '', component: AventureList },
   { path: 'aventure/:id/scene/nouvelle', component: SceneCreate },

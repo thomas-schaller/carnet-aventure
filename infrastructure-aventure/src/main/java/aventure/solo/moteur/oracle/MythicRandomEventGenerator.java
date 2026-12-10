@@ -2,6 +2,8 @@ package aventure.solo.moteur.oracle;
 
 import aventure.solo.model.Groupe;
 import aventure.solo.model.Intrigue;
+import aventure.solo.model.Personnage;
+import java.util.function.ToIntFunction;
 import aventure.solo.moteur.oracle.model.evenement.*;
 import aventure.solo.port.WordProvider;
 import aventure.solo.value.StatutIntrigue;
@@ -15,11 +17,17 @@ import java.util.Random;
 
 @Service
 public class MythicRandomEventGenerator implements RandomEventGenerator {
-    private final Random random = new Random();
+    private final Random random;
 
     WordProvider wordGenerateur;
-    public MythicRandomEventGenerator(@Autowired WordProvider wordGenerateurr) {
-        this.wordGenerateur=wordGenerateurr;
+    @Autowired
+    public MythicRandomEventGenerator(WordProvider wordGenerateurr) {
+        this(wordGenerateurr, new Random());
+    }
+
+    MythicRandomEventGenerator(WordProvider wordGenerateur, Random random) {
+        this.wordGenerateur = wordGenerateur;
+        this.random = random;
     }
 
     @Override
@@ -38,10 +46,16 @@ public class MythicRandomEventGenerator implements RandomEventGenerator {
             case NPC_ACTION,
                  NPC_NEGATIVE,
                  NPC_POSITIVE,
-                 REMOTE_EVENT -> new CibleGroupe(aleatoireGroupe(groupes));
+                 REMOTE_EVENT -> {
+                var groupe = aleatoireGroupe(groupes);
+                yield groupe == null ? new CibleVide() : new CibleGroupe(groupe);
+            }
             case MOVE_AWAY_FROM_THREAD,
                  MOVE_TOWARD_THREAD,
-                 CLOSE_THREAD -> new CibleIntrigue(aleatoireObjectif(intrigues));
+                 CLOSE_THREAD -> {
+                var intrigue = aleatoireObjectif(intrigues);
+                yield intrigue == null ? new CibleVide() : new CibleIntrigue(intrigue);
+            }
             default -> new CibleVide();
         };
     }
@@ -81,11 +95,24 @@ public class MythicRandomEventGenerator implements RandomEventGenerator {
         return random.nextInt(100) + 1;
     }
 
-    private Groupe aleatoireGroupe(List<Groupe> groupe){
-        return groupe.get(random.nextInt(groupe.size()));
+    private Groupe aleatoireGroupe(List<Groupe> groupes) {
+        var candidats = groupes.stream().filter(g -> !(g instanceof Personnage p) || !p.estJoueur()).toList();
+        return tirerPondere(candidats, g -> g instanceof Personnage p ? p.getPonderation() : 1);
     }
 
-    private Intrigue aleatoireObjectif(List<Intrigue> intrigues){
-        return intrigues.stream().filter(o-> o.getStatut() == StatutIntrigue.ACTIVE).toList().get(random.nextInt(intrigues.size()));
+    private Intrigue aleatoireObjectif(List<Intrigue> intrigues) {
+        var actives = intrigues.stream().filter(i -> i.getStatut() == StatutIntrigue.ACTIVE).toList();
+        return tirerPondere(actives, Intrigue::getPonderation);
+    }
+
+    private <T> T tirerPondere(List<T> elements, ToIntFunction<T> poids) {
+        int total = elements.stream().mapToInt(poids).sum();
+        if (total == 0) return null;
+        int tirage = random.nextInt(total);
+        for (T element : elements) {
+            tirage -= poids.applyAsInt(element);
+            if (tirage < 0) return element;
+        }
+        throw new IllegalStateException("Tirage pondéré invalide.");
     }
 }

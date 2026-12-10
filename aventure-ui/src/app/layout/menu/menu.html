@@ -8,10 +8,14 @@
         <span class="material-symbols-outlined mr-2 align-middle text-emerald-300" aria-hidden="true">movie</span>
         Scènes
     </a>
-    <div class="rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
+    <a [routerLink]="aventureId() ? ['/aventure', aventureId(), 'intrigues'] : null"
+       [attr.aria-disabled]="aventureId() ? null : 'true'" [attr.tabindex]="aventureId() ? null : -1"
+       [attr.aria-current]="sectionActive() === 'intrigues' ? 'page' : null"
+       [class.menu-item-active]="sectionActive() === 'intrigues'" [class.menu-item-disabled]="!aventureId()"
+       class="menu-link rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
         <span class="material-symbols-outlined mr-2 align-middle text-emerald-400/80" aria-hidden="true">flag</span>
         Intrigues
-    </div>
+    </a>
     <a [routerLink]="aventureId() ? ['/aventure', aventureId(), 'personnages'] : null"
        [attr.aria-disabled]="aventureId() ? null : 'true'" [attr.tabindex]="aventureId() ? null : -1"
        [attr.aria-current]="sectionActive() === 'personnages' ? 'page' : null"

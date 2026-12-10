@@ -155,4 +155,30 @@ class AventureMapperTest {
         assertEquals("Rencontre avec l'aubergiste", personnageDTO.getHistorique());
         assertEquals(List.of("Épée"), personnageDTO.getInventaire());
     }
+
+    @Test
+    void apiCombinesBothListsAndRestoresTheirSeparationWithoutLosingPlayerData() {
+        var domaine = new Aventure("Voyage", 5);
+        domaine.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        var pnj = new Personnage("Arthur", "PNJ"); pnj.setId(UUID.randomUUID());
+        var pj = new Personnage("Arthur", "PJ"); pj.setId(UUID.randomUUID());
+        pj.setFiche(new aventure.solo.model.FichePersonnage(aventure.solo.value.SystemeJeu.DND_5E_2024, 1, java.util.Map.of("FORCE", 16), java.util.Map.of()));
+        pj.setPonderation(3); pj.ajouterObjetInventaire("Couronne"); pj.ajouterHistorique("Couronnement");
+        pj.setEstJoueur(true);
+        domaine.ajouterGroupe(pnj); domaine.ajouterGroupe(pj);
+        var dto = aventureMapper.toDTO(domaine);
+        assertEquals(2, dto.getPersonnages().size());
+        assertEquals(1, dto.getPersonnages().stream().filter(PersonnageDTO::isEstJoueur).count());
+        var restored = aventureMapper.toDomain(dto);
+        assertEquals(1, restored.getGroupes().size());
+        assertEquals(1, restored.getPersonnagesJoueurs().size());
+        assertEquals(pnj.getId(), ((Personnage) restored.getGroupes().getFirst()).getId());
+        var joueur = restored.getPersonnagesJoueurs().getFirst();
+        assertEquals(pj.getId(), joueur.getId());
+        assertEquals(16, joueur.getFiche().getCaracteristiques().get("FORCE"));
+        assertEquals(3, joueur.getPonderation());
+        assertEquals(List.of("Couronne"), joueur.getInventaire());
+        assertEquals("Couronnement", joueur.getHistorique());
+    }
+
 }

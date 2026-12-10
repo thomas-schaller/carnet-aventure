@@ -157,4 +157,51 @@ class AventureTest {
         a.ajouterObjectif(o);
         Assertions.assertEquals(1, a.getObjectifs().size());
     }
+
+    @Test
+    void separatesPlayersAndMovesOnlyTheIdentifiedCharacterWithoutLosingData() {
+        a.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        var joueur = new Personnage("Arthur", "Roi"); joueur.setId(java.util.UUID.randomUUID());
+        var homonyme = new Personnage("Arthur", "Autre Arthur"); homonyme.setId(java.util.UUID.randomUUID());
+        var fiche = new FichePersonnage(aventure.solo.value.SystemeJeu.DND_5E_2024, 1, java.util.Map.of(), java.util.Map.of());
+        joueur.setFiche(fiche);
+        joueur.setPonderation(3);
+        joueur.ajouterObjetInventaire("Épée");
+        joueur.ajouterHistorique("Couronnement");
+        a.ajouterGroupe(joueur); a.ajouterGroupe(homonyme);
+        a.modifierTypePersonnage(joueur.getId(), true);
+        a.modifierTypePersonnage(joueur.getId(), true);
+        Assertions.assertEquals(1, a.getPersonnagesJoueurs().size());
+        Assertions.assertSame(joueur, a.getPersonnagesJoueurs().getFirst());
+        Assertions.assertEquals(1, a.getGroupes().size());
+        Assertions.assertSame(homonyme, a.getGroupes().getFirst());
+        Assertions.assertEquals(2, a.getPersonnages().size());
+        Assertions.assertSame(fiche, joueur.getFiche());
+        Assertions.assertEquals(3, joueur.getPonderation());
+        Assertions.assertEquals(java.util.List.of("Épée"), joueur.getInventaire());
+        Assertions.assertEquals("Couronnement", joueur.getHistorique());
+        Assertions.assertThrows(IllegalArgumentException.class, () -> a.modifierTypePersonnage(homonyme.getId(), true));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> a.setSystemeJeu(aventure.solo.value.SystemeJeu.ANNEAU_UNIQUE_V2));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> a.modifierFiche(joueur.getId(), null));
+        a.modifierTypePersonnage(joueur.getId(), false);
+        a.modifierTypePersonnage(joueur.getId(), false);
+        Assertions.assertTrue(a.getPersonnagesJoueurs().isEmpty());
+        Assertions.assertEquals(2, a.getGroupes().size());
+        Assertions.assertFalse(joueur.estJoueur());
+        Assertions.assertSame(fiche, joueur.getFiche());
+        Assertions.assertEquals(3, joueur.getPonderation());
+    }
+
+    @Test
+    void routesCharactersAlreadyCreatedAsPlayersIntoThePlayerList() {
+        a.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        var joueur = new Personnage("Arthur", "Roi");
+        joueur.setFiche(new FichePersonnage(aventure.solo.value.SystemeJeu.DND_5E_2024, 1, java.util.Map.of(), java.util.Map.of()));
+        joueur.setEstJoueur(true);
+        a.ajouterGroupe(joueur);
+        Assertions.assertTrue(a.getGroupes().isEmpty());
+        Assertions.assertSame(joueur, a.getPersonnagesJoueurs().getFirst());
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> a.getPersonnagesJoueurs().clear());
+    }
+
 }

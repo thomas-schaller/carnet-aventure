@@ -19,6 +19,7 @@ describe('Menu navigation', () => {
       imports: [Layout],
       providers: [
         provideRouter([
+          { path: 'aventure/:id/intrigues', component: Page },
           { path: 'aventure/:id/personnages', component: Page },
           { path: 'aventure/:id/scene/:sceneId', component: Page },
           { path: 'aventure/:id', component: Page },
@@ -33,7 +34,7 @@ describe('Menu navigation', () => {
     return Array.from(element.querySelectorAll('nav a')).find(a => a.textContent?.includes(label)) as HTMLAnchorElement;
   }
 
-  it('navigates between characters and scenes for the selected adventure and marks the active section', async () => {
+  it('navigates between characters, intrigues and scenes and marks the active section', async () => {
     selectedAventure.set({ id: 'aventure-1' });
     const fixture = TestBed.createComponent(Layout);
     const router = TestBed.inject(Router);
@@ -41,6 +42,7 @@ describe('Menu navigation', () => {
     await fixture.whenStable();
     const scenes = link(fixture.nativeElement, 'Scènes');
     const personnages = link(fixture.nativeElement, 'Personnages');
+    const intrigues = link(fixture.nativeElement, 'Intrigues');
     expect(scenes.getAttribute('href')).toBe('/aventure/aventure-1');
     expect(scenes.getAttribute('aria-current')).toBe('page');
     expect(personnages.getAttribute('href')).toBe('/aventure/aventure-1/personnages');
@@ -49,6 +51,11 @@ describe('Menu navigation', () => {
     expect(router.url).toBe('/aventure/aventure-1/personnages');
     expect(personnages.getAttribute('aria-current')).toBe('page');
     expect(scenes.hasAttribute('aria-current')).toBe(false);
+    intrigues.click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/aventure/aventure-1/intrigues');
+    expect(intrigues.getAttribute('aria-current')).toBe('page');
+    expect(personnages.hasAttribute('aria-current')).toBe(false);
     scenes.click();
     await fixture.whenStable();
     expect(router.url).toBe('/aventure/aventure-1');
@@ -60,15 +67,20 @@ describe('Menu navigation', () => {
     await fixture.whenStable();
     const scenes = link(fixture.nativeElement, 'Scènes');
     const personnages = link(fixture.nativeElement, 'Personnages');
+    const intrigues = link(fixture.nativeElement, 'Intrigues');
     expect(scenes.hasAttribute('href')).toBe(false);
     expect(personnages.getAttribute('aria-disabled')).toBe('true');
+    expect(intrigues.hasAttribute('href')).toBe(false);
+    expect(intrigues.getAttribute('aria-disabled')).toBe('true');
     selectedAventure.set({ id: 'aventure-2' });
     await fixture.whenStable();
     expect(scenes.getAttribute('href')).toBe('/aventure/aventure-2');
     expect(personnages.getAttribute('href')).toBe('/aventure/aventure-2/personnages');
+    expect(intrigues.getAttribute('href')).toBe('/aventure/aventure-2/intrigues');
     expect(personnages.hasAttribute('aria-disabled')).toBe(false);
     selectedAventure.set(undefined);
     await fixture.whenStable();
     expect(personnages.hasAttribute('href')).toBe(false);
+    expect(intrigues.hasAttribute('href')).toBe(false);
   });
 });

@@ -1,13 +1,13 @@
 package aventure.solo.model;
 
-import aventure.solo.value.ChaosFactor;
-import aventure.solo.value.SystemeJeu;
-import java.util.NoSuchElementException;
-
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import aventure.solo.value.ChaosFactor;
+import aventure.solo.value.SystemeJeu;
 
 public class Aventure {
     private SystemeJeu systemeJeu;
@@ -16,11 +16,13 @@ public class Aventure {
 
     public void setSystemeJeu(SystemeJeu systemeJeu) {
         for (Groupe groupe : groupes) validerGroupe(groupe, systemeJeu);
+        for (Personnage personnage : personnagesJoueurs) validerGroupe(personnage, systemeJeu);
         this.systemeJeu = systemeJeu;
     }
 
     public void validerFiches() {
         for (Groupe groupe : groupes) validerGroupe(groupe, systemeJeu);
+        for (Personnage personnage : personnagesJoueurs) validerGroupe(personnage, systemeJeu);
     }
 
     private void validerGroupe(Groupe groupe, SystemeJeu systeme) {
@@ -53,11 +55,29 @@ public class Aventure {
     }
 
     public void modifierTypePersonnage(UUID personnageId, boolean estJoueur) {
-        trouverPersonnage(personnageId).setEstJoueur(estJoueur);
+        var personnage = trouverPersonnage(personnageId);
+        validerGroupe(personnage, systemeJeu);
+        personnage.setEstJoueur(estJoueur);
+        groupes.removeIf(g -> g instanceof Personnage p && memePersonnage(p, personnage));
+        personnagesJoueurs.removeIf(p -> memePersonnage(p, personnage));
+        if (estJoueur) ajouterPersonnageJoueur(personnage);
+        else groupes.add(personnage);
+    }
+
+    public void modifierPonderationPersonnage(UUID personnageId, int ponderation) {
+        var personnage = trouverPersonnage(personnageId);
+        if (personnage.estJoueur()) {
+            throw new IllegalArgumentException("Les personnages joueurs ne participent pas aux tirages de l’oracle et n’ont pas de pondération à modifier.");
+        }
+        personnage.setPonderation(ponderation);
+    }
+
+    public void modifierPonderationIntrigue(UUID intrigueId, int ponderation) {
+        trouverObjectif(intrigueId).setPonderation(ponderation);
     }
 
     private Personnage trouverPersonnage(UUID personnageId) {
-        List<Personnage> personnages = new ArrayList<>();
+        List<Personnage> personnages = new ArrayList<>(personnagesJoueurs);
         for (Groupe groupe : groupes) {
             if (groupe instanceof Personnage p) personnages.add(p);
             if (groupe instanceof Communaute communaute) {
@@ -74,6 +94,7 @@ public class Aventure {
     private final List<Scene> scenes = new ArrayList<>();
     private final List<Intrigue> intrigues = new ArrayList<>();
     private final List<Groupe> groupes = new ArrayList<>() ;
+    private final List<Personnage> personnagesJoueurs = new ArrayList<>() ;
     String notes;
     private ChaosFactor chaosFactor;
     public String getNotes() {
@@ -130,10 +151,46 @@ public class Aventure {
         return groupes;
     }
 
+    public List<Personnage> getPersonnagesJoueurs() {
+        return List.copyOf(personnagesJoueurs);
+    }
+
+    /** Vue réunissant les personnages des groupes et les personnages joueurs. */
+    public List<Personnage> getPersonnages() {
+        return java.util.stream.Stream.concat(
+                groupes.stream().filter(Personnage.class::isInstance).map(Personnage.class::cast),
+                personnagesJoueurs.stream()).toList();
+    }
+
+    private boolean memePersonnage(Personnage a, Personnage b) {
+        return a == b || (a.getId() != null && a.getId().equals(b.getId()));
+    }
+
+    private void ajouterPersonnageJoueur(Personnage personnage) {
+        if (personnagesJoueurs.stream().noneMatch(p -> memePersonnage(p, personnage))) {
+            personnagesJoueurs.add(personnage);
+        }
+    }
+
     public void ajouterGroupe(Groupe groupe) {
         validerGroupe(groupe, systemeJeu);
+        if (groupe instanceof Personnage personnage && personnage.estJoueur()) {
+            groupes.removeIf(g -> g instanceof Personnage p && memePersonnage(p, personnage));
+            ajouterPersonnageJoueur(personnage);
+            return;
+        }
+        if (groupe instanceof Communaute communaute) {
+            if (communaute.getDirigeant() != null && communaute.getDirigeant().estJoueur()) {
+                ajouterPersonnageJoueur(communaute.getDirigeant());
+            }
+            communaute.getIndividusNotables().stream().filter(Personnage::estJoueur).forEach(this::ajouterPersonnageJoueur);
+        }
         AtomicInteger nbSame= new AtomicInteger();
-        this.getGroupes().forEach(groupeExistant -> {if(groupeExistant.equals(groupe)){ nbSame.getAndIncrement();}});
+        this.getGroupes().forEach(groupeExistant -> {
+            boolean identique = groupeExistant instanceof Personnage existant && groupe instanceof Personnage nouveau
+                    ? memePersonnage(existant, nouveau) : groupeExistant.equals(groupe);
+            if (identique) nbSame.getAndIncrement();
+        });
         if (nbSame.get() <3)
         {
             this.getGroupes().add(groupe);
@@ -142,6 +199,15 @@ public class Aventure {
 
     public List<Intrigue> getObjectifs() {
         return this.intrigues;
+    }
+
+    public void modifierObjectif(UUID objectifId, String description, aventure.solo.value.StatutIntrigue statut) {
+        trouverObjectif(objectifId).modifier(description, statut);
+    }
+
+    private Intrigue trouverObjectif(UUID objectifId) {
+        return intrigues.stream().filter(i -> objectifId.equals(i.getId())).findFirst()
+                .orElseThrow(() -> new NoSuchElementException("Intrigue introuvable dans cette aventure."));
     }
 
     public void ajouterObjectif(Intrigue o) {

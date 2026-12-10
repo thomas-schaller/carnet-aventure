@@ -12,6 +12,7 @@ class PersonnageMapperTest {
     void preservesInventoryOrderDuplicatesAndHistoryAcrossRoundTrip() {
         PersonnageDTO dto = new PersonnageDTO();
         dto.setName("Arthur");
+        dto.setPonderation(3);
         dto.setImage("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
         dto.setDescription("Roi");
         dto.setImageCadrage(new aventure.solo.value.CadrageImage(2, 20, 80));
@@ -27,6 +28,7 @@ class PersonnageMapperTest {
         dto.setEstJoueur(true);
         var restored = mapper.toDTO(mapper.toDomain(dto));
         assertEquals(dto.getId(), restored.getId());
+        assertEquals(3, restored.getPonderation());
         assertEquals(dto.getImage(), restored.getImage());
         assertEquals(dto.getImageCadrage(), restored.getImageCadrage());
         assertEquals(dto.getName(), restored.getName());

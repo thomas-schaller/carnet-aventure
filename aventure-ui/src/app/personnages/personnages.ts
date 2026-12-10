@@ -10,13 +10,14 @@ import { AventureService } from '../aventures/aventure.service';
 import { CadrageImage, Personnage } from '../common/personnage.model';
 import { DefinitionSysteme } from '../common/systeme-jeu.model';
 import { PersonnageFiche } from './personnage-fiche';
+import { PonderationControl } from '../common/ponderation-control';
 import { MatDialog } from '@angular/material/dialog';
 import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
 
 @Component({
   selector: 'app-personnages',
   styleUrl: './personnages.scss',
-  imports: [KeyValuePipe, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, PersonnageFiche],
+  imports: [KeyValuePipe, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, PersonnageFiche, PonderationControl],
   template: `
     @if (store.selectedAventure(); as aventure) {
       <section class="my-6 flex flex-col gap-4 rounded-xl border border-emerald-900 p-5">
@@ -62,6 +63,10 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                       <span class="material-symbols-outlined" aria-hidden="true">{{ personnage.estJoueur ? 'star' : (personnage.fiche ? 'badge' : 'person_outline') }}</span>
                       {{ personnage.name }}
                     </h4>
+                    @if (!personnage.estJoueur) {
+                      <app-ponderation [value]="personnage.ponderation ?? 1" [label]="personnage.name"
+                        [disabled]="saving() || !personnage.id" (valueChange)="modifierPonderation(personnage, $event)" />
+                    }
                     <mat-checkbox [checked]="!!personnage.estJoueur" [disabled]="saving() || !personnage.id || (!personnage.fiche && !personnage.estJoueur)"
                       (change)="modifierType(personnage, $event)">Personnage joueur</mat-checkbox>
                     <span class="character-kind">{{ personnage.estJoueur ? 'Joueur' : (personnage.fiche ? 'PNJ avec fiche' : 'PNJ sans fiche') }}</span>
@@ -210,6 +215,13 @@ export class Personnages {
       return;
     }
     this.executer(this.service.supprimerFiche(aventure.id, personnage.id));
+  }
+
+  modifierPonderation(personnage: Personnage, ponderation: number) {
+    const aventure = this.store.selectedAventure();
+    if (!aventure || !personnage.id || this.saving()) return;
+    if (personnage.estJoueur) return;
+    this.executer(this.service.modifierPonderationPersonnage(aventure.id, personnage.id, ponderation));
   }
 
   modifierType(personnage: Personnage, changement?: MatCheckboxChange) {

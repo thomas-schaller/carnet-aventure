@@ -25,6 +25,7 @@ class PersonnagePersistenceTest {
             Personnage personnage = new Personnage("Arthur", "Roi");
             personnage.setImage("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
             personnage.setImageCadrage(new aventure.solo.value.CadrageImage(2, 20, 80));
+            personnage.setPonderation(3);
             personnage.ajouterHistorique("Couronnement");
             personnage.ajouterObjetInventaire("Potion");
             personnage.ajouterObjetInventaire("Épée");
@@ -43,6 +44,7 @@ class PersonnagePersistenceTest {
                 var restored = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()));
                 Personnage saved = (Personnage) restored.getGroupes().getFirst();
                 assertEquals("Roi", saved.getDescription());
+                assertEquals(3, saved.getPonderation());
                 assertEquals(personnage.getImage(), saved.getImage());
                 assertEquals(personnage.getImageCadrage(), saved.getImageCadrage());
                 assertEquals("Couronnement", saved.getHistorique());

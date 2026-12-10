@@ -12,6 +12,9 @@ public class CommunauteEntity {
     @Id
     @GeneratedValue
     private UUID id;
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+
     String nom;
     @Column(length = 2000)
     private String description;

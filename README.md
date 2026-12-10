@@ -49,7 +49,49 @@ Elles ont un titre et une description pouvant contenir du texte et des images.
 
 ### Les intrigues
 
-Ce sont les différentes intrigues poursuivies par les personnages joueurs.
+Les intrigues représentent les quêtes, missions ou objectifs poursuivis dans une aventure.
+Le menu « Intrigues » ouvre la liste de l’aventure sélectionnée. L’entrée est désactivée
+si aucune aventure n’est sélectionnée et signale la section active pendant la navigation.
+
+« Nouvelle intrigue » ouvre un formulaire avec une description obligatoire (5 000 caractères
+maximum). Toute nouvelle intrigue est active (`ACTIVE`) ; aucun état n’est à sélectionner
+à la création. Lors de la modification, l’état peut être active (`ACTIVE`), résolue (`RESOLVED`)
+ou échouée (`FAILED`).
+La liste compacte affiche chaque intrigue sur une ligne, avec sa description, son état et
+un bouton de modification. Les descriptions longues sont tronquées ; le texte complet est
+accessible au survol ou dans le formulaire de modification. « Modifier l’intrigue » permet
+de modifier ces deux informations, y compris de réactiver une intrigue résolue ou échouée.
+Annuler ferme le formulaire sans enregistrer. Une erreur de sauvegarde laisse les saisies
+disponibles pour une nouvelle tentative.
+
+Chaque intrigue possède un UUID conservé en base, dans les DTO et dans le modèle `Intrigue`.
+La modification cible cet identifiant dans l’aventure demandée ; elle ne dépend pas de la
+description, qui peut être identique pour plusieurs intrigues. L’API et la persistance
+conservent le nom historique `objectif` pour cette fonctionnalité.
+
+Les routes exposées sont :
+
+- `GET /aventure/all` : les intrigues sont incluses dans `objectifs` pour chaque aventure.
+- `POST /aventure/{id}/objectif` : création avec `description` ; l’état est toujours `ACTIVE`,
+  même si un autre `statut` est envoyé.
+- `PUT /aventure/{id}/objectif/{objectifId}` : modification de la description et de l’état.
+
+Exemple de modification :
+
+```json
+{
+  "description": "Retrouver le Graal à Camelot",
+  "statut": "RESOLVED"
+}
+```
+
+Une description vide ou trop longue est refusée avec une erreur 400. À la modification,
+un état invalide est également refusé.
+Une aventure ou une intrigue absente de cette aventure produit une erreur 404.
+Les descriptions sont enregistrées en texte brut ; les retours à la ligne restent conservés
+et sont visibles dans le formulaire de modification.
+La colonne `objectif.description` est étendue à 5 000 caractères par la mise à jour Hibernate
+au redémarrage de l’API ; les identifiants des intrigues existantes sont conservés.
 
 
 ### Les personnages
@@ -67,6 +109,60 @@ Pour supprimer la fiche d’un joueur, il faut d’abord le repasser en non-joue
 La liste distingue les personnages joueurs et non-joueurs. Elle permet de consulter et
 modifier les fiches ainsi que de gérer les portraits. Les brouillons sont signalés ; les
 fiches validées n’affichent pas de mention « Fiche créée ».
+
+Dans le domaine, `Aventure.personnagesJoueurs` contient les PJ et `Aventure.groupes` contient
+les PNJ et les communautés. `modifierTypePersonnage` déplace le personnage entre ces listes
+sans changer son UUID, sa fiche, son portrait, son cadrage, son historique ni son inventaire.
+Le déplacement utilise l’identité du personnage ; deux personnages portant le même nom
+restent distincts. Un passage répété vers le même statut ne duplique pas le personnage.
+Les PJ restent accessibles pour modifier leur fiche ou leur image, et leurs fiches sont
+contrôlées lors de la validation de l’aventure et des changements de système.
+
+La vue `Aventure.getPersonnages()` réunit les PNJ de la liste des groupes et les PJ.
+La persistance enregistre cette vue dans la collection JPA existante, puis répartit les
+personnages dans les deux listes à la lecture selon `estJoueur`. Aucun déplacement de table
+ni changement du format HTTP n’est nécessaire : `AventureDTO.personnages` continue à exposer
+la liste réunie, que l’interface sépare en joueurs et non-joueurs. L’oracle ne reçoit que
+`groupes` et conserve un filtre de sécurité excluant les PJ.
+
+Les liens d’un personnage avec sa communauté restent conservés lorsqu’il devient joueur.
+Les mappers préservent les identifiants des communautés et réutilisent une même instance
+pour un personnage référencé à plusieurs endroits, afin de ne pas dupliquer ses données.
+
+### Pondération des personnages non-joueurs et des intrigues
+
+Chaque personnage non-joueur et chaque intrigue peut recevoir une `ponderation` entière
+de 1 à 3, valant 1 par défaut. Les personnages joueurs sont exclus des tirages de personnages
+de l’oracle : aucun contrôle de pondération n’est affiché pour eux. Dans les deux listes,
+les boutons « − » et « + » permettent de diminuer ou d’augmenter le poids des PNJ et des intrigues. Un compteur `1/3`, `2/3` ou `3/3` et trois barres indiquent visuellement la
+valeur enregistrée. Les commandes sont désactivées aux bornes et pendant l’enregistrement.
+La pondération des PNJ se règle indépendamment de leur fiche et de leur portrait ; celle
+des intrigues se règle indépendamment de leur état. Elle ne crée pas de copie supplémentaire
+de la ligne dans l’interface.
+
+L’oracle utilise cette valeur lors du choix aléatoire de sa cible : une pondération de 3
+représente trois fois le poids d’une valeur de 1 parmi les candidats du même tirage.
+Les tirages d’intrigues ne prennent en compte que les intrigues actives ; les résolues et
+échouées restent exclues, quelle que soit leur pondération. Les personnages joueurs sont
+également exclus des tirages de groupes, même si une ancienne pondération est stockée.
+Les communautés conservent un poids de 1 dans les tirages de groupes. En l’absence de candidat, l’événement ne désigne
+aucune cible.
+
+Les poids sont portés par `Personnage` et `Intrigue`, exposés dans leurs DTO et enregistrés
+dans les colonnes `personnage.ponderation` et `objectif.ponderation`. Les anciennes lignes
+sans valeur sont relues avec une pondération de 1. Les nouvelles colonnes sont ajoutées
+par Hibernate au redémarrage de l’API.
+
+L’API accepte le corps `{ "ponderation": 2 }` sur les routes suivantes :
+
+- `PUT /aventure/{id}/personnage/{personnageId}/ponderation` ;
+- `PUT /aventure/{id}/objectif/{objectifId}/ponderation`.
+
+Une valeur absente, fractionnaire ou hors de l’intervalle 1–3 produit une erreur 400.
+Une cible absente de l’aventure demandée produit une erreur 404. La modification de la
+pondération d’un personnage joueur est refusée avec une erreur 400. La modification d’une
+fiche, d’un portrait, d’un statut ou de la description d’une intrigue conserve sa pondération.
+Le passage en PJ rend son poids inactif ; s’il redevient PNJ, son poids précédent est réutilisé.
 
 ## Systèmes de jeu et fiches de personnage
 
@@ -96,7 +192,8 @@ Angular et des contrôleurs HTTP :
 - [SystemeJeu](domaine-aventure/src/main/java/aventure/solo/value/SystemeJeu.java) définit les
   identifiants, libellés, caractéristiques et compétences des deux systèmes.
 - [Aventure](domaine-aventure/src/main/java/aventure/solo/model/Aventure.java) porte le système
-  choisi et contrôle sa compatibilité avec les fiches de ses personnages et communautés.
+  choisi, les groupes et la liste séparée des personnages joueurs. Elle gère les changements
+  de statut et contrôle la compatibilité des fiches des deux listes et des communautés.
 - [Personnage](domaine-aventure/src/main/java/aventure/solo/model/Personnage.java) porte le statut
   joueur, une fiche facultative, le portrait et son cadrage, l’historique et l’inventaire.
 - [FichePersonnage](domaine-aventure/src/main/java/aventure/solo/model/FichePersonnage.java) est

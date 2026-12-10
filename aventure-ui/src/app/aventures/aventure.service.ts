@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Aventure } from '../common/aventure.model';
+import { Objectif } from '../common/objectif.model';
 import { Scene } from '../common/scene.model';
 import { CadrageImage, Personnage } from '../common/personnage.model';
 import { SystemeJeu, DefinitionSysteme, FichePersonnage } from '../common/systeme-jeu.model';
@@ -45,8 +46,21 @@ export class AventureService {
     );
   }
   
-    addObjectif(idAventure: string, description: string) {
-    return this.httpClient.post(`${this.baseUrl}/${idAventure}/objectif`, { description });
+  addObjectif(idAventure: string, description: string) {
+    return this.httpClient.post<void>(`${this.baseUrl}/aventure/${idAventure}/objectif`, { description });
+  }
+
+  modifierPonderationIntrigue(idAventure: string, intrigueId: string, ponderation: number) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/objectif/${intrigueId}/ponderation`, { ponderation });
+  }
+
+  modifierPonderationPersonnage(idAventure: string, personnageId: string, ponderation: number) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/personnage/${personnageId}/ponderation`, { ponderation });
+  }
+
+  modifierObjectif(idAventure: string, objectif: Objectif) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/objectif/${objectif.id}`,
+      { description: objectif.description, statut: objectif.statut });
   }
 
   addPersonnage(idAventure: string, personnage: Personnage) {

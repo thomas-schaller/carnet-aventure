@@ -8,6 +8,7 @@ export interface CadrageImage {
 
 export interface Personnage {
     id?: string;
+    ponderation?: number;
     image?: string | null;
     imageCadrage?: CadrageImage | null;
     estJoueur?: boolean;

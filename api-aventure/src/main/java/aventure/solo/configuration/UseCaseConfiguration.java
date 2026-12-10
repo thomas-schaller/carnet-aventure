@@ -46,6 +46,16 @@ public class UseCaseConfiguration {
     }
 
     @Bean
+    public ModifierPonderationUseCase modifierPonderationUseCase(AventureRepository repository) {
+        return new ModifierPonderationUseCase(repository);
+    }
+
+    @Bean
+    public ModifierObjectifUseCase modifierObjectifUseCase(AventureRepository repository) {
+        return new ModifierObjectifUseCase(repository);
+    }
+
+    @Bean
     public AjoutObjectifUseCase ajouterObjectifUseCase(AventureRepository aventureRepository)
     {
         return new AjoutObjectifUseCase(aventureRepository);

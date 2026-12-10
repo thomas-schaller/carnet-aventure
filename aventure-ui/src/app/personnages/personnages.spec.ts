@@ -153,4 +153,39 @@ describe('Personnages', () => {
     request.flush(null);
   });
 
+  it('changes character weight without changing its type, image or sheet', async () => {
+    const personnage = { id: 'pnj', name: 'Arthur', description: '', historique: '', inventaire: [], ponderation: 2 };
+    selectedAventure.set({ id: 'aventure-1', personnages: [personnage] });
+    const fixture = await ouvrir();
+    const minus = fixture.nativeElement.querySelector('app-ponderation button[aria-label^="Réduire"]') as HTMLButtonElement;
+    minus.click();
+    const request = http.expectOne(`${base}/aventure-1/personnage/pnj/ponderation`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ ponderation: 1 });
+    request.flush(null);
+    expect(store.loadAll).toHaveBeenCalledOnce();
+    selectedAventure.set({ id: 'aventure-1', personnages: [{ ...personnage, ponderation: 1 }] });
+    await fixture.whenStable();
+    expect(minus.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('app-ponderation').textContent).toContain('1/3');
+  });
+
+  it('only displays weighting for NPCs and updates the controls when player status changes', async () => {
+    const joueur = { id: 'pj', name: 'Joueur', description: '', historique: '', inventaire: [], estJoueur: true, ponderation: 3,
+      fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
+    const pnj = { id: 'pnj', name: 'PNJ', description: '', historique: '', inventaire: [], estJoueur: false, ponderation: 2 };
+    selectedAventure.set({ id: 'aventure-1', personnages: [joueur, pnj] });
+    const fixture = await ouvrir();
+    expect(fixture.nativeElement.querySelectorAll('app-ponderation').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('app-ponderation [role="group"]').getAttribute('aria-label')).toBe('Pondération de PNJ');
+    fixture.componentInstance.modifierPonderation(joueur, 2);
+    http.expectNone(`${base}/aventure-1/personnage/pj/ponderation`);
+    selectedAventure.set({ id: 'aventure-1', personnages: [{ ...joueur, estJoueur: false }, pnj] });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('app-ponderation').length).toBe(2);
+    selectedAventure.set({ id: 'aventure-1', personnages: [joueur, pnj] });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('app-ponderation').length).toBe(1);
+  });
+
 });
