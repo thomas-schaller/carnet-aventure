@@ -18,6 +18,8 @@ public class AventureMapper {
         entity.setTitre(aventure.getTitre());
         entity.setChaosFactor(aventure.getChaosFactor());
         entity.setNotes(aventure.getNotes());
+        entity.setJournal(new ArrayList<>(aventure.getJournal().stream()
+                .map(EntreeJournalEntity::new).toList()));
 
         entity.setScenes( new ArrayList<>(
                 aventure.getScenes().stream()
@@ -128,6 +130,8 @@ public class AventureMapper {
         entity.setTitre(scene.getTitre());
         entity.setDescription(scene.getDescription());
         entity.setNumero(scene.getNumeroScene());
+        entity.setMaitrise(scene.getMaitrise());
+        entity.setChaosAvant(scene.getChaosAvant()); entity.setChaosApres(scene.getChaosApres());
         return entity;
     }
 
@@ -153,6 +157,7 @@ public class AventureMapper {
             if (p.getId() == null) return sansId.computeIfAbsent(p, cle -> toDomain(p));
             return personnages.computeIfAbsent(p.getId(), id -> toDomain(p));
         };
+        aventure.restaurerJournal(entity.getJournal().stream().map(EntreeJournalEntity::toDomain).toList());
         entity.getPersonnages().forEach(p -> aventure.ajouterGroupe(membre.apply(p)));
         entity.getCommunautes().forEach(c -> aventure.ajouterGroupe(toDomain(c, membre)));
         return aventure;
@@ -170,6 +175,10 @@ public class AventureMapper {
         Scene scene = new Scene(entity.getTitre(),entity.getDescription());
         scene.setId(entity.getId());
         scene.setNumeroScene(entity.getNumero());
+        scene.setMaitrise(entity.getMaitrise());
+        if (entity.getMaitrise() != null && entity.getChaosAvant() != null && entity.getChaosApres() != null) {
+            scene.setBilan(entity.getMaitrise(), entity.getChaosAvant(), entity.getChaosApres());
+        }
         return scene;
     }
 

@@ -20,6 +20,10 @@ public class ModifierSceneUseCase {
                 .filter(s -> sceneId.equals(s.getId()))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException("Scène non trouvée"));
+        modification.setMaitrise(scene.getMaitrise());
+        if (scene.getMaitrise() != null && scene.getChaosAvant() != null && scene.getChaosApres() != null) {
+            modification.setBilan(scene.getMaitrise(), scene.getChaosAvant(), scene.getChaosApres());
+        }
         modification.setId(sceneId);
         modification.setNumeroScene(scene.getNumeroScene());
         aventure.getScenes().set(aventure.getScenes().indexOf(scene), modification);

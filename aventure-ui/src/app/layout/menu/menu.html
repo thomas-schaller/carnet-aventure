@@ -24,10 +24,14 @@
         <span class="material-symbols-outlined mr-2 align-middle text-emerald-400/80" aria-hidden="true">groups</span>
         Personnages
     </a>
-    <div class="rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
+    <a [routerLink]="aventureId() ? ['/aventure', aventureId(), 'journal'] : null"
+       [attr.aria-disabled]="aventureId() ? null : 'true'" [attr.tabindex]="aventureId() ? null : -1"
+       [attr.aria-current]="sectionActive() === 'journal' ? 'page' : null"
+       [class.menu-item-active]="sectionActive() === 'journal'" [class.menu-item-disabled]="!aventureId()"
+       class="menu-link rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80">
         <span class="material-symbols-outlined mr-2 align-middle text-emerald-400/80" aria-hidden="true">auto_stories</span>
         Journal
-    </div>
+    </a>
     @if (!aventureId()) {
         <p class="col-span-2 px-2 text-xs text-emerald-100/60 md:col-span-1">Sélectionnez une aventure pour accéder à ses sections.</p>
     }

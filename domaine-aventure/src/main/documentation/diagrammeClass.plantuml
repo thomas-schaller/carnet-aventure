@@ -88,6 +88,9 @@ class Aventure {
  -String titre
  -SystemeJeu systemeJeu
  -List<Groupe> groupes
+ -List<EntreeJournal> journal
+ +getNumeroSceneEnPreparation() : int
+ +ajouterEntreeJournal(EntreeJournal entree) : void
  -List<Personnage> personnagesJoueurs
  +getPersonnages() : List<Personnage>
  +getPersonnagesJoueurs() : List<Personnage>
@@ -98,6 +101,38 @@ class Aventure {
  +modifierTypePersonnage(UUID personnageId, boolean estJoueur) : void
  +modifierImagePersonnage(UUID personnageId, String image, CadrageImage cadrage) : void
 }
+
+class Scene {
+ MaitriseScene maitrise
+ Integer chaosAvant
+ Integer chaosApres
+}
+
+enum MaitriseScene {
+ MAITRISEE
+ HORS_CONTROLE
+}
+Scene --> MaitriseScene
+note right of MaitriseScene
+ Évaluation obligatoire à la création.
+ Maîtrisée : chaos -1 ; hors contrôle : chaos +1.
+ Bornes 1 et 9, bilan conservé après modification.
+end note
+
+class EntreeJournal <<record immuable>> {
+ UUID id
+ Instant date
+ int numeroScene
+ Type type
+ String contenu
+ Map<String, String> donnees
+}
+Aventure "1" *-- "0..*" EntreeJournal : historique ordonné
+note right of EntreeJournal
+ Conserve question, réponse, jets, actions, mots et événements.
+ Associée au prochain numéro de scène avant sa création.
+ Conservée dans l’historique après création de la scène.
+end note
 
 class Intrigue {
  -UUID id

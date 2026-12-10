@@ -1,3 +1,6 @@
+import { GenerateurMotsStore } from '../../common/generateur-mots.store';
+import { generateurMotsDisponible } from '../../../testing/generateur-mots.stub';
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -27,7 +30,7 @@ describe('SceneDetails', () => {
   beforeEach(async () => {
     store = setupStore();
     await TestBed.configureTestingModule({
-      providers: [
+      providers: [{ provide: GenerateurMotsStore, useValue: generateurMotsDisponible() },provideHttpClient(),
         provideRouter([
           { path: 'aventure/:id/scene/:sceneId', component: SceneDetails },
           { path: 'aventure/:id', component: AventureDetails },

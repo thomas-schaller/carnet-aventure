@@ -39,7 +39,8 @@ Le carnet d'aventure est composé d’une liste de :
 - scènes,
 - intrigues,
 - personnages ;
-- communautés.
+- communautés ;
+- entrées du journal.
 
 ### Les scènes
 
@@ -47,6 +48,173 @@ Ce sont les différentes scènes constituant l'aventure.
 Elles sont numérotées de 1 pour la scène initiale à la dernière qui a le plus grand nombre.
 
 Elles ont un titre et une description pouvant contenir du texte et des images.
+
+### Le journal et la préparation d’une scène
+
+Le lien **Journal** du menu ouvre `/aventure/{id}/journal`. Le journal sert d’espace de jeu
+pour la prochaine scène : les événements sont immédiatement sauvegardés, horodatés et
+associés au numéro de cette scène, même si elle n’existe pas encore. Le numéro suivant
+est le plus grand numéro de scène enregistré, plus un (1 pour une nouvelle aventure).
+
+Le **test de début de scène est obligatoire**. Tant qu’il n’a pas été sauvegardé pour le
+numéro courant, seul son formulaire est proposé : les questions, dés, actions de PJ,
+événements libres/aléatoires et la création de scène sont indisponibles. Après une réussite
+de sauvegarde, le formulaire d’initialisation disparaît et les outils s’affichent. Le résultat
+reste dans l’historique. Une erreur conserve le formulaire et les saisies. Cette obligation
+s’applique à chaque nouvelle scène et est également contrôlée par l’API du journal.
+Les historiques des scènes précédentes restent consultables pendant cette initialisation.
+
+La génération de **mots d’inspiration** reste accessible dans le formulaire d’initialisation,
+sans débloquer les autres outils. Les tables disponibles sont récupérées auprès du générateur,
+via `GET /api/words/categories`. Deux sélecteurs permettent de choisir la table du premier
+et du second mot, y compris la même table pour les deux. Aucune liste prédéfinie ne remplace
+les tables annoncées par le service. Chaque paire est enregistrée avec les deux tables,
+l’URL utilisée, son contexte et le numéro de scène. Le dernier tirage d’initialisation reste visible
+après rechargement. Les autres actions exigent toujours le test de début de scène.
+
+Les commandes proposées sont :
+
+- **Écrire un événement** : texte libre, jusqu’à 10 000 caractères ;
+- **Question à l’oracle** : question oui/non, probabilité choisie et facteur de chaos de
+  l’aventure. Une réponse exceptionnelle est indiquée. Si l’oracle déclenche un événement
+  aléatoire, il est généré et enregistré dans la même sauvegarde, avec un lien vers la question ;
+- **Mots de l’oracle** : génération d’une paire de mots depuis les tables sélectionnées,
+  sans tirage de focus ou de cible d’événement ;
+- **Lancer les dés** : notation `1d20`, `2d6+3`, `d100`, etc. Les résultats individuels, le
+  modificateur et le total sont conservés. La saisie compacte affiche à droite les totaux
+  minimum et maximum possibles, modificateur compris, actualisés pendant la saisie
+  (également pour le jet facultatif d’un PJ). Limites : 1 à 100 dés, 2 à 1 000 faces ;
+- **Action d’un PJ** : sélection d’un personnage joueur de l’aventure puis récit de son action.
+  Le mode libre accepte un jet facultatif. Le mode résolution utilise la fiche du personnage ;
+- **Tester le début de scène** : écrire le début attendu puis lancer un d10. Au-dessus du chaos,
+  la scène est prévue ; dans le chaos, un résultat impair donne une scène altérée, un résultat
+  pair une scène interrompue. Une interruption génère aussi un événement aléatoire. Un seul
+  test de début est conservé par scène ;
+- **Générer un événement aléatoire** : commande indépendante, utilisable pendant le jeu.
+  Le focus, les deux mots et la cible sont conservés comme un instantané. Le générateur
+  existant respecte les pondérations des PNJ, communautés et intrigues actives ; les PJ
+  sont exclus des tirages de PNJ. Les conséquences narratives restent à interpréter.
+
+La résolution d’une action couvre les tests généraux de caractéristique ou de compétence :
+
+- **D&D 5e (2024)** : d20 avec avantage/désavantage, bonus total de compétence renseigné
+  dans la fiche (sans ajouter une seconde fois la caractéristique), ou modificateur de
+  caractéristique `floor((score - 10) / 2)`. Le total, avec le modificateur de situation,
+  est comparé au DD saisi. Un 1 ou un 20 naturel ne donne pas de résultat automatique
+  sur ces tests de caractéristique/compétence ;
+- **L’Anneau Unique v2** : dé d’exploit et dés de maîtrise selon le rang de compétence,
+  jets favorisés/défavorisés, Gandalf, Œil de Sauron, états fatigué et mélancolique,
+  dés supplémentaires/retirés et tengwars. Le SR est proposé depuis l’attribut choisi
+  (valeur dérivée de la fiche, sinon `20 - attribut`) et reste modifiable.
+
+À la création d’une scène, le **degré de maîtrise par les PJ** est obligatoire :
+
+- situation plutôt maîtrisée (`MAITRISEE`) : chaos diminué de 1 ;
+- situation plutôt hors contrôle (`HORS_CONTROLE`) : chaos augmenté de 1.
+
+Le futur chaos est affiché avant validation et borné entre 1 et 9. L’évolution est appliquée
+lors de la sauvegarde réussie, et une reprise de la même création dans le journal ne
+l’applique pas une seconde fois. La scène conserve `maitrise`, `chaosAvant` et `chaosApres` ;
+le journal conserve aussi ce bilan dans la trace de création. Modifier le titre ou le résumé
+d’une scène préserve son bilan et ne recalcule pas le chaos. Le prochain test de début de
+scène utilise le nouveau chaos.
+
+Le formulaire de création accessible depuis la liste des scènes propose également le
+choix de maîtrise et les mots d’inspiration. Les anciennes scènes, sans bilan, restent
+lisibles ; leurs nouvelles colonnes sont facultatives en base.
+
+Les règles de combat, les sorts et les dépenses de ressources ne sont pas automatisés par
+ces tests. Les états, avantages et modificateurs de situation sont choisis pour chaque jet.
+L’oracle réutilise `MythicFateOracle` : ses probabilités restent celles du moteur simplifié
+existant, et ne constituent pas une implémentation complète de la Fate Chart de Mythic v2.
+Le test de début de scène est distinct de cet oracle.
+
+**Préparer la création de la scène** ouvre un titre et un résumé riche prérempli avec les
+événements du numéro courant, dans leur ordre d’enregistrement. Le résumé peut être réécrit
+avant validation. Un générateur de mots est également disponible pendant cette relecture :
+il ajoute la paire tirée à la fin du résumé en cours, sans remplacer les modifications.
+Le tirage original reste enregistré dans le journal, même si les mots sont retirés du résumé.
+Les textes saisis dans le journal sont échappés avant leur conversion en
+HTML. Revenir au journal ne crée aucune scène. Après validation, la scène et une trace de
+sa création sont sauvegardées ; le journal passe au numéro suivant. L’historique original
+reste accessible dans le sélecteur de scène, même si le résumé a été réécrit.
+
+En cas d’erreur, les saisies restent disponibles. Les commandes et créations portent un
+UUID : une reprise identique après une erreur réseau réutilise cet UUID et ne relance pas
+le tirage ni la création si la première tentative a été sauvegardée. Une commande portant
+un ancien numéro de scène est refusée. Les entrées du journal n’ont pas de commande de
+modification ou de suppression.
+
+API :
+
+- `GET /aventure/{id}/journal` : numéro en préparation, chaos, historique et résumé prérempli ;
+- `POST /aventure/{id}/journal` : commande `{ id, numeroScene, type, ... }`, avec `NOTE`,
+  `DES`, `ORACLE`, `ACTION_PJ`, `TEST_SCENE`, `MOTS` ou `EVENEMENT_ALEATOIRE` ;
+- `POST /aventure/{id}/journal/scene` : `{ id, numeroScene, titre, description, maitrise }` pour créer
+  la scène après relecture. Les trois routes renvoient l’état du journal actualisé.
+
+Les champs propres à une commande sont `contenu` (note, question, action ou scène attendue),
+`formule` (dés ou jet libre de PJ), `probabilite` (valeur de `Odds`), `personnageId`,
+`resolution` et `choix` pour un test de PJ. `choix` contient `caracteristique`, `competence`,
+`seuil`, `mode` (`NORMAL`, `FAVORABLE`, `DEFAVORABLE`), `modificateur`, `desBonus`, `fatigue`
+et `melancolique`. Les paramètres de situation omis valent zéro ou faux.
+Pour `MOTS`, fournir `tableMots` et `secondeTableMots` (noms exacts fournis par le service),
+ainsi que `contexteMots` (`INITIALISATION`, `JOURNAL` ou `CREATION_SCENE`). Si la seconde table
+est omise, la première est utilisée pour les deux mots. Le serveur vérifie que les tables
+sélectionnées figurent toujours dans la liste du service avant de générer les mots. Seul le contexte `INITIALISATION`
+permet de générer des mots avant le test initial.
+Une saisie invalide produit une erreur 400 ; une aventure inconnue produit une erreur 404.
+
+Le modèle porte des `EntreeJournal` immuables : UUID, date UTC, numéro de scène, type,
+contenu et détails du résultat. Les données sont enregistrées dans `journal_entree`
+et `journal_donnees`, avec un ordre stable par aventure. Ces tables sont ajoutées par
+Hibernate au redémarrage de l’API ; une aventure existante commence avec un journal vide.
+Au démarrage, `MigrationTypesJournal` met à niveau le type de `journal_entree.type` sur
+H2 : les anciens `ENUM` deviennent des chaînes de caractères et les anciennes contraintes
+d’énumération sont remplacées par une liste issue des types Java courants, incluant `MOTS`.
+La migration est répétable, conserve les entrées existantes et les contraintes sans rapport
+avec le type du journal. Un redémarrage de l’API suffit pour appliquer cette mise à niveau
+sur une base déjà créée ; `ddl-auto: update` seul ne garantit pas la mise à jour des anciennes
+listes de valeurs autorisées.
+
+Les anciens endpoints oracle et événements restent disponibles ; les opérations de la
+vue Journal passent par les nouveaux endpoints pour être historisées.
+
+Le bloc « Inspiration de l’oracle » permet de saisir l’adresse du générateur. Le bouton
+**Enregistrer et tester la connexion / charger les tables** enregistre l’URL, vérifie le
+service et récupère sa liste de tables. Le même réglage est disponible à l’initialisation,
+dans le journal et dans les formulaires de scène. Il est commun à toutes les aventures,
+partagé entre les blocs de l’interface et conservé en base dans `configuration_generateur_mots`.
+La dernière URL enregistrée est prioritaire sur `generateur.mot.url` ou la variable
+`GENERATEUR_MOTS_URL`, qui définissent l’adresse initiale (par défaut `http://localhost:8080`).
+
+Une première vérification est lancée à l’ouverture du bloc. Un changement d’adresse bloque
+les anciens choix jusqu’au prochain test. Une réponse vide est signalée comme une connexion
+réussie sans tables ; une erreur réseau, un délai dépassé, une réponse invalide ou un service
+introuvable (404) est affiché explicitement. La génération est alors désactivée ; le bouton
+de connexion permet de réessayer. Les mots et les textes déjà saisis sont conservés.
+Même si un test échoue, l’adresse valide saisie reste enregistrée pour pouvoir être retestée.
+
+API de configuration :
+
+- `GET /configuration/generateur-mots` : adresse active, état de connexion, tables, message
+  et date du test ; cette requête contacte le service ;
+- `POST /configuration/generateur-mots/tester` avec `{ "url": "http://localhost:8080" }` :
+  enregistrement de l’adresse et test avec récupération des tables. Une URL invalide donne
+  une erreur 400 ; un service indisponible renvoie un état `disponible: false` avec une liste vide.
+
+Le service externe reste à démarrer séparément. Ses routes attendues sont
+`GET /api/words/categories` pour la liste et `GET /api/words/{category}` pour un mot.
+Chaque appel est limité à cinq secondes. Si une paire ne peut pas être obtenue, aucune
+entrée partielle n’est sauvegardée : la génération renvoie une erreur 503 et conserve le
+résumé en cours. Les deux mots d’une paire sont demandés à la même adresse. Les événements
+aléatoires Mythic utilisent également l’adresse configurée ; leurs tables habituelles
+`action1`, `action2`, `description1`, `description2` doivent être fournies par ce service.
+
+Références des règles : [structure des scènes Mythic, Word Mill Games](https://www.wordmillgames.com/assets/mythicadventuresheet.pdf),
+[ajustement du chaos entre scènes](https://jasonholtdigital.com/resources/writing-and-organizing-scenes/),
+[tests D20, D&D 2024](https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game),
+[référence des jets de L’Anneau Unique v2](https://notes.nicolevanderhoeven.com/The%20One%20Ring%202e%20Cheat%20Sheet).
 
 ### Les intrigues
 

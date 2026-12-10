@@ -11,6 +11,17 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class UseCaseConfiguration {
+    @Bean
+    public GenerateurMotsUseCase generateurMotsUseCase(aventure.solo.port.ConfigurationGenerateurMotsRepository configuration,
+            aventure.solo.port.GenerateurMotsClient provider,
+            @org.springframework.beans.factory.annotation.Value("${generateur.mot.url:http://localhost:8080}") String url) {
+        return new GenerateurMotsUseCase(configuration, provider, url);
+    }
+    @Bean
+    public JournalUseCase journalUseCase(AventureRepository repository, FateOracle oracle, RandomEventGenerator evenements, GenerateurMotsUseCase mots) {
+        return new JournalUseCase(repository, oracle, evenements, mots);
+    }
+
 
     @Bean
     public GenererRandomEventUseCase genererRandomEventUseCase(@Autowired AventureRepository aventureRepository,

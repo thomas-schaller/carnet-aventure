@@ -40,6 +40,14 @@ public class AventureEntity {
     @OneToMany(mappedBy = "aventure", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CommunauteEntity> communautes = new ArrayList<>();
 
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "aventure_id")
+    @OrderColumn(name = "ordre")
+    private List<EntreeJournalEntity> journal = new ArrayList<>();
+
+    public List<EntreeJournalEntity> getJournal() { return journal; }
+    public void setJournal(List<EntreeJournalEntity> journal) { this.journal = journal; }
+
     public UUID getId() {
         return id;
     }

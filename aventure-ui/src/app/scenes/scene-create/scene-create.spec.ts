@@ -1,3 +1,5 @@
+import { GenerateurMotsStore } from '../../common/generateur-mots.store';
+import { generateurMotsDisponible } from '../../../testing/generateur-mots.stub';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -14,7 +16,7 @@ const aventure = { id: 'aventure-1', titre: 'Voyage', notes: '', scenes: [] };
 describe('Scene creation', () => {
   let http: HttpTestingController;
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [
+    TestBed.configureTestingModule({ providers: [{ provide: GenerateurMotsStore, useValue: generateurMotsDisponible() },
       provideRouter(routes), provideHttpClient(), provideHttpClientTesting(),
     ] });
     http = TestBed.inject(HttpTestingController);
@@ -36,10 +38,11 @@ describe('Scene creation', () => {
     const { harness, form } = await openForm();
     form.titre.setValue('Un départ');
     form.description.setValue('<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>');
+    form.maitrise.setValue('MAITRISEE');
     form.submit();
     const creation = http.expectOne(`${base}/aventure/aventure-1/scene`);
     expect(creation.request.method).toBe('POST');
-    expect(creation.request.body).toEqual({ titre: 'Un départ', description: '<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>', numeroScene: 1 });
+    expect(creation.request.body).toEqual({ titre: 'Un départ', description: '<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>', numeroScene: 1, maitrise: 'MAITRISEE' });
     expect(form.saving).toBe(true);
     creation.flush(null);
     http.expectOne(`${base}/aventure/all`).flush([{ ...aventure, scenes: [
@@ -67,6 +70,7 @@ describe('Scene creation', () => {
   it('keeps the form and its contents when creation fails', async () => {
     const { harness, form } = await openForm();
     form.titre.setValue('Brouillon');
+    form.maitrise.setValue('MAITRISEE');
     form.submit();
     http.expectOne(`${base}/aventure/aventure-1/scene`).flush('Erreur', { status: 500, statusText: 'Error' });
     await harness.fixture.whenStable();

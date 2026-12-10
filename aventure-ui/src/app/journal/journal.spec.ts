@@ -1,0 +1,237 @@
+import { GenerateurMotsStore } from '../common/generateur-mots.store';
+import { generateurMotsDisponible } from '../../testing/generateur-mots.stub';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Journal } from './journal';
+import { AventureStore } from '../aventures/aventure.store';
+import { Aventure } from '../common/aventure.model';
+import { EntreeJournal, VueJournal } from '../common/journal.model';
+
+const base = 'http://localhost:8081/aventure/a1/journal';
+const entree = (type: EntreeJournal['type'], contenu: string, numeroScene = 1): EntreeJournal =>
+  ({ id: crypto.randomUUID(), date: '2026-12-10T10:00:00Z', numeroScene, type, contenu, donnees: {} });
+const vue = (entrees: EntreeJournal[] = [], numeroScene = 1, initialisee = true): VueJournal => {
+  const historique = initialisee && !entrees.some(e => e.numeroScene === numeroScene && e.type === 'TEST_SCENE')
+    ? [entree('TEST_SCENE', 'Début testé', numeroScene), ...entrees] : entrees;
+  return { numeroScene, chaos: 5, entrees: historique,
+    resume: historique.filter(e => e.numeroScene === numeroScene).map(e => `<p>${e.contenu}</p>`).join('') };
+};
+
+describe('Journal', () => {
+  const selectedAventure = signal<Aventure | undefined>(undefined);
+  const store = { selectedAventure, select: vi.fn(), loadAll: vi.fn() };
+  let http: HttpTestingController;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    selectedAventure.set({ id: 'a1', titre: 'Voyage', notes: '', personnages: [
+      { id: 'pj', name: 'Arthur', description: '', historique: '', inventaire: [], estJoueur: true, fiche: { systemeJeu: 'DND_5E_2024', niveau: 1,
+        caracteristiques: { FORCE: 16 }, competences: { ATHLETISME: 5 } } },
+      { id: 'pnj', name: 'Merlin', description: '', historique: '', inventaire: [], estJoueur: false },
+    ] });
+    TestBed.configureTestingModule({ imports: [Journal], providers: [{ provide: GenerateurMotsStore, useValue: generateurMotsDisponible() },
+      provideHttpClient(), provideHttpClientTesting(), { provide: AventureStore, useValue: store },
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'a1' }) } } },
+    ] });
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+  async function ouvrir(initiale = vue()) {
+    const fixture = TestBed.createComponent(Journal);
+    http.expectOne(base).flush(initiale);
+    await fixture.whenStable();
+    return fixture;
+  }
+  it('saves notes once, preserves failed input and retries with the same operation identifier', async () => {
+    const fixture = await ouvrir();
+    const component = fixture.componentInstance;
+    expect(store.select).toHaveBeenCalledWith('a1');
+    component.note = 'Le départ'; component.enregistrer('NOTE'); component.enregistrer('NOTE');
+    const failed = http.expectOne(base);
+    expect(failed.request.body).toMatchObject({ type: 'NOTE', contenu: 'Le départ', numeroScene: 1 });
+    const id = failed.request.body.id;
+    failed.flush(null, { status: 500, statusText: 'Error' });
+    expect(component.note).toBe('Le départ'); expect(component.erreur()).toBeTruthy();
+    component.enregistrer('NOTE');
+    const retry = http.expectOne(base);
+    expect(retry.request.body.id).toBe(id);
+    retry.flush(vue([entree('NOTE', 'Le départ')]));
+    await fixture.whenStable();
+    expect(component.note).toBe('');
+    expect(fixture.nativeElement.querySelector('ol').textContent).toContain('Le départ');
+  });
+  it('records oracle answers, dice and both action modes with player characters only', async () => {
+    const fixture = await ouvrir();
+    const c = fixture.componentInstance;
+    c.onglet.set('ORACLE'); await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('textarea[name="question"]')).toBeTruthy();
+    c.question = 'Le pont est-il sûr ?'; c.probabilite = 'LIKELY'; c.enregistrer('ORACLE');
+    const oracle = http.expectOne(base);
+    expect(oracle.request.body).toMatchObject({ type: 'ORACLE', probabilite: 'LIKELY', contenu: c.question });
+    oracle.flush(vue([entree('ORACLE', 'Le pont est-il sûr ? → OUI')]));
+    c.formule = '2d6+3'; c.enregistrer('DES');
+    const des = http.expectOne(base); expect(des.request.body.formule).toBe('2d6+3'); des.flush(vue());
+    c.onglet.set('ACTION_PJ'); await fixture.whenStable();
+    const options = fixture.nativeElement.querySelector('select[name="personnage"]').textContent;
+    expect(options).toContain('Arthur'); expect(options).not.toContain('Merlin');
+    c.personnageId = 'pj'; c.choisirPersonnage(); c.action = 'Observe le pont'; c.formuleAction = '1d20'; c.enregistrer('ACTION_PJ');
+    const recit = http.expectOne(base); expect(recit.request.body).toMatchObject({ personnageId: 'pj', resolution: false, formule: '1d20' }); recit.flush(vue());
+    c.action = 'Escalade'; c.resolution = true; c.choix.competence = 'ATHLETISME'; c.enregistrer('ACTION_PJ');
+    const test = http.expectOne(base);
+    expect(test.request.body).toMatchObject({ personnageId: 'pj', resolution: true, choix: { competence: 'ATHLETISME', mode: 'NORMAL' } });
+    expect(test.request.body.formule).toBeUndefined(); test.flush(vue());
+  });
+  it('offers the One Ring parameters and suggests the attribute target from the sheet', async () => {
+    selectedAventure.set({ id: 'a1', titre: 'Voyage', notes: '', personnages: [{ id: 'hobbit', name: 'Bilbo', description: '', historique: '', inventaire: [], estJoueur: true,
+      fiche: { systemeJeu: 'ANNEAU_UNIQUE_V2', niveau: 1, caracteristiques: { CORPS: 5 }, competences: { ATHLETISME: 2 }, valeursDerivees: { SR_CORPS: 14 } } }] });
+    const fixture = await ouvrir(); const c = fixture.componentInstance;
+    c.personnageId = 'hobbit'; c.choisirPersonnage(); c.resolution = true; c.onglet.set('ACTION_PJ');
+    await fixture.whenStable();
+    expect(c.choix.seuil).toBe(14); expect(c.choix.competence).toBe('ATHLETISME');
+    expect(fixture.nativeElement.querySelector('input[name="fatigue"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('input[name="melancolique"]')).toBeTruthy();
+  });
+  it('keeps edited summaries on failure, creates the scene and lets the user read its archived entries', async () => {
+    const historique = [entree('NOTE', 'Le départ')];
+    const fixture = await ouvrir(vue(historique)); const c = fixture.componentInstance;
+    c.preparerScene();
+    await fixture.whenStable();
+    expect(c.resumeScene).toContain('<p>Le départ</p>');
+    expect(fixture.nativeElement.textContent).toContain('Relire et créer la scène 1');
+    c.maitrise = 'MAITRISEE'; c.titreScene = 'Voyage'; c.resumeScene = '<p>Résumé réécrit</p>'; c.creerScene();
+    const failed = http.expectOne(`${base}/scene`);
+    expect(failed.request.body).toMatchObject({ titre: 'Voyage', description: '<p>Résumé réécrit</p>', numeroScene: 1, maitrise: 'MAITRISEE' });
+    const id = failed.request.body.id;
+    failed.flush(null, { status: 500, statusText: 'Error' });
+    expect(c.apercu()).toBe(true); expect(c.resumeScene).toBe('<p>Résumé réécrit</p>');
+    c.creerScene();
+    const retry = http.expectOne(`${base}/scene`); expect(retry.request.body.id).toBe(id);
+    retry.flush(vue([...historique, entree('CREATION_SCENE', 'Scène créée : Voyage')], 2, false));
+    await fixture.whenStable();
+    expect(store.loadAll).toHaveBeenCalledOnce(); expect(c.apercu()).toBe(false);
+    expect(c.journal()?.numeroScene).toBe(2); expect(c.entreesAffichees()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('textarea[name="scenePrevue"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[aria-label="Outils du journal"]')).toBeNull();
+    c.note = 'Pas encore'; c.enregistrer('NOTE'); c.preparerScene();
+    http.expectNone(base); expect(c.apercu()).toBe(false);
+    c.archive.set(1); await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('ol').textContent).toContain('Le départ');
+    expect(fixture.nativeElement.querySelector('[aria-label="Outils du journal"]')).toBeNull();
+  });
+  it('accepts an emptied rich-text summary and prevents creation without a title', async () => {
+    const fixture = await ouvrir(); const c = fixture.componentInstance;
+    c.preparerScene(); c.titreScene = '   '; c.creerScene();
+    http.expectNone(`${base}/scene`);
+    c.maitrise = 'MAITRISEE'; c.titreScene = 'Une scène'; c.resumeScene = null!; c.creerScene();
+    const request = http.expectOne(`${base}/scene`);
+    expect(request.request.body.description).toBe('');
+    request.flush(vue([], 2, false));
+  });
+  it('requires initialization, keeps it visible on failure and replaces it with the other tools after success', async () => {
+    const fixture = await ouvrir(vue([], 1, false)); const c = fixture.componentInstance;
+    expect(fixture.nativeElement.querySelector('textarea[name="scenePrevue"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[aria-label="Choisir une action"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[aria-labelledby="historique-titre"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Générer un événement aléatoire');
+    expect(fixture.nativeElement.textContent).not.toContain('Préparer la création');
+    c.note = 'Trop tôt'; c.enregistrer('NOTE'); c.enregistrer('EVENEMENT_ALEATOIRE'); c.preparerScene();
+    c.titreScene = 'Scène'; c.creerScene();
+    http.expectNone(base); http.expectNone(`${base}/scene`); expect(c.apercu()).toBe(false);
+    c.scenePrevue = 'Entrer dans l’auberge'; c.enregistrer('TEST_SCENE');
+    const failed = http.expectOne(base);
+    expect(failed.request.body.type).toBe('TEST_SCENE');
+    failed.flush(null, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(c.scenePrevue).toBe('Entrer dans l’auberge'); expect(c.testEffectue()).toBe(false);
+    expect(fixture.nativeElement.querySelector('textarea[name="scenePrevue"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[aria-label="Outils du journal"]')).toBeNull();
+    c.enregistrer('TEST_SCENE');
+    const test = http.expectOne(base); expect(test.request.body.id).toBe(failed.request.body.id);
+    test.flush(vue([entree('TEST_SCENE', 'Scène interrompue'), entree('EVENEMENT_ALEATOIRE', 'Un danger apparaît')]));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('textarea[name="scenePrevue"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#initialisation-titre')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Tester le début de scène');
+    expect(fixture.nativeElement.querySelector('[aria-label="Outils du journal"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('ol').textContent).toContain('Scène interrompue');
+    c.enregistrer('TEST_SCENE'); http.expectNone(base);
+    c.enregistrer('EVENEMENT_ALEATOIRE'); const evenement = http.expectOne(base);
+    expect(evenement.request.body.type).toBe('EVENEMENT_ALEATOIRE'); evenement.flush(vue());
+  });
+  it('restores initialized tools on reload and still lets the user consult archives before initializing the next scene', async () => {
+    const fixture = await ouvrir(vue());
+    expect(fixture.nativeElement.querySelector('#initialisation-titre')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[aria-label="Outils du journal"]')).toBeTruthy();
+    const c = fixture.componentInstance;
+    c.charger(); http.expectOne(base).flush(vue([entree('TEST_SCENE', 'Ancienne scène')], 2, false));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('#initialisation-titre')).toBeTruthy();
+    c.archive.set(1); await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('#initialisation-titre')).toBeNull();
+    expect(fixture.nativeElement.querySelector('ol').textContent).toContain('Ancienne scène');
+    c.archive.set(null); await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('#initialisation-titre')).toBeTruthy();
+  });
+  it('generates words before initialization and during scene review without replacing the edited summary', async () => {
+    const fixture = await ouvrir(vue([], 1, false)); const c = fixture.componentInstance;
+    expect(fixture.nativeElement.querySelector('app-mots-oracle')).toBeTruthy();
+    c.genererMots({ tableMots: 'action1', secondeTableMots: 'action2' }, 'INITIALISATION');
+    const premiere = http.expectOne(base);
+    expect(premiere.request.body).toMatchObject({ type: 'MOTS', tableMots: 'action1', secondeTableMots: 'action2', contexteMots: 'INITIALISATION' });
+    const mots = { ...entree('MOTS', 'Créer — Danger'), id: premiere.request.body.id, donnees: { contexte: 'INITIALISATION' } };
+    premiere.flush(vue([mots], 1, false)); await fixture.whenStable();
+    expect(c.testEffectue()).toBe(false); expect(fixture.nativeElement.textContent).toContain('Créer — Danger');
+    c.scenePrevue = 'Partir'; c.enregistrer('TEST_SCENE');
+    http.expectOne(base).flush(vue([mots, entree('TEST_SCENE', 'Prévue')]));
+    c.preparerScene(); c.resumeScene = '<p>Mon résumé</p>';
+    c.genererMots({ tableMots: 'description1', secondeTableMots: 'description2' }, 'CREATION_SCENE');
+    const failed = http.expectOne(base); failed.flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(c.resumeScene).toBe('<p>Mon résumé</p>'); expect(c.apercu()).toBe(true);
+    c.genererMots({ tableMots: 'description1', secondeTableMots: 'description2' }, 'CREATION_SCENE');
+    const retry = http.expectOne(base); expect(retry.request.body.id).toBe(failed.request.body.id);
+    retry.flush(vue([mots, entree('TEST_SCENE', 'Prévue'), { ...entree('MOTS', 'Sombre <tour>'), id: retry.request.body.id, donnees: { contexte: 'CREATION_SCENE' } }]));
+    expect(c.resumeScene).toBe('<p>Mon résumé</p><p>Sombre &lt;tour&gt;</p>');
+    c.creerScene(); http.expectNone(`${base}/scene`);
+    c.maitrise = 'HORS_CONTROLE'; expect(c.chaosApres()).toBe(6);
+    c.creerScene(); const creation = http.expectOne(`${base}/scene`);
+    expect(creation.request.body.maitrise).toBe('HORS_CONTROLE');
+    creation.flush({ ...vue([], 2, false), chaos: 6 });
+    expect(c.journal()?.chaos).toBe(6); expect(c.maitrise).toBeNull();
+  });
+
+  it('updates the displayed minimum and maximum beside the compact dice formula as it is edited', async () => {
+    const fixture = await ouvrir(); const c = fixture.componentInstance;
+    c.onglet.set('DES'); await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector('input[name="formule"]') as HTMLInputElement;
+    input.value = '2d6+3'; input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    const valeurs = () => Array.from(fixture.nativeElement.querySelectorAll('[aria-label="Valeurs possibles du jet"] dd') as NodeListOf<HTMLElement>).map(el => el.textContent?.trim());
+    expect(valeurs()).toEqual(['5', '15']);
+    input.value = '2d6-4'; input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(valeurs()).toEqual(['-2', '8']);
+    input.value = '2d6+'; input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(valeurs()).toEqual([]);
+    http.expectNone(base);
+  });
+
+  it('clears the other selection when choosing a skill or an ability', async () => {
+    const fixture = await ouvrir(); const c = fixture.componentInstance;
+    c.personnageId = 'pj'; c.choisirPersonnage(); c.resolution = true; c.onglet.set('ACTION_PJ');
+    await fixture.whenStable();
+    const competence = fixture.nativeElement.querySelector('select[name="competence"]') as HTMLSelectElement;
+    const caracteristique = fixture.nativeElement.querySelector('select[name="caracteristique"]') as HTMLSelectElement;
+    competence.value = 'ATHLETISME'; competence.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(c.choix.competence).toBe('ATHLETISME'); expect(c.choix.caracteristique).toBe('');
+    expect(caracteristique.value).toBe('');
+    caracteristique.value = 'FORCE'; caracteristique.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(c.choix.caracteristique).toBe('FORCE'); expect(c.choix.competence).toBe('');
+    expect(competence.value).toBe('');
+  });
+
+});

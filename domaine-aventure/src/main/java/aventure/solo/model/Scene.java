@@ -1,8 +1,23 @@
 package aventure.solo.model;
 
 import java.util.UUID;
+import aventure.solo.value.MaitriseScene;
 
 public class Scene {
+
+    private MaitriseScene maitrise;
+    private Integer chaosAvant;
+    private Integer chaosApres;
+    public MaitriseScene getMaitrise() { return maitrise; }
+    public void setMaitrise(MaitriseScene maitrise) { this.maitrise = maitrise; }
+    public Integer getChaosAvant() { return chaosAvant; }
+    public Integer getChaosApres() { return chaosApres; }
+    public void setBilan(MaitriseScene maitrise, int avant, int apres) {
+        if (maitrise == null || avant < 1 || avant > 9 || apres != maitrise.ajuster(avant)) {
+            throw new IllegalArgumentException("Le bilan de maîtrise et de chaos est invalide.");
+        }
+        this.maitrise = maitrise; chaosAvant = avant; chaosApres = apres;
+    }
 
     private UUID id;
 

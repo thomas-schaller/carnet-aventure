@@ -145,6 +145,30 @@ public class Aventure {
                 .findFirst().orElseThrow(() -> new NoSuchElementException("Personnage introuvable dans cette aventure."));
     }
 
+    private final List<EntreeJournal> journal = new ArrayList<>();
+
+    public List<EntreeJournal> getJournal() { return List.copyOf(journal); }
+
+    public int getNumeroSceneEnPreparation() {
+        return scenes.stream().mapToInt(Scene::getNumeroScene).max().orElse(0) + 1;
+    }
+
+    public void ajouterEntreeJournal(EntreeJournal entree) {
+        if (entree == null || entree.numeroScene() != getNumeroSceneEnPreparation()) {
+            throw new IllegalArgumentException("L’entrée doit concerner la scène en préparation.");
+        }
+        if (journal.stream().anyMatch(e -> e.id().equals(entree.id()))) {
+            throw new IllegalArgumentException("Cette entrée existe déjà dans le journal.");
+        }
+        journal.add(entree);
+    }
+
+    /** Restauration de l’historique ; les entrées ne sont pas modifiées après leur ajout. */
+    public void restaurerJournal(List<EntreeJournal> entrees) {
+        if (!journal.isEmpty()) throw new IllegalStateException("Le journal est déjà chargé.");
+        journal.addAll(List.copyOf(entrees));
+    }
+
     private UUID id;
     private final String titre;
     private final List<Scene> scenes = new ArrayList<>();
@@ -196,10 +220,19 @@ public class Aventure {
         return scenes;
     }
 
-    public void ajouterScene(Scene scene) {
-        if (!this.scenes.isEmpty()) {
-            scene.setNumeroScene(this.scenes.size() + 1);
+    public void creerScene(Scene scene) {
+        if (scene == null || scene.getMaitrise() == null) {
+            throw new IllegalArgumentException("Indiquez le degré de maîtrise de la scène par les PJ.");
         }
+        int avant = getChaosFactor();
+        int apres = scene.getMaitrise().ajuster(avant);
+        scene.setBilan(scene.getMaitrise(), avant, apres);
+        ajouterScene(scene);
+        chaosFactor = new ChaosFactor(apres);
+    }
+
+    public void ajouterScene(Scene scene) {
+        scene.setNumeroScene(getNumeroSceneEnPreparation());
         this.scenes.add(scene);
     }
 

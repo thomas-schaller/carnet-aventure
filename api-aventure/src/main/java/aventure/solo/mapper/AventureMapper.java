@@ -34,6 +34,7 @@ public interface AventureMapper {
     @Mapping(target = "scenes", ignore = true)
     @Mapping(target = "objectifs", ignore = true)
     @Mapping(target = "communautes", ignore = true)
+    @Mapping(target = "journal", ignore = true)
     @Mapping(target = "groupes", ignore = true)
     @Mapping(target = "personnagesJoueurs", ignore = true)
     @Mapping(target = "personnages", ignore = true)
