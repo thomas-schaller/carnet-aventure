@@ -187,6 +187,7 @@ public class AventureMapper {
         var entity = new FichePersonnageEntity();
         entity.setCreation(fiche.getCreation());
         entity.setCreationValidee(fiche.isCreationValidee());
+        entity.setProgression(fiche.isProgression());
         entity.setSystemeJeu(fiche.getSystemeJeu());
         entity.setNiveau(fiche.getNiveau());
         entity.setCaracteristiques(new java.util.LinkedHashMap<>(fiche.getCaracteristiques()));
@@ -196,7 +197,7 @@ public class AventureMapper {
 
     public static FichePersonnage toDomain(FichePersonnageEntity entity) {
         return entity == null ? null : new FichePersonnage(entity.getSystemeJeu(), entity.getNiveau(),
-                entity.getCaracteristiques(), entity.getCompetences(), entity.getCreation(), entity.isCreationValidee());
+                entity.getCaracteristiques(), entity.getCompetences(), entity.getCreation(), entity.isCreationValidee(), entity.isProgression());
     }
 
     public static Personnage toDomain(PersonnageEntity entity){

@@ -50,6 +50,21 @@ class CreationFichePersistenceTest {
             });
             factory.inTransaction(session -> assertFalse(((Personnage) AventureMapper.toDomain(
                     session.find(AventureEntity.class, entity.getId())).getGroupes().getFirst()).getFiche().isCreationValidee()));
+            factory.inTransaction(session -> {
+                var restored = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()));
+                var p = restored.getPersonnages().getFirst();
+                restored.modifierFiche(p.getId(), fiche);
+                var scores = new HashMap<>(fiche.getCaracteristiques()); scores.put("FORCE", 20);
+                restored.actualiserFiche(p.getId(), 4, scores, fiche.getCompetences());
+                assertTrue(p.getFiche().isCreationValidee()); assertEquals(choix, p.getFiche().getCreation());
+                session.merge(AventureMapper.toEntity(restored));
+            });
+            factory.inTransaction(session -> {
+                var saved = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId())).getPersonnages().getFirst().getFiche();
+                assertEquals(4, saved.getNiveau()); assertEquals(20, saved.getCaracteristiques().get("FORCE"));
+                assertTrue(saved.isCreationValidee()); assertTrue(saved.isProgression()); assertEquals(choix, saved.getCreation());
+                assertEquals(5, saved.getValeursDerivees().get("MOD_FORCE"));
+            });
         }
     }
 }

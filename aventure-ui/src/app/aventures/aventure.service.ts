@@ -106,6 +106,10 @@ export class AventureService {
     return this.httpClient.post<FichePersonnage>(`${this.baseUrl}/aventure/fiches/apercu`, fiche);
   }
 
+  actualiserFiche(id: string, personnageId: string, valeurs: { niveau: number; caracteristiques: Record<string, number>; competences: Record<string, number> }) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/fiche/valeurs`, valeurs);
+  }
+
   enregistrerFiche(id: string, personnageId: string, fiche: FichePersonnage) {
     return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/fiche`, fiche);
   }
@@ -126,6 +130,16 @@ export class AventureService {
 
   updateScene(idAventure: string, scene: Scene) {
     return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/scene/${scene.id}`, scene);
+  }
+
+  modifierDescriptionPersonnage(id: string, personnageId: string, texte: string) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/description`, { texte });
+  }
+  ajouterHistoriquePersonnage(id: string, personnageId: string, texte: string) {
+    return this.httpClient.post<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/historique`, { texte });
+  }
+  ajouterInventairePersonnage(id: string, personnageId: string, texte: string) {
+    return this.httpClient.post<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/inventaire`, { texte });
   }
 
   getJournal(id: string) {

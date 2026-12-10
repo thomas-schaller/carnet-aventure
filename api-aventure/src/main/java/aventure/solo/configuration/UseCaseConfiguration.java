@@ -12,6 +12,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class UseCaseConfiguration {
     @Bean
+    public ModifierInformationsPersonnageUseCase modifierInformationsPersonnageUseCase(AventureRepository repository) {
+        return new ModifierInformationsPersonnageUseCase(repository);
+    }
+
+    @Bean
     public GenerateurMotsUseCase generateurMotsUseCase(aventure.solo.port.ConfigurationGenerateurMotsRepository configuration,
             aventure.solo.port.GenerateurMotsClient provider,
             @org.springframework.beans.factory.annotation.Value("${generateur.mot.url:http://localhost:8080}") String url) {
