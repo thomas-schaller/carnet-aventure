@@ -8,6 +8,12 @@ Elle regroupe trois aspects :
 - l’oracle ;
 - le carnet d’aventure.
 
+## Décisions d’architecture
+
+Les décisions d’architecture sont conservées dans `documentation/adr` :
+
+- [ADR 0001 — Séparer le personnage dans l’aventure de sa fiche de jeu](documentation/adr/0001-separer-personnage-aventure-et-fiche-de-jeu.md).
+
 ## Projet
 
 ### Serveur
