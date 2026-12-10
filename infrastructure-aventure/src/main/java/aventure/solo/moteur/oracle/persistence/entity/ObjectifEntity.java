@@ -12,7 +12,12 @@ public class ObjectifEntity {
     @Id
     @GeneratedValue
     private UUID id;
+    private Integer ponderation = 1;
 
+    public int getPonderation() { return ponderation == null ? 1 : ponderation; }
+    public void setPonderation(int ponderation) { this.ponderation = ponderation; }
+
+    @Column(length = 5000)
     private String description;
 
     @Enumerated(EnumType.STRING)

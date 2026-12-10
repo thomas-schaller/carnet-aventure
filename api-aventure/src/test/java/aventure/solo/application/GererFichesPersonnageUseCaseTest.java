@@ -32,14 +32,14 @@ class GererFichesPersonnageUseCaseTest {
         assertSame(fiche, second.getFiche());
         verify(repository).save(aventure);
         clearInvocations(repository);
-        second.setEstJoueur(true);
+        aventure.modifierTypePersonnage(second.getId(), true);
         assertThrows(IllegalArgumentException.class, () -> useCase.modifierFiche(id, second.getId(), null));
         assertSame(fiche, second.getFiche());
         assertThrows(IllegalArgumentException.class, () -> useCase.modifierSysteme(id, SystemeJeu.ANNEAU_UNIQUE_V2));
         assertThrows(NoSuchElementException.class, () -> useCase.modifierFiche(id, UUID.randomUUID(), fiche));
         assertThrows(NoSuchElementException.class, () -> useCase.modifierFiche(UUID.randomUUID(), second.getId(), fiche));
         verify(repository, never()).save(any());
-        second.setEstJoueur(false);
+        aventure.modifierTypePersonnage(second.getId(), false);
         useCase.modifierFiche(id, second.getId(), null);
         useCase.modifierSysteme(id, SystemeJeu.ANNEAU_UNIQUE_V2);
         assertNull(second.getFiche());

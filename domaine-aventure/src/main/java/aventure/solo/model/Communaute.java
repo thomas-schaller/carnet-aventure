@@ -6,6 +6,9 @@ import java.util.List;
 import aventure.solo.value.TailleCommunaute;
 
 public class Communaute extends Groupe{
+    private java.util.UUID id;
+    public java.util.UUID getId() { return id; }
+    public void setId(java.util.UUID id) { this.id = id; }
         private final TailleCommunaute taille;
     private Personnage dirigeant;
     private final List<Personnage> individusNotables = new ArrayList<>();

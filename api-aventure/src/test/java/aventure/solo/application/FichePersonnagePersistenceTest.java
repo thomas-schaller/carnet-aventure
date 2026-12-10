@@ -42,6 +42,7 @@ class FichePersonnagePersistenceTest {
                     assertEquals(legacyPersonnageId, ancien.getId());
                     assertEquals("Description conservée", ancien.getDescription());
                     assertNull(ancien.getFiche());
+                    assertEquals(1, ancien.getPonderation());
                     assertFalse(ancien.estJoueur());
                 });
                 for (SystemeJeu systeme : SystemeJeu.values()) {
@@ -67,7 +68,7 @@ class FichePersonnagePersistenceTest {
                         var saved = session.find(AventureEntity.class, id);
                         oldFicheId[0] = saved.getPersonnages().getFirst().getFiche().getId();
                         var restored = AventureMapper.toDomain(saved);
-                        var p = (Personnage) restored.getGroupes().getFirst();
+                        var p = restored.getPersonnagesJoueurs().getFirst();
                         assertEquals(personnageId, p.getId());
                         assertTrue(p.estJoueur());
                         assertEquals(systeme, restored.getSystemeJeu());
@@ -80,7 +81,7 @@ class FichePersonnagePersistenceTest {
                     factory.inTransaction(session -> {
                         assertNull(session.find(FichePersonnageEntity.class, oldFicheId[0]));
                         var restored = AventureMapper.toDomain(session.find(AventureEntity.class, id));
-                        assertEquals(2, ((Personnage) restored.getGroupes().getFirst()).getFiche().getNiveau());
+                        assertEquals(2, restored.getPersonnagesJoueurs().getFirst().getFiche().getNiveau());
                         assertThrows(IllegalArgumentException.class, () -> restored.modifierFiche(personnageId, null));
                         restored.modifierTypePersonnage(personnageId, false);
                         restored.modifierFiche(personnageId, null);

@@ -13,6 +13,10 @@ public class PersonnageEntity {
     @Id
     @GeneratedValue
     private UUID id;
+    private Integer ponderation = 1;
+
+    public int getPonderation() { return ponderation == null ? 1 : ponderation; }
+    public void setPonderation(int ponderation) { this.ponderation = ponderation; }
 
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "fiche_id", unique = true)

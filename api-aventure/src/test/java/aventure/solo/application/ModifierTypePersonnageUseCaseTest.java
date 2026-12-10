@@ -24,10 +24,15 @@ class ModifierTypePersonnageUseCaseTest {
         var useCase = new ModifierTypePersonnageUseCase(repository);
         useCase.execute(id, first.getId(), true);
         assertTrue(first.estJoueur());
+        assertSame(first, aventure.getPersonnagesJoueurs().getFirst());
+        assertEquals(1, aventure.getGroupes().size());
+        assertSame(second, aventure.getGroupes().getFirst());
         assertFalse(second.estJoueur());
         assertSame(fiche, first.getFiche());
         useCase.execute(id, first.getId(), false);
         assertFalse(first.estJoueur());
+        assertTrue(aventure.getPersonnagesJoueurs().isEmpty());
+        assertEquals(2, aventure.getGroupes().size());
         verify(repository, times(2)).save(aventure);
         clearInvocations(repository);
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(id, second.getId(), true));

@@ -25,7 +25,7 @@ public interface AventureMapper {
     @Mapping(target = "notes", source = "notes")
     @Mapping(target = "scenes", source = "scenes")
     @Mapping(target = "objectifs", source = "objectifs")
-    @Mapping(target = "personnages", source = "groupes")
+    @Mapping(target = "personnages", source = "personnages")
     AventureDTO toDTO(Aventure aventure);
 
 
@@ -33,6 +33,8 @@ public interface AventureMapper {
     @Mapping(target = "scenes", ignore = true)
     @Mapping(target = "objectifs", ignore = true)
     @Mapping(target = "groupes", ignore = true)
+    @Mapping(target = "personnagesJoueurs", ignore = true)
+    @Mapping(target = "personnages", ignore = true)
     @Mapping(target = "valeurChaos", constant = "5")
     Aventure toDomain(AventureDTO dto);
 

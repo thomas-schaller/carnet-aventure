@@ -12,6 +12,16 @@ public class Personnage extends Groupe{
 
 
     private UUID id;
+    private int ponderation = 1;
+
+    public int getPonderation() { return ponderation; }
+    public void setPonderation(int ponderation) {
+        if (ponderation < 1 || ponderation > 3) {
+            throw new IllegalArgumentException("La pondération doit être comprise entre 1 et 3.");
+        }
+        this.ponderation = ponderation;
+    }
+
     private FichePersonnage fiche;
     private String image;
     private aventure.solo.value.CadrageImage imageCadrage = aventure.solo.value.CadrageImage.CENTRE;

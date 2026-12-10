@@ -2,6 +2,7 @@ package aventure.solo.moteur.oracle;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
@@ -21,12 +22,16 @@ import aventure.solo.port.WordProvider;
 class MythicRandomEventGeneratorTest {
     @Mock
     WordProvider wordProvider;
+    @Mock
+    Random random;
     @InjectMocks
     MythicRandomEventGenerator randomGenerator;
 
     @Test
     public void testGenerate(){
 
+        when(random.nextInt(100)).thenReturn(20);
+        when(random.nextInt(1)).thenReturn(0);
         when(wordProvider.genererMot("action1")).thenReturn("traquer");
         when(wordProvider.genererMot("action2")).thenReturn("detruire");
         Intrigue intrigue = new Intrigue("trouver une mission");

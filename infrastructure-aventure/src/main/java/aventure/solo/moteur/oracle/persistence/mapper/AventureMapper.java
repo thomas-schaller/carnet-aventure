@@ -31,19 +31,29 @@ public class AventureMapper {
                         .toList())
         );
 
+        var listePersonnages = aventure.getPersonnages();
         entity.setPersonnages(
-                new ArrayList<>(aventure.getGroupes().stream()
-                        .filter(Personnage.class::isInstance)
-                        .map(Personnage.class::cast)
+                new ArrayList<>(listePersonnages.stream()
                         .map( p -> toEntity(p, entity))
                         .toList())
         );
 
+        java.util.Map<java.util.UUID, PersonnageEntity> personnages = new java.util.HashMap<>();
+        entity.getPersonnages().forEach(p -> { if (p.getId() != null) personnages.put(p.getId(), p); });
+        java.util.Map<Personnage, PersonnageEntity> sansId = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < listePersonnages.size(); i++) {
+            sansId.put(listePersonnages.get(i), entity.getPersonnages().get(i));
+        }
+        java.util.function.Function<Personnage, PersonnageEntity> membre = p -> {
+            if (p == null) return null;
+            if (p.getId() != null) return personnages.computeIfAbsent(p.getId(), id -> toEntity(p, null));
+            return sansId.computeIfAbsent(p, cle -> toEntity(p, null));
+        };
         entity.setCommunautes(
                 new ArrayList<>(aventure.getGroupes().stream()
                         .filter(Communaute.class::isInstance)
                         .map(Communaute.class::cast)
-                        .map(c -> toEntity(c,entity))
+                        .map(c -> toEntity(c,entity,membre))
                         .toList())
         );
         return entity;
@@ -52,6 +62,8 @@ public class AventureMapper {
     public static ObjectifEntity toEntity(Intrigue intrigue, AventureEntity aventureEntity) {
 
         ObjectifEntity entity = new ObjectifEntity();
+        entity.setId(intrigue.getId());
+        entity.setPonderation(intrigue.getPonderation());
         entity.setDescription(intrigue.getDescription());
         entity.setStatut(intrigue.getStatut());
         entity.setAventure(aventureEntity);
@@ -63,6 +75,7 @@ public class AventureMapper {
         if (personnage == null) return null;
         PersonnageEntity entity = new PersonnageEntity();
         entity.setId(personnage.getId());
+        entity.setPonderation(personnage.getPonderation());
         entity.setImage(personnage.getImage());
         entity.setImageZoom(personnage.getImageCadrage().zoom());
         entity.setImageX(personnage.getImageCadrage().x());
@@ -79,7 +92,13 @@ public class AventureMapper {
 
     public static CommunauteEntity toEntity(Communaute communaute, AventureEntity aventureEntity) {
 
+        return toEntity(communaute, aventureEntity, p -> toEntity(p, null));
+    }
+
+    private static CommunauteEntity toEntity(Communaute communaute, AventureEntity aventureEntity,
+                                            java.util.function.Function<Personnage, PersonnageEntity> membre) {
         CommunauteEntity entity = new CommunauteEntity();
+        entity.setId(communaute.getId());
         entity.setNom(communaute.getNom());
         entity.setDescription(communaute.getDescription());
         entity.setTaille(communaute.getTaille());
@@ -87,10 +106,10 @@ public class AventureMapper {
         entity.setEstCelebrePour(communaute.getEstCelebrePour());
         entity.setLieuxInteret(communaute.getLieuxInteret());
         entity.setTraitsDistinctifs(communaute.getTraitsDistinctifs());
-        entity.setDirigeant(toEntity(communaute.getDirigeant(),null));
+        entity.setDirigeant(membre.apply(communaute.getDirigeant()));
         entity.setIndividusNotables(
                 communaute.getIndividusNotables().stream()
-                        .map( p -> toEntity(p,null)).toList()
+                        .map(membre).toList()
         );
         entity.setAventure(aventureEntity);
         return entity;
@@ -121,16 +140,22 @@ public class AventureMapper {
                 aventure.ajouterObjectif(toDomain(o))
         );
 
-        entity.getPersonnages().forEach(p ->
-                aventure.ajouterGroupe(toDomain(p))
-        );
-
-        entity.getCommunautes().forEach(c -> aventure.ajouterGroupe(toDomain(c)));
+        java.util.Map<java.util.UUID, Personnage> personnages = new java.util.HashMap<>();
+        java.util.Map<PersonnageEntity, Personnage> sansId = new java.util.IdentityHashMap<>();
+        java.util.function.Function<PersonnageEntity, Personnage> membre = p -> {
+            if (p == null) return null;
+            if (p.getId() == null) return sansId.computeIfAbsent(p, cle -> toDomain(p));
+            return personnages.computeIfAbsent(p.getId(), id -> toDomain(p));
+        };
+        entity.getPersonnages().forEach(p -> aventure.ajouterGroupe(membre.apply(p)));
+        entity.getCommunautes().forEach(c -> aventure.ajouterGroupe(toDomain(c, membre)));
         return aventure;
     }
 
     public static Intrigue toDomain(ObjectifEntity entity) {
         Intrigue intrigue = new Intrigue(entity.getDescription());
+        intrigue.setId(entity.getId());
+        intrigue.setPonderation(entity.getPonderation());
         intrigue.setStatut(entity.getStatut());
         return intrigue;
     }
@@ -163,6 +188,7 @@ public class AventureMapper {
         if (entity == null) return null;
         Personnage personnage = new Personnage(entity.getName(), entity.getDescription());
         personnage.setId(entity.getId());
+        personnage.setPonderation(entity.getPonderation());
         personnage.setImage(entity.getImage());
         personnage.setImageCadrage(new aventure.solo.value.CadrageImage(
                 entity.getImageZoom() == null ? 1 : entity.getImageZoom(),
@@ -176,13 +202,19 @@ public class AventureMapper {
         return personnage;
     }
     public static Communaute toDomain(CommunauteEntity entity){
+        return toDomain(entity, AventureMapper::toDomain);
+    }
+
+    private static Communaute toDomain(CommunauteEntity entity,
+                                       java.util.function.Function<PersonnageEntity, Personnage> membre) {
         Communaute communaute = new Communaute(entity.getNom(),entity.getTaille());
+        communaute.setId(entity.getId());
         communaute.setDescription(entity.getDescription());
         communaute.setTraitsDistinctifs(entity.getTraitsDistinctifs());
         communaute.setLieuxInteret(entity.getLieuxInteret());
         communaute.setEstCelebrePour(entity.getEstCelebrePour());
-        communaute.setDirigeant(toDomain(entity.getDirigeant()));
-        entity.getIndividusNotables().forEach(i -> communaute.ajouterIndividuNotable(toDomain(i)));
+        communaute.setDirigeant(membre.apply(entity.getDirigeant()));
+        entity.getIndividusNotables().forEach(i -> communaute.ajouterIndividuNotable(membre.apply(i)));
         communaute.setCalamiteActuelle(entity.getCalamiteActuelle());
         return communaute;
     }

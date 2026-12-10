@@ -8,6 +8,7 @@ import java.util.UUID;
 
 @Data
 public class PersonnageDTO {
+    private int ponderation = 1;
 
     private UUID id;
     private String image;

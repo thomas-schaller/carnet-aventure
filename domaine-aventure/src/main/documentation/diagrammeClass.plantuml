@@ -2,7 +2,7 @@
 hide empty members
 skinparam classAttributeIconSize 0
 
-title Modèle métier — systèmes de jeu et personnages
+title Modèle métier — systèmes de jeu, personnages et intrigues
 
 class Groupe {
  -String nom
@@ -14,6 +14,8 @@ class Groupe {
 
 class Personnage {
  -UUID id
+ -int ponderation = 1
+ +setPonderation(int ponderation) : void
  -boolean estJoueur
  -String image
  -CadrageImage imageCadrage
@@ -43,7 +45,9 @@ note right of CadrageImage
  Défaut : zoom 1, x 50, y 50.
 end note
 
-class Communaute
+class Communaute {
+ -UUID id
+}
 Groupe <|-- Personnage
 Groupe <|-- Communaute
 Communaute --> "0..1" Personnage : dirigeant
@@ -54,12 +58,44 @@ class Aventure {
  -UUID id
  -String titre
  -SystemeJeu systemeJeu
+ -List<Groupe> groupes
+ -List<Personnage> personnagesJoueurs
+ +getPersonnages() : List<Personnage>
+ +getPersonnagesJoueurs() : List<Personnage>
  +setSystemeJeu(SystemeJeu systemeJeu) : void
  +validerFiches() : void
+ +modifierObjectif(UUID objectifId, String description, StatutIntrigue statut) : void
  +modifierFiche(UUID personnageId, FichePersonnage fiche) : void
  +modifierTypePersonnage(UUID personnageId, boolean estJoueur) : void
  +modifierImagePersonnage(UUID personnageId, String image, CadrageImage cadrage) : void
 }
+
+class Intrigue {
+ -UUID id
+ -int ponderation = 1
+ +setPonderation(int ponderation) : void
+ -String description
+ -StatutIntrigue statut
+ +valider() : void
+ +modifier(String description, StatutIntrigue statut) : void
+ +terminer() : void
+ +echouer() : void
+}
+enum StatutIntrigue {
+ ACTIVE
+ RESOLVED
+ FAILED
+}
+Aventure o-- "0..*" Intrigue : objectifs
+Intrigue --> "1" StatutIntrigue
+note right of Intrigue
+ UUID conservé lors des rechargements.
+ Une nouvelle intrigue est toujours active.
+ Pondération entière de 1 à 3.
+ Création et modification : description non vide,
+ 5 000 caractères maximum et état obligatoire.
+ Modification limitée à l’aventure demandée.
+end note
 
 class FichePersonnage <<immutable>> {
  -SystemeJeu systemeJeu
@@ -150,7 +186,8 @@ class "ReglesCreation.Resultat" as ResultatCreation <<record>> {
 }
 
 Aventure --> "0..1" SystemeJeu : obligatoire pour créer une aventure
-Aventure o-- "0..*" Groupe
+Aventure o-- "0..*" Groupe : groupes (PNJ et communautés)
+Aventure o-- "0..*" Personnage : personnagesJoueurs
 Personnage *-- "0..1" FichePersonnage : fiche
 FichePersonnage --> "1" SystemeJeu
 FichePersonnage *-- "0..1" ChoixCreation : creation
@@ -166,6 +203,8 @@ CatalogueCreation o-- "0..*" Culture
 CatalogueCreation o-- "0..*" Vocation
 
 note left of Aventure
+ Le changement PJ/PNJ déplace le personnage
+ entre groupes et personnagesJoueurs sans changer son identité.
  La fiche doit utiliser le système de l’aventure,
  y compris pour les personnages des communautés.
  Le changement de système est refusé si des
@@ -178,6 +217,8 @@ note left of Personnage
  Une fiche vide ou en brouillon suffit actuellement.
  La suppression de sa fiche exige de repasser en PNJ.
  Un portrait ne nécessite pas de fiche.
+ Pondération de 1 à 3 pour les PNJ uniquement.
+ Les PJ sont exclus des tirages de groupes de l’oracle.
 end note
 
 note bottom of ChoixCreation
@@ -199,8 +240,10 @@ note bottom of FichePersonnage
 end note
 
 legend bottom
- Diagramme centré sur les personnages et leur création.
- Les scènes, intrigues et détails de l’oracle ne sont pas représentés.
+ Diagramme centré sur les personnages, leur création et les intrigues.
+ Les scènes et détails de l’oracle ne sont pas représentés.
  La persistance des choix et les limites fonctionnelles sont décrites dans le README.
+ L’oracle pondère ses cibles : personnages non-joueurs et intrigues actives.
+ Les personnages joueurs sont exclus des tirages de groupes.
 endlegend
 @enduml
