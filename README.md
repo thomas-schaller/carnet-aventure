@@ -106,9 +106,18 @@ d’une fiche pour un personnage joueur ; il n’exige actuellement ni qu’elle
 ni que sa création soit validée. Un personnage non-joueur peut avoir une fiche ou aucune.
 Pour supprimer la fiche d’un joueur, il faut d’abord le repasser en non-joueur.
 
-La liste distingue les personnages joueurs et non-joueurs. Elle permet de consulter et
-modifier les fiches ainsi que de gérer les portraits. Les brouillons sont signalés ; les
-fiches validées n’affichent pas de mention « Fiche créée ».
+La section Personnages propose deux onglets : « Joueurs » et « Non-joueurs », chacun avec
+son nombre de personnages. Seule la liste de l’onglet sélectionné est affichée ; l’onglet
+« Non-joueurs » est ouvert par défaut. Dans cet onglet, un sélecteur « Liste / Cartes » permet
+de choisir l’affichage. Les cartes restent le mode initial ; la liste compacte présente une
+vignette du portrait avec son cadrage, le nom, un aperçu de la description, la présence d’une
+fiche et la pondération. Le bouton de détails déplie les commandes complètes du personnage
+(fiche, portrait et statut joueur). Le choix de vue est conservé pendant les changements
+d’onglet ; les joueurs conservent leur affichage en cartes. Les deux onglets permettent de
+consulter et modifier les fiches ainsi que de gérer les portraits. Le formulaire d’ajout est
+placé au début de l’onglet « Non-joueurs », avant la liste, et n’apparaît pas dans l’onglet
+« Joueurs ». Après une création, l’onglet « Non-joueurs » affiche le nouveau personnage.
+Les brouillons sont signalés ; les fiches validées n’affichent pas de mention « Fiche créée ».
 
 Dans le domaine, `Aventure.personnagesJoueurs` contient les PJ et `Aventure.groupes` contient
 les PNJ et les communautés. `modifierTypePersonnage` déplace le personnage entre ces listes

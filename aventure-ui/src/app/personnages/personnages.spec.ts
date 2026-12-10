@@ -40,11 +40,13 @@ describe('Personnages', () => {
   it('creates a character without a sheet and deletes only an existing sheet', async () => {
     const fixture = await ouvrir();
     const component = fixture.componentInstance;
+    component.ongletActif.set(0);
     component.nom.setValue('Arthur');
     component.ajouter();
     const creation = http.expectOne(`${base}/aventure-1/personnage`);
     expect(creation.request.body).toEqual({ name: 'Arthur', description: '', historique: '', inventaire: [], estJoueur: false });
     creation.flush(null);
+    expect(component.ongletActif()).toBe(1);
     component.supprimer({ id: 'personnage-1', name: 'Arthur', description: '', historique: '', inventaire: [] });
     const suppression = http.expectOne(`${base}/aventure-1/personnage/personnage-1/fiche`);
     expect(suppression.request.method).toBe('DELETE');
@@ -186,6 +188,94 @@ describe('Personnages', () => {
     selectedAventure.set({ id: 'aventure-1', personnages: [joueur, pnj] });
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelectorAll('app-ponderation').length).toBe(1);
+  });
+
+  it('separates players and NPCs into tabs and refreshes counts when a character changes status', async () => {
+    const joueur = { id: 'pj', name: 'Arthur joueur', description: 'Un roi', historique: '', inventaire: [], estJoueur: true,
+      fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
+    const pnj = { id: 'pnj', name: 'Merlin PNJ', description: 'Un mage', historique: '', inventaire: [], estJoueur: false };
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [joueur, pnj] });
+    const fixture = await ouvrir();
+    const tabs = () => Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')) as HTMLElement[];
+    const cards = () => Array.from(fixture.nativeElement.querySelectorAll('article')) as HTMLElement[];
+    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Joueurs (1)', 'Non-joueurs (1)']);
+    expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
+    expect(cards().length).toBe(1);
+    expect(cards()[0].textContent).toContain('Merlin PNJ');
+    tabs()[0].click();
+    await fixture.whenStable();
+    expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
+    expect(cards().length).toBe(1);
+    expect(cards()[0].textContent).toContain('Arthur joueur');
+    expect(cards()[0].querySelector('app-ponderation')).toBeNull();
+    expect(cards()[0].textContent).toContain('Modifier la fiche');
+    fixture.componentInstance.modifierType(joueur);
+    const request = http.expectOne(`${base}/aventure-1/personnage/pj/type`);
+    expect(request.request.body).toEqual({ estJoueur: false });
+    request.flush(null);
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [{ ...joueur, estJoueur: false }, pnj] });
+    await fixture.whenStable();
+    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Joueurs (0)', 'Non-joueurs (2)']);
+    expect(cards().length).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Aucun personnage joueur.');
+    tabs()[1].click();
+    await fixture.whenStable();
+    expect(cards().length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('app-ponderation').length).toBe(2);
+  });
+
+  it('switches NPCs between cards and a compact list while keeping portraits, weighting and details accessible', async () => {
+    const arthur = { id: 'pnj-1', name: 'Arthur PNJ', description: 'Un roi en voyage', historique: '', inventaire: [],
+      estJoueur: false, ponderation: 2, image: 'data:image/png;base64,portrait', imageCadrage: { zoom: 2, x: 25, y: 75 },
+      fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
+    const merlin = { id: 'pnj-2', name: 'Merlin PNJ', description: 'Un mage', historique: '', inventaire: [], estJoueur: false };
+    const joueur = { ...arthur, id: 'pj', name: 'Joueur', estJoueur: true };
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [arthur, merlin, joueur] });
+    const fixture = await ouvrir();
+    const choixVue = () => fixture.nativeElement.querySelector('[aria-label="Affichage des personnages non-joueurs"]') as HTMLElement;
+    const boutonsVue = () => choixVue().querySelectorAll('button');
+    expect(fixture.nativeElement.querySelectorAll('article').length).toBe(2);
+    expect(boutonsVue()[1].getAttribute('aria-pressed')).toBe('true');
+    boutonsVue()[0].click();
+    await fixture.whenStable();
+    expect(boutonsVue()[0].getAttribute('aria-pressed')).toBe('true');
+    const lignes = fixture.nativeElement.querySelectorAll('ul[aria-label="Liste des personnages non-joueurs"] > li') as NodeListOf<HTMLElement>;
+    expect(lignes.length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('article').length).toBe(0);
+    expect(lignes[0].textContent).toContain('Arthur PNJ');
+    expect(lignes[0].textContent).toContain('Un roi en voyage');
+    expect(lignes[0].querySelector('img')!.style.transform).toBe('scale(2)');
+    expect(lignes[0].querySelector('img')!.style.objectPosition).toBe('25% 75%');
+    const augmenter = lignes[0].querySelector<HTMLButtonElement>('app-ponderation button[aria-label^="Augmenter"]')!;
+    augmenter.click();
+    const poids = http.expectOne(`${base}/aventure-1/personnage/pnj-1/ponderation`);
+    expect(poids.request.body).toEqual({ ponderation: 3 });
+    poids.flush(null);
+    await fixture.whenStable();
+    const details = lignes[0].querySelector<HTMLButtonElement>('button[aria-label^="Afficher les détails"]')!;
+    details.click();
+    await fixture.whenStable();
+    expect(details.getAttribute('aria-expanded')).toBe('true');
+    expect(lignes[0].querySelector('article')!.textContent).toContain('Modifier la fiche');
+    expect(lignes[0].querySelector('article')!.textContent).toContain('Modifier l’image');
+    expect(lignes[0].querySelector('article input[type="checkbox"]')).not.toBeNull();
+    expect(lignes[0].querySelectorAll('app-ponderation').length).toBe(1);
+    boutonsVue()[1].click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('ul[aria-label="Liste des personnages non-joueurs"]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('article').length).toBe(2);
+    boutonsVue()[0].click();
+    await fixture.whenStable();
+    const tabs = fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLElement>;
+    tabs[0].click();
+    await fixture.whenStable();
+    expect(choixVue()).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('article').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    tabs[1].click();
+    await fixture.whenStable();
+    expect(boutonsVue()[0].getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
   });
 
 });
