@@ -558,29 +558,45 @@ API : `PUT /aventure/{id}/personnage/{personnageId}/description`,
 
 ## Déploiement avec Docker Compose
 
-Le déploiement comprend trois services : Nginx pour le front Angular, l’API Java 21 et le
-générateur de mots Java 21. Les deux projets doivent être placés côte à côte :
+Le déploiement comprend six services : Nginx pour le front Angular, l’API du carnet,
+le générateur de mots, le gestionnaire de personnages et deux bases PostgreSQL 17
+indépendantes, une pour le carnet et une pour les personnages.
+Les trois projets doivent être placés côte à côte :
 
 ```text
 projets/
   carnet-aventure/
   generateur-mots/
+  gestion-personnage/
 ```
 
 Depuis `carnet-aventure` :
 
 ```sh
-cp .env.example .env
+test -f .env || cp .env.example .env
+# Renseigner DB_PASSWORD dans .env avant le lancement.
+docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 ```
 
 Ouvrir **http://localhost:8088**. `WEB_PORT` permet de changer le port ;
-`GENERATEUR_MOTS_CONTEXT` indique le dossier du projet générateur si nécessaire.
+`GENERATEUR_MOTS_CONTEXT` et `GESTION_PERSONNAGE_CONTEXT` indiquent les dossiers des
+services voisins si nécessaire. `DB_PASSWORD` est obligatoire et configure le même
+mot de passe dans les deux services PostgreSQL et leurs applications clientes. Pour générer une valeur, utiliser
+par exemple `openssl rand -hex 32`, puis la recopier dans `.env` (ignoré par Git).
+Si `.env` existe déjà, ajouter uniquement cette variable sans écraser ses autres réglages.
 Les premiers builds téléchargent les images de base et les dépendances Maven/npm.
 Les images utilisent des constructions multi-étapes ; Maven et Node ne sont pas inclus
 dans les images d’exécution. Les processus Java et Nginx s’exécutent sans privilèges root.
-Les contrôles de santé ordonnent le démarrage du générateur, de l’API puis du front.
+Le carnet et le gestionnaire utilisent `SPRING_PROFILES_ACTIVE=docker`, qui active
+PostgreSQL. Le carnet conserve H2 pour le profil `local`, actif par défaut hors Docker.
+Le pilote PostgreSQL est inclus dans le JAR du carnet. Son profil Docker exige `DB_URL`,
+`DB_USERNAME` et `DB_PASSWORD` ; une configuration absente ne bascule pas sur H2.
+Il attend que `personnage-db` soit disponible (`pg_isready`). Son image inclut `curl`
+et vérifie `GET /actuator/health` ; l’API du carnet attend que le gestionnaire et le
+générateur soient sains avant de démarrer. Elle attend aussi sa propre base `aventure-db`.
+Le front attend ensuite l’API du carnet.
 
 Le navigateur utilise `/api` sur la même origine. Nginx transmet ces requêtes à `api:8081` ;
 il sert aussi les routes Angular, y compris après un rechargement direct d’une scène.
@@ -595,26 +611,34 @@ puis utiliser le bouton de test. `localhost` dans un conteneur désigne ce même
 Les catégories sont incluses dans l’image du générateur. Après une modification de ses
 fichiers `categories/`, reconstruire son image et recréer son conteneur.
 
+Le gestionnaire est joint sur `http://gestion-personnage:8080`. Les deux PostgreSQL sont
+joints sur `personnage-db:5432` (base `gestion_personnage`) et `aventure-db:5432`
+(base `carnet_aventure`), à l’intérieur du réseau Compose. Ces services ne publient aucun
+port hôte. Une URL du gestionnaire déjà enregistrée dans le carnet reste prioritaire sur
+la variable d’environnement : la mettre à jour dans « Gestionnaire de personnages » si
+elle pointe encore vers `localhost`.
+
 ### Données et maintenance
 
-La base H2 est enregistrée dans le volume nommé `carnet-data` à `/data/aventure.mv.db`.
-Un premier lancement crée une base vide ; la base utilisée dans l’IDE n’est pas importée
-automatiquement. `docker compose down` conserve les données. **`docker compose down -v`
-supprime les volumes et les aventures enregistrées.**
+Les fiches externes utilisent le volume `personnage-postgres-data`, monté dans PostgreSQL
+sur `/var/lib/postgresql/data`. Ce volume est distinct de celui de la composition autonome
+de `gestion-personnage` : ses anciennes données ne sont pas importées automatiquement.
+Le mot de passe d’un volume PostgreSQL déjà initialisé ne change pas simplement en
+modifiant `.env` ; il faut aussi modifier celui du rôle dans PostgreSQL.
 
-Pour importer une base existante : arrêter d’abord toute API écrivant dans cette base,
-en faire une copie de sauvegarde, puis, avant le premier démarrage sur un volume vide :
+Les aventures utilisent le volume `carnet-postgres-data`, monté dans le second PostgreSQL
+sur `/var/lib/postgresql/data`. Les réglages du générateur de mots et du gestionnaire de
+personnages sont aussi conservés dans cette base. Hibernate initialise le schéma au premier
+démarrage. `docker compose down` conserve les données ; **`docker compose down -v`
+supprime les volumes PostgreSQL et leurs données**.
 
-```sh
-docker compose build
-docker compose run --rm --no-deps --user 0 --entrypoint sh api -c \
-  'test ! -e /data/aventure.mv.db && cat > /data/aventure.mv.db && chown 10001:10001 /data/aventure.mv.db' \
-  < api-aventure/aventure.mv.db
-docker compose up -d
-```
-
-La commande refuse de remplacer une base déjà présente dans le volume. Adapter le chemin
-source si l’API locale utilise un autre répertoire de travail.
+La bascule Docker vers PostgreSQL ne migre pas automatiquement l’ancienne base H2.
+L’ancien volume `carnet-data` n’est plus monté ni déclaré dans cette composition ; il reste
+intact dans Docker. Conserver ce volume ou sa sauvegarde si des aventures y sont présentes.
+Une importation H2 vers PostgreSQL doit faire l’objet d’une migration explicite : copier
+le fichier `.mv.db` dans le conteneur PostgreSQL ne constitue pas une importation.
+Le profil local continue d’utiliser le fichier H2 `aventure.mv.db` dans le répertoire
+de lancement de l’API, indépendamment des volumes Docker.
 
 ```sh
 docker compose logs -f           # consulter les journaux
@@ -626,8 +650,7 @@ docker compose down             # retirer les conteneurs, conserver les volumes
 Le port web est lié à `127.0.0.1` par défaut. Pour une exposition publique, placer un
 reverse proxy HTTPS et un contrôle d’accès devant le carnet : l’application n’intègre pas
 encore une gestion des comptes utilisateurs. L’API et le générateur ne publient aucun port
-hôte dans la composition commune. H2 convient ici à une instance unique de l’API ; ne pas
-partager son fichier entre plusieurs réplicas.
+hôte dans la composition commune ; les deux bases PostgreSQL restent également internes.
 
 Le générateur peut aussi être lancé seul depuis son propre projet avec `docker compose up
 --build -d` ; voir son fichier `README-docker.md`. Il n’est plus une dépendance Maven du carnet.

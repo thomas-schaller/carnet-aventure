@@ -6,18 +6,71 @@ services:
     image: generateur-mots:local
     restart: unless-stopped
     init: true
+  personnage-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: gestion_personnage
+      POSTGRES_USER: gestion_personnage
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
+    volumes:
+      - personnage-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gestion_personnage -d gestion_personnage"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    init: true
+  gestion-personnage:
+    build:
+      context: ${GESTION_PERSONNAGE_CONTEXT:-../gestion-personnage}
+    image: gestion-personnage:local
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      PORT: "8080"
+      DB_URL: jdbc:postgresql://personnage-db:5432/gestion_personnage
+      DB_USERNAME: gestion_personnage
+      DB_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
+    depends_on:
+      personnage-db:
+        condition: service_healthy
+    restart: unless-stopped
+    init: true
+  aventure-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: carnet_aventure
+      POSTGRES_USER: carnet_aventure
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
+    volumes:
+      - carnet-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carnet_aventure -d carnet_aventure"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    init: true
   api:
     build:
       context: .
       dockerfile: Dockerfile
     image: carnet-aventure-api:local
     environment:
-      SPRING_DATASOURCE_URL: jdbc:h2:file:/data/aventure
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://aventure-db:5432/carnet_aventure
+      DB_USERNAME: carnet_aventure
+      DB_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
       GENERATEUR_MOTS_URL: http://generateur-mots:8080
-    volumes:
-      - carnet-data:/data
+      GESTION_PERSONNAGE_URL: http://gestion-personnage:8080
     depends_on:
+      aventure-db:
+        condition: service_healthy
       generateur-mots:
+        condition: service_healthy
+      gestion-personnage:
         condition: service_healthy
     restart: unless-stopped
     init: true
@@ -33,4 +86,5 @@ services:
         condition: service_healthy
     restart: unless-stopped
 volumes:
-  carnet-data:
+  carnet-postgres-data:
+  personnage-postgres-data:
