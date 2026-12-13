@@ -7,7 +7,7 @@ import { Objectif } from '../common/objectif.model';
 import { MaitriseScene, Scene } from '../common/scene.model';
 import { CommandeJournal, VueJournal } from '../common/journal.model';
 import { CadrageImage, Personnage } from '../common/personnage.model';
-import { SystemeJeu, DefinitionSysteme, FichePersonnage } from '../common/systeme-jeu.model';
+import { SystemeJeu, DefinitionSysteme } from '../common/systeme-jeu.model';
 import { Observable, tap } from 'rxjs';
 
 @Injectable({
@@ -101,18 +101,6 @@ export class AventureService {
 
   modifierTypePersonnage(id: string, personnageId: string, estJoueur: boolean) {
     return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/type`, { estJoueur });
-  }
-
-  apercuFiche(fiche: FichePersonnage) {
-    return this.httpClient.post<FichePersonnage>(`${this.baseUrl}/aventure/fiches/apercu`, fiche);
-  }
-
-  actualiserFiche(id: string, personnageId: string, valeurs: { niveau: number; caracteristiques: Record<string, number>; competences: Record<string, number> }) {
-    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/fiche/valeurs`, valeurs);
-  }
-
-  enregistrerFiche(id: string, personnageId: string, fiche: FichePersonnage) {
-    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/fiche`, fiche);
   }
 
   supprimerFiche(id: string, personnageId: string) {

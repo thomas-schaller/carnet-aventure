@@ -5,11 +5,15 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "configuration_generateur_mots")
 public class ConfigurationGenerateurMotsEntity {
+    // Identifiant lu et écrit par Hibernate via l’accès aux champs.
+    @SuppressWarnings("unused")
     @Id
-    private int id = 1;
+    private final int id = 1;
     @Column(length = 2000, nullable = false)
     private String url;
-    public ConfigurationGenerateurMotsEntity() { }
+    // Constructeur sans argument requis par JPA.
+    @SuppressWarnings("unused")
+    protected ConfigurationGenerateurMotsEntity() { }
     public ConfigurationGenerateurMotsEntity(String url) { this.url = url; }
     public String getUrl() { return url; }
 }

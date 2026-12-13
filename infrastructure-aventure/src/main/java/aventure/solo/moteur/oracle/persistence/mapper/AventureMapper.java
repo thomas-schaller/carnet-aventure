@@ -83,18 +83,17 @@ public class AventureMapper {
         entity.setImageX(personnage.getImageCadrage().x());
         entity.setImageY(personnage.getImageCadrage().y());
         entity.setEstJoueur(personnage.estJoueur());
-        entity.setFiche(toEntity(personnage.getFiche()));
+        var reference = personnage.getReferenceFiche();
+        if (reference != null) {
+            entity.setFicheExterneId(reference.id()); entity.setFicheExterneSysteme(reference.systemeJeu());
+            entity.setFicheExterneUrl(reference.urlService());
+        }
         entity.setName(personnage.getNom());
         entity.setDescription(personnage.getDescription());
         entity.setHistorique(new ArrayList<>(personnage.getAllHistorique()));
         entity.setInventaire(new ArrayList<>(personnage.getInventaire()));
         entity.setAventure(aventureEntity);
         return entity;
-    }
-
-    public static CommunauteEntity toEntity(Communaute communaute, AventureEntity aventureEntity) {
-
-        return toEntity(communaute, aventureEntity, p -> toEntity(p, null));
     }
 
     private static CommunauteEntity toEntity(Communaute communaute, AventureEntity aventureEntity,
@@ -182,24 +181,6 @@ public class AventureMapper {
         return scene;
     }
 
-    public static FichePersonnageEntity toEntity(FichePersonnage fiche) {
-        if (fiche == null) return null;
-        var entity = new FichePersonnageEntity();
-        entity.setCreation(fiche.getCreation());
-        entity.setCreationValidee(fiche.isCreationValidee());
-        entity.setProgression(fiche.isProgression());
-        entity.setSystemeJeu(fiche.getSystemeJeu());
-        entity.setNiveau(fiche.getNiveau());
-        entity.setCaracteristiques(new java.util.LinkedHashMap<>(fiche.getCaracteristiques()));
-        entity.setCompetences(new java.util.LinkedHashMap<>(fiche.getCompetences()));
-        return entity;
-    }
-
-    public static FichePersonnage toDomain(FichePersonnageEntity entity) {
-        return entity == null ? null : new FichePersonnage(entity.getSystemeJeu(), entity.getNiveau(),
-                entity.getCaracteristiques(), entity.getCompetences(), entity.getCreation(), entity.isCreationValidee(), entity.isProgression());
-    }
-
     public static Personnage toDomain(PersonnageEntity entity){
         if (entity == null) return null;
         Personnage personnage = new Personnage(entity.getName(), entity.getDescription());
@@ -210,7 +191,8 @@ public class AventureMapper {
                 entity.getImageZoom() == null ? 1 : entity.getImageZoom(),
                 entity.getImageX() == null ? 50 : entity.getImageX(),
                 entity.getImageY() == null ? 50 : entity.getImageY()));
-        personnage.setFiche(toDomain(entity.getFiche()));
+        if (entity.getFicheExterneId() != null) personnage.setReferenceFiche(new ReferenceFiche(
+                entity.getFicheExterneId(), entity.getFicheExterneSysteme(), entity.getFicheExterneUrl()));
         // Les anciens PJ sans fiche sont relus comme PNJ pour respecter le nouvel invariant.
         personnage.setEstJoueur(entity.isEstJoueur() && personnage.getFiche() != null);
         entity.getHistorique().forEach(personnage::ajouterHistorique);

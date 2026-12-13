@@ -1,7 +1,7 @@
 # ADR 0001 — Séparer le personnage dans l’aventure de sa fiche de jeu
 
 - Date : 2026-12-10
-- Statut : Accepté pour la séparation des responsabilités ; mise en œuvre à venir.
+- Statut : Accepté ; intégration mise en œuvre par l’[ADR 0002](0002-integrer-gestion-personnage-par-le-backend.md).
 
 ## Contexte
 

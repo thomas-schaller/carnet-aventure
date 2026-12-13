@@ -18,3 +18,7 @@ server:
 generateur:
   mot:
     url: ${GENERATEUR_MOTS_URL:http://localhost:8080}
+
+gestion:
+  personnage:
+    url: ${GESTION_PERSONNAGE_URL:http://localhost:8082}

@@ -14,6 +14,8 @@ public class PersonnageDTO {
     private String image;
     private aventure.solo.value.CadrageImage imageCadrage;
     private FichePersonnageDTO fiche;
+    private aventure.solo.model.ReferenceFiche referenceFiche;
+    private String erreurFiche;
     private boolean estJoueur;
     private String name;
 

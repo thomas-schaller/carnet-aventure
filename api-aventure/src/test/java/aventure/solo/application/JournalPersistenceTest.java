@@ -17,7 +17,6 @@ class JournalPersistenceTest {
                 .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(EntreeJournalEntity.class)
                 .addAnnotatedClass(SceneEntity.class).addAnnotatedClass(ObjectifEntity.class)
                 .addAnnotatedClass(PersonnageEntity.class).addAnnotatedClass(CommunauteEntity.class)
-                .addAnnotatedClass(FichePersonnageEntity.class)
                 .setProperty("hibernate.connection.url", "jdbc:h2:mem:journal-" + UUID.randomUUID())
                 .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");

@@ -53,10 +53,9 @@ class JournalControllerTest {
     private void initialiser() throws Exception {
         postCommande(commande("TEST_SCENE", ",\"contenu\":\"Traverser le pont\""), 200);
     }
-    private String postCommande(String corps, int statut) throws Exception {
+    private void postCommande(String corps, int statut) throws Exception {
         var response = mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(corps)).andReturn().getResponse();
         assertEquals(statut, response.getStatus(), response.getContentAsString());
-        return response.getContentAsString();
     }
     @Test
     void savesEveryKindOfEntryAndSnapshotsRelatedRandomEventsAndResumesWithoutRerolling() throws Exception {

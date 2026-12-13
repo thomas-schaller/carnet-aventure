@@ -2,17 +2,16 @@
 
 Cette application permet de créer et suivre des aventures solo avec un oracle Mythic et
 les systèmes de jeu Dungeons & Dragons 5e édition (2024) et L’Anneau Unique v2.
-Elle regroupe trois aspects :
-
-- les fiches de personnage ;
-- l’oracle ;
-- le carnet d’aventure.
+Elle gère l’oracle et le carnet d’aventure. Les fiches de personnage et les systèmes de jeu
+sont fournis par le service indépendant `gestion-personnage`, situé dans le dépôt voisin.
+Le navigateur contacte uniquement le backend du carnet, qui relaie les appels vers ce service.
 
 ## Décisions d’architecture
 
 Les décisions d’architecture sont conservées dans `documentation/adr` :
 
 - [ADR 0001 — Séparer le personnage dans l’aventure de sa fiche de jeu](documentation/adr/0001-separer-personnage-aventure-et-fiche-de-jeu.md).
+- [ADR 0002 — Intégrer gestion-personnage via le backend](documentation/adr/0002-integrer-gestion-personnage-par-le-backend.md).
 
 ## Projet
 
@@ -279,7 +278,7 @@ Le formulaire crée un personnage non-joueur, sans fiche. La case « Personnage 
 ensuite disponible sur sa carte une fois une fiche ajoutée. Le modèle impose la présence
 d’une fiche pour un personnage joueur ; il n’exige actuellement ni qu’elle soit complète,
 ni que sa création soit validée. Un personnage non-joueur peut avoir une fiche ou aucune.
-Pour supprimer la fiche d’un joueur, il faut d’abord le repasser en non-joueur.
+Pour détacher la fiche d’un joueur, il faut d’abord le repasser en non-joueur.
 
 La section Personnages propose trois onglets : « Joueurs », « Non-joueurs » et « Communautés »,
 chacun avec son compteur. Seule la liste de l’onglet sélectionné est affichée ; l’onglet
@@ -289,14 +288,14 @@ vignette du portrait avec son cadrage, le nom, un aperçu de la description, la 
 fiche et la pondération. Le bouton de détails déplie les commandes complètes du personnage
 (fiche, portrait et statut joueur). Le choix de vue est conservé pendant les changements
 d’onglet ; les joueurs conservent leur affichage en cartes. Les onglets « Joueurs » et « Non-joueurs » permettent de
-consulter et modifier les fiches ainsi que de gérer les portraits. Le formulaire d’ajout est
+consulter les fiches, reprendre les créations en cours et gérer les portraits. Le formulaire d’ajout est
 placé au début de l’onglet « Non-joueurs », avant la liste, et n’apparaît pas dans l’onglet
 « Joueurs ». Après une création, l’onglet « Non-joueurs » affiche le nouveau personnage.
 Les brouillons sont signalés ; les fiches validées n’affichent pas de mention « Fiche créée ».
 
 Dans le domaine, `Aventure.personnagesJoueurs` contient les PJ et `Aventure.groupes` contient
 les PNJ et les communautés. `modifierTypePersonnage` déplace le personnage entre ces listes
-sans changer son UUID, sa fiche, son portrait, son cadrage, son historique ni son inventaire.
+sans changer son UUID, sa référence de fiche, son portrait, son cadrage, son historique ni son inventaire.
 Le déplacement utilise l’identité du personnage ; deux personnages portant le même nom
 restent distincts. Un passage répété vers le même statut ne duplique pas le personnage.
 Les PJ restent accessibles pour modifier leur fiche ou leur image, et leurs fiches sont
@@ -427,89 +426,57 @@ Le passage en PJ rend son poids inactif ; s’il redevient PNJ, son poids préc�
 
 ## Systèmes de jeu et fiches de personnage
 
-Une nouvelle aventure doit choisir son `systemeJeu` : `ANNEAU_UNIQUE_V2` ou `DND_5E_2024`.
-Le système apparaît sous le titre dans la liste des aventures, puis à côté du titre dans le
-bandeau de l’aventure sélectionnée. Les aventures existantes restent lisibles sans système :
-la liste indique « Système de jeu non défini » et le choix se fait dans le bandeau.
-Le menu « Personnages » donne accès aux fiches ; l’entrée « Scènes » revient aux scènes de
-l’aventure sélectionnée.
+Le service `gestion-personnage` est la source des systèmes disponibles, des catalogues,
+des étapes de création, de leurs validations et des fiches finalisées. Le carnet découvre
+son API par `GET /api/v1`, puis suit les liens `systems`, `creations`, `guide`, `sheet`
+et les actions publiées. Les formulaires utilisent les schémas fournis par les guides.
+Aucun appel du navigateur n’est adressé directement au service externe.
 
-Un personnage peut être joueur (`estJoueur: true`) ou non-joueur (`false`). Ce statut se
-modifie depuis sa carte, sans remplacer sa fiche. Le formulaire de création ne propose
-pas de case joueur ; l’API accepte une création avec `estJoueur: true` si une fiche est fournie.
-Un personnage peut avoir une seule `fiche`, ou aucune (`null`). Sa fiche contient le système,
-un `niveau`, une collection de `caracteristiques` et une collection de `competences`.
-Les collections associent les identifiants du catalogue à des valeurs entières ; elles peuvent
-être complétées progressivement. La fiche doit utiliser le système de l'aventure, y compris
-pour les personnages des communautés. Un changement de système est refusé tant que des
-fiches incompatibles existent. Les personnages sont identifiés par un UUID pour modifier
-leur fiche sans dépendre de leur nom.
+Dans le bandeau, **Gestionnaire de personnages** permet de saisir son URL et de choisir
+**Enregistrer et tester la connexion / charger les systèmes**. L’adresse est enregistrée
+en base et commune à toutes les aventures. Elle prime sur `GESTION_PERSONNAGE_URL`
+ou `gestion.personnage.url`, dont la valeur initiale est `http://localhost:8082`.
+L’URL peut inclure `/api/v1` ; elle est normalisée vers l’adresse du service.
+Le port réel dépend du lancement du gestionnaire : son port par défaut est 8080,
+également utilisé par défaut par le générateur de mots. Configurer des ports distincts.
+Avec Docker, utiliser une adresse joignable depuis le conteneur du backend.
+Le service est à démarrer séparément. Chaque appel est limité à cinq secondes.
 
-### Organisation du modèle métier
+La création d’une aventure choisit un système parmi ceux annoncés par le service.
+Le carnet traduit `DND_2024` en `DND_5E_2024`, et `THE_ONE_RING_2E` en `ANNEAU_UNIQUE_V2`
+pour conserver ses identifiants de système et son moteur de résolution local.
 
-Les classes suivantes se trouvent dans `domaine-aventure`, indépendamment de l’interface
-Angular et des contrôleurs HTTP :
+**Ajouter une fiche** permet de commencer une création dans le carnet ou de rattacher
+une création/fiche existante, avec pagination. **Ouvrir la fiche** permet de reprendre les
+étapes publiées et de finaliser une création. Les choix sont envoyés avec la version
+courante ; les erreurs de validation et les conflits 409 sont affichés, les saisies restent
+présentes. Après un conflit, **Réessayer le chargement** récupère la version du service.
+Les fiches finalisées sont consultables ; leur modification n’est pas encore exposée
+par l’API du gestionnaire et n’est donc pas proposée dans le carnet.
 
-- [SystemeJeu](domaine-aventure/src/main/java/aventure/solo/value/SystemeJeu.java) définit les
-  identifiants, libellés, caractéristiques et compétences des deux systèmes.
-- [Aventure](domaine-aventure/src/main/java/aventure/solo/model/Aventure.java) porte le système
-  choisi, les groupes et la liste séparée des personnages joueurs. Elle gère les changements
-  de statut et contrôle la compatibilité des fiches des deux listes et des communautés.
-- [Personnage](domaine-aventure/src/main/java/aventure/solo/model/Personnage.java) porte le statut
-  joueur, une fiche facultative, le portrait et son cadrage, l’historique et l’inventaire.
-- [FichePersonnage](domaine-aventure/src/main/java/aventure/solo/model/FichePersonnage.java) est
-  immuable. Elle porte le système, le niveau, les résultats et les choix de création, ainsi
-  que le statut `creationValidee`.
-- [ChoixCreation](domaine-aventure/src/main/java/aventure/solo/model/creation/ChoixCreation.java)
-  conserve des collections immuables : `identite` pour les choix simples et les notes,
-  `scoresBase` pour les attributs avant bonus, `ajustements` pour les bonus, `rangs` pour
-  les rangs choisis à l’Anneau Unique et `selections` pour les listes de choix ordonnées.
-- [CatalogueCreation](domaine-aventure/src/main/java/aventure/solo/model/creation/CatalogueCreation.java)
-  contient les options de création ;
-  [ReglesCreation](domaine-aventure/src/main/java/aventure/solo/model/creation/ReglesCreation.java)
-  contrôle les choix et calcule les caractéristiques, compétences, valeurs dérivées et erreurs.
+Le personnage narratif garde son identité, sa description, son portrait, son inventaire,
+son historique, sa pondération et son rôle PJ/PNJ. Il référence une fiche externe par
+son UUID, son système et l’adresse du service d’origine. Un changement d’adresse globale
+ne redirige pas les liens déjà créés vers une autre base. Les noms locaux et ceux des
+fiches ne sont pas synchronisés automatiquement.
+**Détacher la fiche** retire uniquement ce lien, sans supprimer la fiche externe ; il faut
+repasser un PJ en PNJ avant de détacher sa fiche. Un brouillon rattaché suffit au statut
+PJ ; les tests avec résolution nécessitent une fiche finalisée.
 
-Les clés de `ChoixCreation` restent des chaînes : il n’existe pas encore de modèle de choix
-entièrement typé et distinct pour chaque système. Les informations du formulaire actuel
-sont représentées dans ces collections. Le
-[diagramme du domaine](domaine-aventure/src/main/documentation/diagrammeClass.plantuml)
-détaille les relations et les limites actuelles.
+Le backend consulte la fiche au moment d’une résolution, traduit ses valeurs pour le
+moteur D&D ou Anneau Unique, puis conserve dans le journal la référence du service,
+les valeurs utilisées, les paramètres et le résultat. Les SR Anneau Unique proviennent
+de la fiche externe. Les notes libres, les jets libres et les anciennes entrées restent
+accessibles quand le gestionnaire est indisponible. Une fiche indisponible est signalée
+sans effacer le personnage ni son rôle ; une résolution qui nécessite sa lecture échoue
+explicitement sans enregistrer une entrée partielle.
 
-### Parcours de création et règles couvertes
-
-La création utilise un parcours en trois étapes et distingue le brouillon de la fiche créée.
-Les anciennes fiches partielles restent des brouillons ; leurs scores sont conservés sans
-inventer de classe, d'historique ou de culture. Les choix sont stockés dans `creation`
-(`identite`, `scoresBase`, `ajustements`, `rangs`, `selections`). `creationValidee` ne peut être
-activé que si les contrôles du serveur passent. Les valeurs dérivées et erreurs sont recalculées.
-
-Pour D&D 2024, le parcours de personnage débutant (niveau 1) propose les 12 classes,
-16 historiques et 10 espèces du livre de base. Il vérifie la série standard, l'achat de
-27 points ou les six jets consignés de 4d6, puis les augmentations autorisées par l'historique.
-L’IHM indique les compétences acquises automatiquement par l’historique, filtre les choix de
-classe et d’espèce en excluant les doublons, et limite les expertises aux maîtrises acquises.
-Les compétences d'historique, les choix de classe, les compétences d'espèce, les expertises du
-roublard, le don Doué et les langues sont contrôlés. Les modificateurs, bonus de compétences,
-sauvegardes, points de vie initiaux et perception passive sont calculés ; les dons Vigilant et
-Robuste, la robustesse naine et l'ordre magique du clerc ou druide sont pris en compte.
-
-Pour l'Anneau Unique v2, le parcours propose les six cultures et six vocations de base.
-Les attributs sont choisis parmi les répartitions culturelles, les compétences initiales sont
-préremplies, les compétences de combat commencent aux rangs 2 et 1, et les 10 points
-d'expérience antérieure sont vérifiés avec leurs coûts successifs. Le compteur se met à jour
-à chaque modification ; les boutons et la saisie empêchent de dépasser le budget ou de
-descendre sous les rangs de base. La répartition d’attributs choisie est visible et reste
-indépendante de ce budget. Les compétences favorites,
-particularités culturelles, vertu et récompense sont conservées. Les seuils, l'Endurance,
-l'Espoir et la Parade sont calculés, avec les ajustements numériques des vertus applicables.
-Le formulaire ne demande aucun niveau global pour ce système ; l'ancien champ technique
-est conservé pour la compatibilité des données.
-
-Le contrôle automatique couvre ces règles de caractéristiques, compétences et budgets.
-Les sélections détaillées de sorts, les outils, l'équipement et les aptitudes particulières
-sont consignés à partir du livre dans des champs dédiés : leurs listes, prérequis, prix et
-effets particuliers ne sont pas tous validés automatiquement. La progression après la
-création, le multiclassage et les suppléments ne sont pas gérés par ce parcours.
+Les colonnes `fiche_externe_id`, `fiche_externe_systeme` et `fiche_externe_url` sont ajoutées
+à `personnage`, ainsi que la table `configuration_gestion_personnage`, par Hibernate.
+Les valeurs mécaniques consultées ne sont pas persistées comme fiches locales.
+Les anciennes fiches ne sont ni migrées ni réutilisées. Les anciens personnages sans
+référence externe restent présents, relus comme PNJ jusqu’au rattachement d’une nouvelle fiche.
+Les anciennes tables de fiches ne sont pas supprimées automatiquement.
 
 ### Images des personnages et communautés, et recadrage
 
@@ -541,81 +508,23 @@ pour la compatibilité des données, mais leur affichage utilise toujours l’im
 
 ### API
 
-L’éditeur permet d’ajouter, modifier ou supprimer une fiche sans supprimer le personnage.
-L’API expose :
+- `GET /configuration/gestion-personnage` : URL active et test de connexion.
+- `POST /configuration/gestion-personnage/tester` avec `{ "url": "http://localhost:8082" }` :
+  enregistrement de l’adresse et découverte des systèmes, même si le service est indisponible.
+- `GET /aventure/systemes-jeu` : systèmes annoncés par le service, adaptés aux identifiants du carnet.
+- `POST /gestion-personnage/appeler` avec `{ "method": "GET", "href": "/api/v1", "body": null }` :
+  relais JSON vers l’API configurée. Les routes et corps des actions sont fournis par le service.
+- `POST /aventure/{id}/personnage/{personnageId}/gestion-personnage/appeler` : même relais,
+  utilisant le service d’origine de la référence rattachée.
+- `PUT /aventure/{id}/personnage/{personnageId}/fiche` avec `{ "creationId": "UUID externe" }` :
+  vérification du système et rattachement, sans confondre les UUID de fiche et de personnage.
+- `DELETE /aventure/{id}/personnage/{personnageId}/fiche` : détachement, refusé pour un PJ.
+- Les routes narratives, de portrait et de changement PJ/PNJ restent disponibles.
 
-- `GET /aventure/systemes-jeu` : catalogue des champs et choix de création par système.
-- `POST /aventure/fiches/apercu` : calcul et erreurs de création, sans enregistrement.
-- `PUT /aventure/{id}/systeme-jeu` avec `{ "systemeJeu": "DND_5E_2024" }` : choix du système.
-- `POST /aventure/{id}/personnage` : ajout d'un personnage, avec ou sans `fiche`.
-- `PUT /aventure/{id}/personnage/{personnageId}/type` avec `{ "estJoueur": true }` : changement PJ/PNJ.
-- `PUT /aventure/{id}/personnage/{personnageId}/fiche` : création ou remplacement de la fiche.
-- `DELETE /aventure/{id}/personnage/{personnageId}/fiche` : suppression de la fiche, refusée pour un PJ.
-- `PUT /aventure/{id}/personnage/{personnageId}/image` : enregistrement de l’image d’origine
-  dans `image` et de son cadrage dans `imageCadrage`. Le champ `image` contient l’URL de
-  données complète (`data:image/png;base64,…`, JPEG ou WebP). Sans cadrage, le portrait est
-  recentré au zoom 1. Le même appel permet de recadrer une image existante en renvoyant
-  son original avec le nouveau cadrage, ou de la supprimer avec `{ "image": null }`.
-
-Exemple de brouillon hérité D&D (conservé sans validation de création) :
-
-```json
-{
-  "systemeJeu": "DND_5E_2024",
-  "niveau": 3,
-  "caracteristiques": { "FORCE": 16 },
-  "competences": { "ATHLETISME": 5 }
-}
-```
-
-### Persistance
-
-L’aventure et la fiche stockent leur système par identifiant d’enum. Une fiche est reliée
-au personnage par une relation un-à-un facultative avec suppression de l’ancienne fiche
-lorsqu’elle est remplacée ou retirée.
-
-`FichePersonnageEntity` conserve le niveau, le statut de validation, les caractéristiques et
-les compétences. Les choix de création sont enregistrés dans `fiche_creation_identite`,
-`fiche_creation_scores`, `fiche_creation_ajustements`, `fiche_creation_rangs` et
-`fiche_creation_selections`. L’ordre des sélections est conservé. Les erreurs et valeurs
-dérivées sont recalculées depuis les choix ; elles ne sont pas stockées séparément.
-
-L’image est stockée dans un champ texte volumineux de `PersonnageEntity` ou
-`CommunauteEntity` ; son zoom et ses positions sont stockés dans trois colonnes distinctes. Les anciennes données sans
-cadrage sont relues avec les valeurs par défaut.
-
-Les nouveaux champs et tables sont ajoutés par Hibernate au démarrage (`ddl-auto: update`).
-Aucun système n’est attribué arbitrairement aux données existantes.
-
-### Limites connues et points à clarifier
-
-- **Cohérence des brouillons à corriger.** Après modification des choix, un brouillon peut
-  conserver les caractéristiques et compétences précédemment enregistrées, alors que ses
-  valeurs dérivées utilisent déjà les nouveaux choix. Exemple reproduit : Force conservée
-  à 17 avec un modificateur recalculé pour une Force de 10. Les scores sont recalculés lors
-  de la validation de création ; le brouillon ne garantit pas encore cette cohérence.
-- **Statut joueur.** Une fiche vide ou non validée suffit actuellement à autoriser le statut
-  PJ. Exiger une fiche complète et validée constituerait une nouvelle règle métier.
-- **Détails en texte libre.** Sorts, outils, équipement et aptitudes sont conservés sans
-  contrôle exhaustif de leur contenu. `creationValidee` signifie que les contrôles
-  implémentés passent, pas que toutes les règles des ouvrages sont vérifiées.
-- **Équipement et inventaire.** Les notes d’équipement initial dans les choix de création
-  et l’inventaire du personnage sont distincts et ne sont pas synchronisés automatiquement.
-- **Évolution des règles.** Les catalogues et calculs ne sont pas versionnés dans les fiches.
-  Une modification du moteur peut changer les résultats à la relecture ou faire échouer
-  la revalidation d’une fiche précédemment acceptée.
-- **Périmètre.** Le parcours vise la création de débutants, sans progression, multiclassage
-  ni suppléments. La présence des choix dans le modèle ne garantit pas une couverture
-  exhaustive des règles des livres.
-
-### Références des catalogues
-
-Les catalogues s'appuient sur la [fiche française de l'Anneau Unique v2](https://cdn.svc.asmodee.net/production-edgefr/uploads/2024/07/esor2001fr_character_sheets.pdf)
-et les [étapes de création D&D 2024](https://www.dndbeyond.com/sources/dnd/br-2024/creating-a-character).
-Les options de classe et d'origine sont vérifiées dans les règles 2024 ; les données culturelles
-et coûts de l'Anneau Unique sont référencés dans le [guide de création Friday Knights](https://fridayknights.org.uk/the-one-ring-character-creation/).
-Les [historiques 2024 en français](https://www.aidedd.org/regles-24/origines-des-personnages/description-des-historiques/)
-complètent les quatre historiques des règles gratuites.
+Les anciennes routes `/aventure/fiches/apercu` et `/fiche/valeurs` ne sont plus proposées.
+Les erreurs métier du gestionnaire conservent leur statut et leur détail ; une panne réseau
+ou un délai dépassé produit une erreur 503. Le relais accepte uniquement les liens de l’API
+`/api/v1` du service configuré, sans suivre les redirections vers un autre service.
 
 ## L’oracle
 
@@ -646,16 +555,6 @@ son statut, son image et ses liens avec les communautés.
 API : `PUT /aventure/{id}/personnage/{personnageId}/description`,
 `POST /aventure/{id}/personnage/{personnageId}/historique` et
 `POST /aventure/{id}/personnage/{personnageId}/inventaire`, avec `{ "texte": "…" }`.
-
-### Modifier une fiche après sa création
-
-« Modifier la fiche » ouvre les valeurs actuelles : niveau, caractéristiques et compétences.
-La sauvegarde utilise `PUT /aventure/{id}/personnage/{personnageId}/fiche/valeurs` et conserve
-le système, les choix d’origine et la validation de création. Les valeurs sont conservées
-en base sans recalcul depuis le personnage débutant ; une colonne facultative `progression`
-permet de distinguer ce cas des anciennes fiches. Les limites du système restent vérifiées.
-Les bonus de compétence D&D sont des totaux modifiables ; les rangs de L’Anneau Unique restent
-compris entre 0 et 6. Les brouillons disposent d’une commande distincte « Reprendre la création ».
 
 ## Déploiement avec Docker Compose
 

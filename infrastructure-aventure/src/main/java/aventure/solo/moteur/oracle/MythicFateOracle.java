@@ -32,7 +32,7 @@ public class MythicFateOracle implements FateOracle {
         int modifier = (chaosFactor - 5) * 5;
         int result = odds.getBaseChance() + modifier;
 
-        return Math.max(1, Math.min(99, result));
+        return Math.clamp(result, 1, 99);
     }
 
     private boolean isExceptional(int roll, int chance, boolean yes) {

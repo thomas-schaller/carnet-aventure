@@ -9,10 +9,28 @@ import aventure.solo.model.creation.ReglesCreation;
 /** Fiche immuable avec choix de création et résultats calculés.
  * Les anciennes fiches restent des brouillons. Le niveau est significatif pour D&D. */
 public final class FichePersonnage {
+    private Map<String, Integer> deriveesExternes;
+    private final Long versionExterne;
+    public Long getVersionExterne() { return versionExterne; }
+    private FichePersonnage(SystemeJeu systeme, int niveau, Map<String, Integer> attributs,
+                            Map<String, Integer> competences, Map<String, Integer> derivees, boolean finalisee, Long version) {
+        this.versionExterne = version;
+        this.systemeJeu = systeme; this.niveau = niveau;
+        this.caracteristiques = Map.copyOf(attributs); this.competences = Map.copyOf(competences);
+        this.deriveesExternes = Map.copyOf(derivees); this.creation = null;
+        this.creationValidee = finalisee; this.progression = false;
+    }
+    public static FichePersonnage lectureExterne(SystemeJeu systeme, int niveau, Map<String, Integer> attributs,
+            Map<String, Integer> competences, Map<String, Integer> derivees, boolean finalisee) {
+        return new FichePersonnage(systeme, niveau, attributs, competences, derivees, finalisee, null);
+    }
+    public static FichePersonnage lectureExterne(SystemeJeu systeme, int niveau, Map<String, Integer> attributs,
+            Map<String, Integer> competences, Map<String, Integer> derivees, boolean finalisee, Long version) {
+        return new FichePersonnage(systeme, niveau, attributs, competences, derivees, finalisee, version);
+    }
     private final ChoixCreation creation;
     private final boolean creationValidee;
     private final boolean progression;
-    public boolean isProgression() { return progression; }
     private final SystemeJeu systemeJeu;
     private final int niveau;
     private final Map<String, Integer> caracteristiques;
@@ -30,6 +48,7 @@ public final class FichePersonnage {
 
     public FichePersonnage(SystemeJeu systemeJeu, int niveau, Map<String, Integer> caracteristiques,
                            Map<String, Integer> competences, ChoixCreation creation, boolean creationValidee, boolean progression) {
+        this.versionExterne = null;
         this.progression = progression;
         if (systemeJeu == null) throw new IllegalArgumentException("Le système de jeu de la fiche est obligatoire.");
         if (niveau < 1 || (systemeJeu == SystemeJeu.DND_5E_2024 && niveau > 20)) {
@@ -74,8 +93,9 @@ public final class FichePersonnage {
     public ChoixCreation getCreation() { return creation; }
     public boolean isCreationValidee() { return creationValidee; }
     public String getClasse() { return creation == null ? null : creation.choix("classe"); }
-    public List<String> getErreursCreation() { return ReglesCreation.calculer(systemeJeu, creation).erreurs(); }
+    public List<String> getErreursCreation() { return deriveesExternes != null ? List.of() : ReglesCreation.calculer(systemeJeu, creation).erreurs(); }
     public Map<String, Integer> getValeursDerivees() {
+        if (deriveesExternes != null) return deriveesExternes;
         var valeurs = new java.util.LinkedHashMap<>(ReglesCreation.calculer(systemeJeu, creation).derivees());
         if (progression) caracteristiques.forEach((nom, score) -> valeurs.put(
                 systemeJeu == SystemeJeu.DND_5E_2024 ? "MOD_" + nom : "SR_" + nom,
