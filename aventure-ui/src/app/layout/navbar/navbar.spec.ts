@@ -32,6 +32,8 @@ describe('Navbar game system', () => {
     await fixture.whenStable();
     const title = fixture.nativeElement.querySelector('h1') as HTMLElement;
     expect(title.textContent).toContain('Une aventure');
+    expect(fixture.nativeElement.querySelector('input[type="url"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('URL du gestionnaire');
     expect(title.parentElement?.querySelector('[aria-label="Système de jeu"]')?.textContent).toContain('D&D 2024');
     selectedAventure.set(undefined);
     await fixture.whenStable();

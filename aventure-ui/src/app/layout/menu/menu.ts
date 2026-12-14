@@ -22,6 +22,8 @@ export class Menu {
 
   sectionActive = computed(() => {
     const segments = this.router.parseUrl(this.url()).root.children[PRIMARY_OUTLET]?.segments;
+    if (!segments?.length && !this.aventureId()) return 'aventures';
+    if (segments?.[0]?.path === 'configuration') return 'configuration';
     if (segments?.[0]?.path !== 'aventure' || segments[1]?.path !== this.aventureId()) return null;
     if (segments[2]?.path === 'journal') return 'journal';
     if (segments[2]?.path === 'intrigues') return 'intrigues';

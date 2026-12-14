@@ -1,29 +1,24 @@
 import { Component, effect, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ChoixTablesMots } from './journal.model';
 import { GenerateurMotsStore } from './generateur-mots.store';
 
 @Component({
   selector: 'app-mots-oracle',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="flex flex-col gap-3 rounded-xl border border-theme p-4" aria-label="Mots de l’oracle">
       <p class="font-semibold">Inspiration de l’oracle</p>
-      <label class="text-sm">URL du générateur de mots
-        <input type="url" class="mt-1 block w-full rounded-lg border border-theme bg-surface p-2 text-on-surface"
-          placeholder="http://localhost:8080" [ngModel]="configuration.urlSaisie()" (ngModelChange)="configuration.urlSaisie.set($event)"
-          [disabled]="disabled() || configuration.chargement()" [ngModelOptions]="{standalone: true}">
-      </label>
-      <p class="text-xs text-muted">Adresse du service, commune à toutes les aventures et conservée après redémarrage.</p>
-      <div><button type="button" class="rounded-lg border border-theme px-4 py-2 text-muted disabled:opacity-45"
-        [disabled]="disabled() || configuration.chargement() || !configuration.urlSaisie().trim()" (click)="configuration.tester()">
-        {{ configuration.chargement() ? 'Connexion en cours…' : 'Enregistrer et tester la connexion / charger les tables' }}
-      </button></div>
-      @if (configuration.chargement()) { <p role="status">Vérification du générateur…</p> }
+      @if (configuration.chargement()) { <p role="status">Chargement des tables…</p> }
       @else if (configuration.erreur()) { <p role="alert">{{ configuration.erreur() }}</p> }
       @else if (configuration.etat(); as etat) {
-        @if (configuration.urlSaisie().trim() !== etat.url) { <p role="status">Adresse modifiée : testez la connexion pour charger ses tables.</p> }
-        @else { <p [attr.role]="etat.disponible ? 'status' : 'alert'">{{ etat.message }}</p> }
+        @if (!etat.disponible || !etat.tables.length) {
+          <p [attr.role]="etat.disponible ? 'status' : 'alert'">{{ etat.message }}</p>
+        }
+      }
+      @if (!configuration.chargement() && !configuration.peutGenerer()) {
+        <a routerLink="/configuration" class="text-sm underline">Configurer le générateur de mots</a>
       }
       <div class="flex flex-wrap items-end gap-3">
         <label class="text-sm">Table du premier mot

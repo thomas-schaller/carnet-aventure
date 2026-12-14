@@ -1,5 +1,4 @@
 import { SystemesJeuStore } from '../../common/systemes-jeu.store';
-import { ConfigurationPersonnage } from '../../personnages/configuration-personnage';
 import { ThemePicker } from '../../theme/theme-picker';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +11,7 @@ import { AventureService } from '../../aventures/aventure.service';
 import { SystemeJeu } from '../../common/systeme-jeu.model';
 @Component({
   selector: 'app-navbar',
-  imports: [ConfigurationPersonnage, ThemePicker, MatButtonModule, ReactiveFormsModule, MatFormFieldModule, MatSelectModule],
+  imports: [ThemePicker, MatButtonModule, ReactiveFormsModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './navbar.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './navbar.scss',
@@ -29,7 +28,6 @@ export class Navbar {
   error = signal('');
 
   constructor() { this.systemes.charger(); }
-  chargerSystemes() { this.systemes.charger(true); }
 
   choisirSysteme() {
     const aventure = this.aventureStore.selectedAventure();

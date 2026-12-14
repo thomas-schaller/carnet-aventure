@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -7,10 +8,10 @@ import { GenerateurMotsStore } from './generateur-mots.store';
 const base = 'http://localhost:8081/configuration/generateur-mots';
 const disponible = { url: 'http://localhost:8080', disponible: true, tables: ['description donjon', 'noms'], message: 'Connexion réussie', dateTest: '2026-12-10T12:00:00Z' };
 
-describe('Configuration du générateur de mots', () => {
+describe('Outils de génération de mots', () => {
   let http: HttpTestingController;
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [MotsOracle], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [MotsOracle], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
@@ -30,43 +31,22 @@ describe('Configuration du générateur de mots', () => {
     http.expectNone(base);
     expect(autre.nativeElement.querySelectorAll('option').length).toBe(4);
   });
-  it('saves and tests an edited URL, clears stale tables and restores generation after reconnecting', async () => {
+  it('keeps configuration controls out of the tools and links to the settings page when the service is unavailable', async () => {
     const fixture = TestBed.createComponent(MotsOracle);
-    http.expectOne(base).flush(disponible); await fixture.whenStable();
-    const configuration = TestBed.inject(GenerateurMotsStore);
-    const input = fixture.nativeElement.querySelector('input[type="url"]') as HTMLInputElement;
-    input.value = 'http://autre:9000'; input.dispatchEvent(new Event('input'));
+    http.expectOne(base).flush({ ...disponible, disponible: false, tables: [], message: 'Service indisponible' });
     await fixture.whenStable();
-    expect(configuration.tables()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('input[type="url"]')).toBeNull();
+    expect(bouton(fixture.nativeElement, 'Enregistrer et tester')).toBeUndefined();
     expect(bouton(fixture.nativeElement, 'Générer deux mots').disabled).toBe(true);
-    bouton(fixture.nativeElement, 'Enregistrer et tester').click();
-    const failed = http.expectOne(`${base}/tester`);
-    expect(failed.request.body).toEqual({ url: 'http://autre:9000' });
-    failed.flush({ ...disponible, url: 'http://autre:9000', disponible: false, tables: [], message: 'Service introuvable (HTTP 404)' });
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('404');
-    expect(bouton(fixture.nativeElement, 'Générer deux mots').disabled).toBe(true);
-    bouton(fixture.nativeElement, 'Enregistrer et tester').click();
-    http.expectOne(`${base}/tester`).flush({ ...disponible, url: 'http://autre:9000', tables: ['objets'] });
-    await fixture.whenStable();
-    expect(configuration.peutGenerer()).toBe(true);
-    const emitted = vi.fn(); fixture.componentInstance.generer.subscribe(emitted);
-    bouton(fixture.nativeElement, 'Générer deux mots').click();
-    expect(emitted).toHaveBeenCalledWith({ tableMots: 'objets', secondeTableMots: 'objets' });
+    expect(fixture.nativeElement.querySelector('a[href="/configuration"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('indisponible');
   });
-  it('reports an empty or unavailable generator and keeps the address editable after API errors', async () => {
+  it('disables generation and offers configuration when the generator has no tables or stops responding', async () => {
     const fixture = TestBed.createComponent(MotsOracle);
     http.expectOne(base).flush({ ...disponible, tables: [], message: 'Connecté, aucune table disponible.' });
     await fixture.whenStable();
     expect(bouton(fixture.nativeElement, 'Générer deux mots').disabled).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('aucune table');
-    bouton(fixture.nativeElement, 'Enregistrer et tester').click();
-    http.expectOne(`${base}/tester`).flush('Adresse invalide', { status: 400, statusText: 'Bad Request' });
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Adresse invalide');
-    expect((fixture.nativeElement.querySelector('input') as HTMLInputElement).disabled).toBe(false);
-    bouton(fixture.nativeElement, 'Enregistrer et tester').click();
-    http.expectOne(`${base}/tester`).flush(disponible); await fixture.whenStable();
     TestBed.inject(GenerateurMotsStore).signalerIndisponibilite('Service arrêté');
     await fixture.whenStable();
     expect(bouton(fixture.nativeElement, 'Générer deux mots').disabled).toBe(true);

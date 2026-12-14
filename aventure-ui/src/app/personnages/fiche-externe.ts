@@ -1,17 +1,35 @@
-import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { afterRenderEffect, ElementRef, viewChild, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Personnage } from '../common/personnage.model';
+import { DesApi } from '../common/des-api';
 import { SystemeJeu } from '../common/systeme-jeu.model';
 import { GestionPersonnageApi, Creation, Guide, Lien, messageErreur } from './gestion-personnage-api';
+import { erreursChoix } from './validation-creation';
+import { HttpErrorResponse } from '@angular/common/http';
+import { depenseExperience } from './choix-anneau-unique';
+import { nettoyerBonus, problemesBonus, problemesTirage, reprendreTirages, tiragesCaracteristiques, valeurTirage } from './caracteristiques-dnd';
+import { nettoyerDons } from './catalogues-creation';
 import { ChampFiche } from './champ-fiche';
 import { ValeurFiche } from './valeur-fiche';
+import { consigneEtape, etapeAvecChoix, regrouperEtapes, titreEtape } from './presentation-creation';
+import { EtapierCreation } from './etapier-creation';
+import { aplatirEtapes, actionsEtape, libellesGuide, objet, schemaEtape, valeursAction } from './creation-guidee';
 
 @Component({
-  selector: 'app-fiche-externe', imports: [FormsModule, ChampFiche, ValeurFiche],
+  selector: 'app-fiche-externe', imports: [FormsModule, ChampFiche, ValeurFiche, EtapierCreation],
+  styles: [`
+    .retour-erreur { padding: .85rem 1rem; border: 1px solid var(--mat-sys-error); border-radius: .6rem; color: var(--mat-sys-on-error-container); background: var(--mat-sys-error-container); }
+    .retour-erreur:focus { outline: 2px solid var(--mat-sys-error); outline-offset: 3px; }
+  `],
   template: `<section class="flex flex-col gap-4" aria-label="Fiche de personnage">
     <h3 class="text-xl">Fiche de {{ personnage().name }}</h3>
-    @if (erreur()) { <p role="alert">{{ erreur() }}</p><button type="button" (click)="charger()" [disabled]="busy()">Réessayer le chargement</button> }
+    @if (erreur() && !action()) {
+      <div #erreurChargement class="retour-erreur" role="alert" tabindex="-1">
+        <p>{{ erreur() }}</p>
+        @if (rechargementUtile()) { <button type="button" (click)="charger()" [disabled]="busy()">Réessayer le chargement</button> }
+      </div>
+    }
     @if (busy()) { <p role="status">Échange avec le gestionnaire de personnages…</p> }
     @if (creation(); as creation) {
       <p>{{ creation.name }} — {{ creation.status === 'FINALIZED' ? 'Fiche finalisée' : 'Création en cours' }}</p>
@@ -24,30 +42,61 @@ import { ValeurFiche } from './valeur-fiche';
         @if (fiche(); as fiche) { <app-valeur-fiche [value]="fiche" /> }
       } @else {
         @if (guide(); as guide) {
-          <details><summary>Options et règles de création</summary><app-valeur-fiche [value]="guide.options" /></details>
-          <details><summary>Choix déjà enregistrés</summary><app-valeur-fiche [value]="creation.data" /></details>
+          <details><summary>Options et règles de création</summary><app-valeur-fiche [value]="guide.options" [labels]="libelles()" /></details>
+          <details><summary>Choix déjà enregistrés</summary><app-valeur-fiche [value]="creation.data" [labels]="libelles()" /></details>
           @for (limitation of guide.limitations; track $index) { <p class="text-sm text-muted">{{ limitation }}</p> }
-          <label>Étape de création
-            <select class="block w-full rounded border border-theme p-2" [ngModel]="actionId()" (ngModelChange)="choisirAction($event)" [disabled]="busy()">
-              <option value="">Choisir une étape…</option>
-              @for (action of actions(); track action.id) {
-                <option [value]="action.id">{{ creation.nextActionIds.includes(action.id) ? '→ ' : '' }}{{ action.label }}</option>
-              }
-            </select>
-          </label>
+          <app-etapier-creation [steps]="parcoursAffiche()" [current]="etapeId()" [actionable]="etapesAccessibles()" [disabled]="busy()" (selectStep)="choisirEtape($event)" />
+          @if (etape(); as etape) { <h4 class="text-lg font-semibold">{{ titreEtape(etape) }}</h4>
+            @if (consigne()) { <p class="rounded-lg bg-surface p-3 text-sm">{{ consigne() }}</p> } }
+          @if (actionsEtape().length > 1) {
+            <label>Choix à renseigner
+              <select class="block w-full rounded border border-theme p-2" [ngModel]="actionId()" (ngModelChange)="choisirAction($event)" [disabled]="busy()">
+                @for (action of actionsEtape(); track action.id) { <option [value]="action.id">{{ action.id === 'save-preparation' ? 'Compléter les choix de cette étape' : action.label }}</option> }
+              </select>
+            </label>
+          }
+          @if (experience(); as e) { <p role="status">Points d’expérience dépensés : {{ e.depense }} / {{ e.budget }}. Sélectionnez les rangs finaux souhaités ; le coût de chaque augmentation est indiqué dans les listes.</p> }
+          @if (information()) { <p role="status">{{ information() }}</p> }
           @if (action(); as action) {
             <form (submit)="$event.preventDefault(); executer()" class="flex flex-col gap-3">
-              @if (action.requestSchema; as schema) {
-                <app-champ-fiche [schema]="schema" [label]="action.label" [value]="saisie()" [disabled]="busy()" (valueChange)="saisie.set($any($event))" />
+              @if (tirageAuxDes()) {
+                <section aria-label="Tirage des caractéristiques" class="rounded-lg border border-theme p-3">
+                  <p>Le carnet lance six fois quatre dés à six faces et conserve les trois meilleurs dés de chaque tirage. Aucun dé n’est à saisir à la main.</p>
+                  @if (resultatsTirage().length) {
+                    <ol class="my-2 grid gap-2 sm:grid-cols-2" aria-label="Résultats des dés">
+                      @for (tirage of resultatsTirage(); track $index) {
+                        <li>Tirage {{ $index + 1 }} : {{ tirage.des.join(' + ') }} → <strong>{{ tirage.valeur }}</strong> (trois meilleurs dés)</li>
+                      }
+                    </ol>
+                    <p>Répartissez ces résultats dans les listes des caractéristiques ci-dessous, puis choisissez les bonus d’historique.</p>
+                  }
+                  <button type="button" class="mt-2 rounded border border-theme p-2" [disabled]="busy()" (click)="lancerDes()">{{ resultatsTirage().length ? 'Relancer les dés' : 'Lancer les dés' }}</button>
+                  @if (resultatsTirage().length) { <p class="mt-1 text-sm text-muted">Relancer remplace les dés du formulaire et efface leur répartition. Les bonus sont conservés.</p> }
+                  @if (tirageLocal()) { <p class="mt-1 text-sm">Ces dés seront sauvegardés avec la fiche en cliquant sur « Enregistrer et continuer ». Quitter ou recharger avant cet enregistrement abandonne ce tirage.</p> }
+                </section>
               }
-              <button type="submit" class="rounded border border-theme p-2" [disabled]="busy() || action.available === false">{{ action.label }}</button>
+              @if (schema(); as schema) {
+                <app-champ-fiche [schema]="schema" [compact]="true" label="Choix de cette étape" [labels]="libelles()" [value]="saisie()" [disabled]="busy()" (valueChange)="modifierSaisie($any($event))" />
+              }
+              @if (problemesChoix().length) {
+                <div class="rounded-lg border border-theme p-3" role="status" id="validation-creation">
+                  <p class="font-semibold">Pour continuer, corrigez les choix suivants :</p>
+                  <ul class="ml-5 list-disc">@for (message of problemesChoix(); track $index) { <li>{{ message }}</li> }</ul>
+                </div>
+              }
+              <div #erreurFormulaire [hidden]="!erreur()" class="retour-erreur" role="alert" tabindex="-1">
+                <p class="font-semibold">L’enregistrement n’a pas abouti</p>
+                <p>{{ erreur() }}</p><p class="mt-1 text-sm">Vos choix sont conservés dans le formulaire.</p>
+                @if (rechargementUtile()) { <button type="button" (click)="charger()" [disabled]="busy()">Recharger la fiche depuis le service</button> }
+              </div>
+              <button type="submit" [attr.aria-describedby]="problemesChoix().length ? 'validation-creation' : null" class="rounded border border-theme p-2" [disabled]="busy() || action.available === false || !choixValides()">{{ action.id === 'finalize' ? 'Finaliser le personnage' : 'Enregistrer et continuer' }}</button>
             </form>
           }
         }
       }
     } @else if (guide()) {
-      <label>Nom sur la fiche<input class="block w-full rounded border border-theme p-2" [(ngModel)]="nom" [disabled]="busy()" /></label>
-      <button type="button" class="rounded border border-theme p-2" (click)="creer()" [disabled]="busy() || !nom.trim()">Commencer la création</button>
+      <p>Nom repris du carnet : <strong>{{ personnage().name }}</strong></p>
+      <button type="button" class="rounded border border-theme p-2" (click)="creer()" [disabled]="busy() || !personnage().name.trim()">Commencer la création</button>
       <h4>Rattacher une création ou une fiche existante</h4>
       <label>Personnage du gestionnaire<select class="block w-full rounded border border-theme p-2" [(ngModel)]="choixExistant" [disabled]="busy()">
         <option value="">Choisir…</option>
@@ -62,21 +111,76 @@ import { ValeurFiche } from './valeur-fiche';
 export class FicheExterne {
   aventureId = input.required<string>(); personnage = input.required<Personnage>(); systeme = input.required<SystemeJeu>();
   saved = output<void>(); cancelled = output<void>(); private api = inject(GestionPersonnageApi);
+  private des = inject(DesApi);
   busy = signal(false); erreur = signal(''); creation = signal<Creation | null>(null); guide = signal<Guide | null>(null);
+  tirageLocal = signal<number[][] | null>(null);
+  private creationAvecTirages = computed(() => {
+    const creation = this.creation(), tirages = this.tirageLocal();
+    if (!creation || !tirages) return creation;
+    const data = objet(creation.data);
+    return { ...creation, data: { ...data, donnees: { ...objet(data['donnees']), tiragesCaracteristiques: tirages } } };
+  });
+  private origineErreur = signal<'chargement' | 'operation' | null>(null);
+  private statutErreur = signal<number | null>(null);
+  private erreurFormulaire = viewChild<ElementRef<HTMLElement>>('erreurFormulaire');
+  private erreurChargement = viewChild<ElementRef<HTMLElement>>('erreurChargement');
+  rechargementUtile = computed(() => this.origineErreur() === 'chargement' || this.statutErreur() === 409);
+  etapeId = signal(''); information = signal('');
   fiche = signal<unknown>(null); existantes = signal<Creation[]>([]); actionId = signal(''); saisie = signal<Record<string, unknown>>({});
-  rattachee = signal(false); suite = signal(false); nom = ''; choixExistant = ''; private modifiee = false;
+  rattachee = signal(false); suite = signal(false); choixExistant = ''; private modifiee = false;
   private listeLien: Lien | null = null; private offset = 0;
   actions = computed(() => {
     const courantes = this.creation()?.actions ?? {};
-    return Object.values(this.guide()?.actions ?? {}).filter(a => a.id !== 'create' && courantes[a.id]).map(a => ({ ...a, ...courantes[a.id], requestSchema: a.requestSchema }));
+    return Object.values(this.guide()?.actions ?? {}).filter(a => !['create', 'set-identity', 'roll-attributes'].includes(a.id) && courantes[a.id]).map(a => ({ ...a, ...courantes[a.id], requestSchema: a.requestSchema }));
   });
+  parcours = computed(() => {
+    const steps = this.guide()?.steps ?? [];
+    return aplatirEtapes(steps).some(e => e.actionIds.includes('finalize')) ? steps
+      : [...steps, { id: 'FINALISER', label: 'Finaliser le personnage', actionIds: ['finalize'] }];
+  });
+  titreEtape = titreEtape;
+  parcoursAffiche = computed(() => regrouperEtapes(this.parcours(), this.guide()?.system));
+  consigne = computed(() => consigneEtape(this.etapeId(), this.guide(), this.creation(), this.libelles()));
+  etapes = computed(() => aplatirEtapes(this.parcours()));
+  etape = computed(() => this.etapes().find(e => e.id === this.etapeId()));
+  etapesAccessibles = computed(() => this.etapes().filter(e => etapeAvecChoix(e, this.actions(), this.guide(), this.creation())).map(e => e.id));
+  actionsEtape = computed(() => this.etape() ? actionsEtape(this.etape()!, this.actions()) : this.actions());
   action = computed(() => this.actions().find(a => a.id === this.actionId()));
-  constructor() { effect(() => { this.personnage(); this.aventureId(); this.systeme(); untracked(() => this.charger()); }); }
+  tirageAuxDes = computed(() => this.creation()?.system === 'DND_2024' && this.actionId() === 'set-attributes' && objet(this.saisie()['dnd'])['methode'] === 'TIRAGE_AUX_DES');
+  resultatsTirage = computed(() => tiragesCaracteristiques(this.creationAvecTirages()).map(des => ({ des, valeur: valeurTirage(des) })));
+  schema = computed(() => this.action() ? schemaEtape(this.action()!, this.etapeId(), this.guide(), this.creationAvecTirages(), this.saisie()) : undefined);
+  experience = computed(() => this.actionId() === 'choose-experience' ? depenseExperience(this.guide(), this.creation(), this.saisie()) : null);
+  problemesChoix = computed(() => {
+    const messages = erreursChoix(this.schema(), this.saisie(), '', this.libelles()).map(e => e.message);
+    if (this.actionId() === 'set-attributes') {
+      messages.push(...problemesTirage(this.saisie(), this.creationAvecTirages()));
+      if (this.creation()?.system === 'DND_2024') messages.push(...problemesBonus(this.saisie(), this.schema()));
+    }
+    const e = this.experience();
+    if (e && e.depense !== e.budget) messages.push(e.depense < e.budget
+      ? `Expérience : dépensez encore ${e.budget - e.depense} point(s) (${e.depense} sur ${e.budget} dépensés).`
+      : `Expérience : retirez ${e.depense - e.budget} point(s) de vos choix (${e.depense} pour un budget de ${e.budget}).`);
+    if (this.action()?.available === false) {
+      const manques = objet(this.creation()?.data)['elementsManquants'];
+      messages.push(...(Array.isArray(manques) && manques.length ? manques.map(String) : ['Cette action n’est pas encore disponible. Complétez les étapes de création précédentes.']));
+    }
+    return [...new Set(messages)];
+  });
+  choixValides = computed(() => this.problemesChoix().length === 0);
+  libelles = computed(() => libellesGuide(this.guide()));
+  constructor() {
+    effect(() => { this.personnage(); this.aventureId(); this.systeme(); untracked(() => this.charger()); });
+    afterRenderEffect(() => {
+      if (!this.erreur()) return;
+      const element = (this.erreurFormulaire() ?? this.erreurChargement())?.nativeElement;
+      element?.focus(); element?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    });
+  }
   private contexte() { return { aventure: this.aventureId(), personnage: this.personnage().id! }; }
   private appeler<T>(lien: Lien, body?: unknown) { return firstValueFrom(this.api.appeler<T>(lien, body, this.contexte())); }
   async charger() {
     if (this.busy()) return;
-    this.busy.set(true); this.erreur.set(''); this.nom = this.personnage().name;
+    this.busy.set(true); this.erreur.set('');
     try {
       const reference = this.personnage().referenceFiche;
       if (reference) {
@@ -96,7 +200,7 @@ export class FicheExterne {
         this.guide.set(guide); this.listeLien = guide.links['creations']; this.offset = 0;
         await this.lister(false);
       }
-    } catch (erreur) { this.erreur.set(messageErreur(erreur)); }
+    } catch (erreur) { this.signalerErreur(erreur, 'chargement'); }
     finally { this.busy.set(false); }
   }
   private async lister(ajouter: boolean) {
@@ -107,20 +211,90 @@ export class FicheExterne {
     this.suite.set(page.items.length === 20); this.offset += page.items.length;
   }
   async chargerSuite() { await this.operation(() => this.lister(true)); }
-  private async recevoir(creation: Creation) {
+  private async recevoir(creation: Creation, reprendreNom = true) {
+    if (creation.status !== 'FINALIZED' && !creation.name.trim() && reprendreNom) {
+      const nommer = creation.actions['set-identity'];
+      if (nommer) {
+        await this.appeler(nommer, { ...nommer.defaults, name: this.personnage().name.trim() });
+        await this.recevoir(await this.appeler<Creation>(creation.links['self']), false);
+        this.modifiee = true;
+        return;
+      }
+    }
     this.creation.set(creation);
+    this.tirageLocal.set(null);
     if (creation.status === 'FINALIZED') {
       this.actionId.set(''); this.fiche.set(await this.appeler(creation.links['sheet']));
     } else {
       this.guide.set(await this.appeler<Guide>(creation.links['guide']));
-      this.choisirAction(creation.nextActionIds[0] ?? '');
+      const prochaine = this.etapes().find(e => e.id === creation.nextStep);
+      if (prochaine && actionsEtape(prochaine, this.actions()).length) this.choisirEtape(prochaine.id);
+      else {
+        const recommandee = creation.nextActionIds.find(id => this.actions().some(a => a.id === id && a.available !== false))
+          ?? this.actions().find(a => a.id === 'finalize' && a.available !== false)?.id;
+        const etape = this.etapes().find(e => actionsEtape(e, this.actions()).some(a => a.id === recommandee));
+        if (etape) this.choisirEtape(etape.id);
+        else { this.etapeId.set(''); this.choisirAction(recommandee ?? (this.actions().find(a => a.id === 'finalize' && a.available !== false)?.id ?? '')); }
+      }
     }
   }
-  choisirAction(id: string) { this.actionId.set(id); this.saisie.set({ ...(this.action()?.defaults ?? {}) }); }
+  choisirEtape(id: string) {
+    const etape = this.etapes().find(e => e.id === id); if (!etape) return;
+    const actions = actionsEtape(etape, this.actions()); if (!actions.length) return;
+    this.etapeId.set(id); this.information.set('');
+    const data = objet(this.creation()?.data);
+    const recommandee = id === 'NOM_AGE' && this.creation()?.name.trim() && !objet(data['donnees'])['age'] ? 'set-age'
+      : id === 'VOCATION' && objet(data['origin'])['calling'] ? 'choose-calling-skills' : undefined;
+    this.choisirAction(actions.find(a => a.id === recommandee)?.id ?? actions.find(a => a.id === 'set-attributes')?.id ?? actions[0].id);
+  }
+  choisirAction(id: string) {
+    this.erreur.set(''); this.information.set('');
+    this.actionId.set(id);
+    this.saisie.set(this.action() ? valeursAction(this.action()!, this.creationAvecTirages(), this.guide()) : {});
+  }
+  modifierSaisie(valeur: Record<string, unknown>) {
+    const preparation = objet(valeur['preparation']);
+    const identite = objet(preparation['identite']);
+    if (typeof identite['genre'] === 'string' && !identite['genre'].trim()) {
+      valeur = { ...valeur, preparation: { ...preparation, identite: { ...identite, genre: null } } };
+    }
+    if (this.creation()?.system === 'THE_ONE_RING_2E' && this.actionId() === 'choose-skills' && valeur['primaryCombat'] !== this.saisie()['primaryCombat'] && valeur['secondaryCombat'] === valeur['primaryCombat']) {
+      valeur = { ...valeur, secondaryCombat: undefined };
+    }
+    if (valeur['vertu']) {
+      const v = objet(valeur['vertu']);
+      valeur = { ...valeur, vertu: { ...v, favorites: v['vertu'] === 'MASTERY' ? v['favorites'] ?? [] : [], seuil: v['vertu'] === 'PROWESS' ? v['seuil'] : null } };
+    }
+    if (valeur['recompense']) {
+      const r = objet(valeur['recompense']);
+      if (r['recompense'] !== objet(this.saisie()['recompense'])['recompense']) valeur = { ...valeur, recompense: { ...r, cible: undefined, arme: null } };
+      else if (r['cible'] !== 'ARME') valeur = { ...valeur, recompense: { ...r, arme: null } };
+    }
+    this.saisie.set(reprendreTirages(nettoyerBonus(nettoyerDons(valeur)), this.creationAvecTirages()));
+  }
+  async lancerDes() {
+    if (!this.tirageAuxDes()) return;
+    const saisie = this.saisie();
+    await this.operation(async () => {
+      let tirages: number[][];
+      try { tirages = await firstValueFrom(this.des.tirerCaracteristiques(this.aventureId(), this.personnage().id!)); }
+      catch (erreur) {
+        if (erreur instanceof HttpErrorResponse && erreur.status === 404) throw new Error('La route de tirage du carnet est introuvable. Mettez à jour le serveur du carnet puis réessayez.');
+        if (erreur instanceof HttpErrorResponse && (erreur.status === 0 || erreur.status >= 500)) throw new Error('Le carnet n’a pas pu lancer les dés. Vérifiez la connexion au carnet puis réessayez ; vos choix sont conservés.');
+        throw erreur;
+      }
+      this.tirageLocal.set(tirages);
+      const repartition = this.etapes().find(e => e.id === 'ATTRIBUER_VALEURS' && actionsEtape(e, this.actions()).some(a => a.id === 'set-attributes'));
+      if (repartition) this.etapeId.set(repartition.id);
+      this.choisirAction('set-attributes');
+      this.saisie.set(reprendreTirages({ ...this.saisie(), dnd: { ...objet(saisie['dnd']), methode: 'TIRAGE_AUX_DES', scores: {} } }, this.creationAvecTirages()));
+      this.information.set('Le carnet a lancé les dés. Attribuez les six résultats, puis enregistrez la répartition.');
+    });
+  }
   async creer() {
     await this.operation(async () => {
       const action = this.guide()!.actions['create'];
-      const creation = await this.appeler<Creation>(action, { ...action.defaults, name: this.nom.trim() });
+      const creation = await this.appeler<Creation>(action, { ...action.defaults, name: this.personnage().name.trim() });
       this.creation.set(creation); this.modifiee = true;
       // Conserver l'identifiant même si le rattachement échoue : une reprise ne recrée pas la fiche.
       await firstValueFrom(this.api.rattacher(this.aventureId(), this.personnage().id!, creation.id));
@@ -135,18 +309,26 @@ export class FicheExterne {
     });
   }
   async executer() {
-    const action = this.action(); if (!action || action.available === false) return;
-    const body = { ...this.saisie(), ...action.defaults };
+    const action = this.action(); if (!action || action.available === false || !this.choixValides()) return;
+    const body = reprendreTirages(nettoyerBonus({ ...this.saisie(), ...action.defaults }), this.creationAvecTirages());
+    const etapeAvant = this.etapeId(); this.information.set('');
     await this.operation(async () => {
       await this.appeler(action, body); this.modifiee = true;
       await this.recevoir(await this.appeler<Creation>(this.creation()!.links['self']));
+      if (etapeAvant && this.etapeId() === etapeAvant && this.creation()?.status !== 'FINALIZED') {
+        this.information.set('Les choix sont enregistrés. Cette étape demande encore des informations avant de poursuivre.');
+      }
     });
     // Une erreur conserve les saisies ; une actualisation explicite recharge la version en cas de conflit.
+  }
+  private signalerErreur(erreur: unknown, origine: 'chargement' | 'operation') {
+    this.origineErreur.set(origine); this.statutErreur.set(erreur instanceof HttpErrorResponse ? erreur.status : null);
+    this.erreur.set(messageErreur(erreur));
   }
   fermer() { if (this.modifiee) this.saved.emit(); else this.cancelled.emit(); }
   private async operation(action: () => Promise<void>) {
     if (this.busy()) return;
     this.busy.set(true); this.erreur.set('');
-    try { await action(); } catch (erreur) { this.erreur.set(messageErreur(erreur)); } finally { this.busy.set(false); }
+    try { await action(); } catch (erreur) { this.signalerErreur(erreur, 'operation'); } finally { this.busy.set(false); }
   }
 }

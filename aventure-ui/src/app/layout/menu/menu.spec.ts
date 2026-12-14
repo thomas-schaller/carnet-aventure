@@ -19,6 +19,7 @@ describe('Menu navigation', () => {
       imports: [Layout],
       providers: [
         provideRouter([
+          { path: 'configuration', component: Page },
           { path: 'aventure/:id/journal', component: Page },
           { path: 'aventure/:id/intrigues', component: Page },
           { path: 'aventure/:id/personnages', component: Page },
@@ -69,25 +70,44 @@ describe('Menu navigation', () => {
     expect(scenes.getAttribute('aria-current')).toBe('page');
   });
 
-  it('disables the links without an adventure and updates their destinations when selection changes', async () => {
+  it('shows adventures and configuration without selection, then hides adventures when a selection exists', async () => {
     const fixture = TestBed.createComponent(Layout);
     await fixture.whenStable();
-    const scenes = link(fixture.nativeElement, 'Scènes');
-    const personnages = link(fixture.nativeElement, 'Personnages');
-    const intrigues = link(fixture.nativeElement, 'Intrigues');
-    expect(scenes.hasAttribute('href')).toBe(false);
-    expect(personnages.getAttribute('aria-disabled')).toBe('true');
-    expect(intrigues.hasAttribute('href')).toBe(false);
-    expect(intrigues.getAttribute('aria-disabled')).toBe('true');
+    const destinations = () => Array.from(fixture.nativeElement.querySelectorAll('nav a')).map(a => (a as HTMLAnchorElement).getAttribute('href'));
+    expect(destinations()).toEqual(['/', '/configuration']);
+    expect(fixture.nativeElement.querySelector('[aria-disabled]')).toBeNull();
     selectedAventure.set({ id: 'aventure-2' });
     await fixture.whenStable();
-    expect(scenes.getAttribute('href')).toBe('/aventure/aventure-2');
-    expect(personnages.getAttribute('href')).toBe('/aventure/aventure-2/personnages');
-    expect(intrigues.getAttribute('href')).toBe('/aventure/aventure-2/intrigues');
-    expect(personnages.hasAttribute('aria-disabled')).toBe(false);
+    expect(destinations()).toEqual(['/aventure/aventure-2', '/aventure/aventure-2/intrigues', '/aventure/aventure-2/personnages', '/aventure/aventure-2/journal', '/configuration']);
+    const scenes = link(fixture.nativeElement, 'Scènes');
+    selectedAventure.set({ id: 'aventure-3' });
+    await fixture.whenStable();
+    expect(scenes.getAttribute('href')).toBe('/aventure/aventure-3');
     selectedAventure.set(undefined);
     await fixture.whenStable();
-    expect(personnages.hasAttribute('href')).toBe(false);
-    expect(intrigues.hasAttribute('href')).toBe(false);
+    expect(destinations()).toEqual(['/', '/configuration']);
+    expect(scenes.isConnected).toBe(false);
+  });
+
+  it('keeps configuration reachable and active with or without a selected adventure', async () => {
+    const fixture = TestBed.createComponent(Layout);
+    const router = TestBed.inject(Router);
+    await fixture.whenStable();
+    expect(link(fixture.nativeElement, 'Aventures').getAttribute('href')).toBe('/');
+    link(fixture.nativeElement, 'Configuration').click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/configuration');
+    expect(link(fixture.nativeElement, 'Configuration').getAttribute('aria-current')).toBe('page');
+    link(fixture.nativeElement, 'Aventures').click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/');
+    expect(link(fixture.nativeElement, 'Aventures').getAttribute('aria-current')).toBe('page');
+    link(fixture.nativeElement, 'Configuration').click();
+    await fixture.whenStable();
+    selectedAventure.set({ id: 'aventure-1' });
+    await fixture.whenStable();
+    expect(link(fixture.nativeElement, 'Configuration').getAttribute('aria-current')).toBe('page');
+    expect(link(fixture.nativeElement, 'Scènes').hasAttribute('aria-current')).toBe(false);
+    expect(link(fixture.nativeElement, 'Aventures')).toBeUndefined();
   });
 });

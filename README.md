@@ -185,20 +185,32 @@ listes de valeurs autorisées.
 Les anciens endpoints oracle et événements restent disponibles ; les opérations de la
 vue Journal passent par les nouveaux endpoints pour être historisées.
 
-Le bloc « Inspiration de l’oracle » permet de saisir l’adresse du générateur. Le bouton
-**Enregistrer et tester la connexion / charger les tables** enregistre l’URL, vérifie le
-service et récupère sa liste de tables. Le même réglage est disponible à l’initialisation,
-dans le journal et dans les formulaires de scène. Il est commun à toutes les aventures,
-partagé entre les blocs de l’interface et conservé en base dans `configuration_generateur_mots`.
+L’entrée **Configuration** du menu ouvre `/configuration`. Cette page reste accessible
+sans aventure sélectionnée et regroupe les réglages du générateur de mots et du gestionnaire
+de personnages. Sans aventure sélectionnée, le menu propose **Aventures** et **Configuration**.
+L’entrée Aventures revient à la liste et disparaît lorsqu’une aventure est sélectionnée ;
+les sections Scènes, Intrigues, Personnages et Journal la remplacent. Configuration reste
+accessible sans perdre la sélection. Le logo et le titre du bandeau sont centrés ; les
+commandes d’apparence et de sortie de l’aventure sont regroupées séparément.
+
+Dans la section **Générateur de mots**, **Enregistrer et tester la connexion / charger les
+tables** enregistre l’URL, vérifie le service et récupère sa liste de tables. L’adresse est
+commune à toutes les aventures et conservée en base dans `configuration_generateur_mots`.
 La dernière URL enregistrée est prioritaire sur `generateur.mot.url` ou la variable
 `GENERATEUR_MOTS_URL`, qui définissent l’adresse initiale (par défaut `http://localhost:8080`).
 
-Une première vérification est lancée à l’ouverture du bloc. Un changement d’adresse bloque
-les anciens choix jusqu’au prochain test. Une réponse vide est signalée comme une connexion
-réussie sans tables ; une erreur réseau, un délai dépassé, une réponse invalide ou un service
-introuvable (404) est affiché explicitement. La génération est alors désactivée ; le bouton
-de connexion permet de réessayer. Les mots et les textes déjà saisis sont conservés.
-Même si un test échoue, l’adresse valide saisie reste enregistrée pour pouvoir être retestée.
+Une première vérification est lancée à l’ouverture des réglages ou des outils de mots.
+Modifier l’adresse dans le formulaire ne change pas le service actif avant enregistrement.
+Une réponse vide est signalée comme une connexion réussie sans tables ; une erreur réseau,
+un délai dépassé, une réponse invalide ou un service introuvable (404) est affiché
+explicitement. La génération est alors désactivée ; la page Configuration permet de
+réessayer. Même si un test échoue, l’adresse valide reste enregistrée pour pouvoir être
+retestée, et les saisies restent disponibles après une erreur.
+
+Le journal et les formulaires de scène conservent uniquement les sélecteurs de tables,
+le bouton de génération et les mots tirés. Si le service est indisponible, un lien permet
+d’ouvrir Configuration. Les nouveaux réglages sont partagés entre les outils de mots
+sans recharger l’application. Les mots et les textes déjà saisis sont conservés.
 
 API de configuration :
 
@@ -432,7 +444,14 @@ son API par `GET /api/v1`, puis suit les liens `systems`, `creations`, `guide`, 
 et les actions publiées. Les formulaires utilisent les schémas fournis par les guides.
 Aucun appel du navigateur n’est adressé directement au service externe.
 
-Dans le bandeau, **Gestionnaire de personnages** permet de saisir son URL et de choisir
+Le lancer des dés reste dans le carnet, y compris pendant la création D&D.
+« Tirage aux dés → Lancer les dés » appelle le moteur local pour produire six jets
+de quatre d6. Le bouton ne contacte pas `gestion-personnage`. Les résultats et leur
+répartition sont ensuite transmis ensemble au gestionnaire pour validation et
+persistance, via « Enregistrer et continuer ». Avant cet enregistrement, le tirage
+reste dans le formulaire et se perd si l’utilisateur quitte ou recharge la page.
+
+Dans **Configuration → Gestionnaire de personnages**, le formulaire permet de saisir son URL et de choisir
 **Enregistrer et tester la connexion / charger les systèmes**. L’adresse est enregistrée
 en base et commune à toutes les aventures. Elle prime sur `GESTION_PERSONNAGE_URL`
 ou `gestion.personnage.url`, dont la valeur initiale est `http://localhost:8082`.
@@ -448,7 +467,31 @@ pour conserver ses identifiants de système et son moteur de résolution local.
 
 **Ajouter une fiche** permet de commencer une création dans le carnet ou de rattacher
 une création/fiche existante, avec pagination. **Ouvrir la fiche** permet de reprendre les
-étapes publiées et de finaliser une création. Les choix sont envoyés avec la version
+étapes publiées et de finaliser une création. Un étapier regroupe les choix du système en grandes rubriques aux noms courts,
+avec les champs du choix en cours et un bouton **Enregistrer et continuer**. Les profils
+d’attributs de l’Anneau Unique sont proposés sous forme de cartes sélectionnables avec
+leurs valeurs de Corps, Cœur et Esprit. Les particularités se choisissent en cochant exactement
+deux propositions de la culture. Les compétences de combat sont filtrées, avec un choix
+secondaire distinct du principal. Pour D&D, les acquisitions fixes de l’historique sont
+automatiques et seuls les outils, instruments ou autres précisions nécessaires sont demandés.
+Les bonus d’historique D&D se choisissent dans des listes **Aucun bonus**, **+1**, **+2**.
+Les répartitions **+2/+1** et **+1/+1/+1** sont acceptées ; pour la première, laisser
+la troisième caractéristique sur **Aucun bonus**. Les bonus nuls ou vides ne sont pas
+envoyés au gestionnaire, et une répartition incorrecte est expliquée avant enregistrement.
+À la fin du parcours, les bottes d’armes sont limitées aux armes maîtrisées par la
+classe et l’ordre choisi. Les expertises proposent les compétences déjà acquises,
+y compris par l’espèce et les dons. Les nouveaux choix de compétences et d’outils
+excluent les maîtrises déjà enregistrées. Chaque liste respecte son quota ; un ancien
+choix devenu invalide reste visible et décochable pour permettre son remplacement.
+Les langues D&D distinguent les deux langues standard de départ des langues
+automatiques de la classe. Le roublard connaît le commun et l’argot des voleurs,
+choisit deux langues standard, puis une seule langue supplémentaire différente
+des quatre déjà acquises. La liste supplémentaire retire ces doublons et rappelle
+les langues déjà connues.
+Les libellés utilisent les traductions du guide. Les lots d’équipement affichent leur
+contenu et leur or ; les choix de règles se font depuis les catalogues, y compris les
+ennemis jurés. Le nom est repris du personnage du carnet. Les descriptions narratives
+restent modifiables mais sont facultatives et ne bloquent pas la finalisation. Les choix sont envoyés avec la version
 courante ; les erreurs de validation et les conflits 409 sont affichés, les saisies restent
 présentes. Après un conflit, **Réessayer le chargement** récupère la version du service.
 Les fiches finalisées sont consultables ; leur modification n’est pas encore exposée
@@ -509,6 +552,9 @@ pour la compatibilité des données, mais leur affichage utilise toujours l’im
 ### API
 
 - `GET /configuration/gestion-personnage` : URL active et test de connexion.
+- `POST /aventure/{id}/personnage/{personnageId}/tirages-caracteristiques` : six jets
+  de quatre d6 générés par le carnet pour un personnage d’une aventure D&D ; réponse
+  sous forme de six listes de quatre entiers. Aucun appel au gestionnaire.
 - `POST /configuration/gestion-personnage/tester` avec `{ "url": "http://localhost:8082" }` :
   enregistrement de l’adresse et découverte des systèmes, même si le service est indisponible.
 - `GET /aventure/systemes-jeu` : systèmes annoncés par le service, adaptés aux identifiants du carnet.
@@ -606,7 +652,7 @@ pendant la compilation ; le navigateur peut toujours les charger, avec une polic
 
 Le générateur est joint depuis l’API sur `http://generateur-mots:8080`. **Si une URL avait
 été enregistrée dans le carnet avant migration**, elle reste prioritaire : remplacer son
-ancienne valeur `localhost` par `http://generateur-mots:8080` dans « Inspiration de l’oracle »,
+ancienne valeur `localhost` par `http://generateur-mots:8080` dans « Configuration → Générateur de mots »,
 puis utiliser le bouton de test. `localhost` dans un conteneur désigne ce même conteneur.
 Les catégories sont incluses dans l’image du générateur. Après une modification de ses
 fichiers `categories/`, reconstruire son image et recréer son conteneur.
@@ -615,7 +661,7 @@ Le gestionnaire est joint sur `http://gestion-personnage:8080`. Les deux Postgre
 joints sur `personnage-db:5432` (base `gestion_personnage`) et `aventure-db:5432`
 (base `carnet_aventure`), à l’intérieur du réseau Compose. Ces services ne publient aucun
 port hôte. Une URL du gestionnaire déjà enregistrée dans le carnet reste prioritaire sur
-la variable d’environnement : la mettre à jour dans « Gestionnaire de personnages » si
+la variable d’environnement : la mettre à jour dans « Configuration → Gestionnaire de personnages » si
 elle pointe encore vers `localhost`.
 
 ### Données et maintenance

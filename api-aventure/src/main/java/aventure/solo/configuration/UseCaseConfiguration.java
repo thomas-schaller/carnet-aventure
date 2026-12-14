@@ -12,6 +12,10 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class UseCaseConfiguration {
     @Bean
+    public TirerCaracteristiquesUseCase tirerCaracteristiquesUseCase(AventureRepository repository) {
+        return new TirerCaracteristiquesUseCase(repository);
+    }
+    @Bean
     public ModifierInformationsPersonnageUseCase modifierInformationsPersonnageUseCase(AventureRepository repository) {
         return new ModifierInformationsPersonnageUseCase(repository);
     }

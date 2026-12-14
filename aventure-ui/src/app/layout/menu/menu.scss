@@ -1,7 +1,7 @@
 .menu-link {
   transition: background-color 150ms ease;
 
-  &:not(.menu-item-disabled):hover,
+  &:hover,
   &:focus-visible {
     background-color: var(--mat-sys-secondary-container);
   }
@@ -16,8 +16,4 @@
     color: var(--mat-sys-on-secondary-container);
   }
 
-  &.menu-item-disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
 }
