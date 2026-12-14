@@ -450,6 +450,9 @@ de quatre d6. Le bouton ne contacte pas `gestion-personnage`. Les résultats et 
 répartition sont ensuite transmis ensemble au gestionnaire pour validation et
 persistance, via « Enregistrer et continuer ». Avant cet enregistrement, le tirage
 reste dans le formulaire et se perd si l’utilisateur quitte ou recharge la page.
+Chaque résultat apparaît avec son numéro de tirage, y compris lorsque plusieurs
+tirages ont la même valeur. Un tirage affecté disparaît des listes des autres
+caractéristiques ; revenir à **Choisir…** le rend disponible pour une autre affectation.
 
 Dans **Configuration → Gestionnaire de personnages**, le formulaire permet de saisir son URL et de choisir
 **Enregistrer et tester la connexion / charger les systèmes**. L’adresse est enregistrée

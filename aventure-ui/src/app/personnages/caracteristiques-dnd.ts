@@ -36,7 +36,8 @@ export function configurerCaracteristiques(schema: Schema, creation: Creation | 
   if (!scores || methode !== 'TIRAGE_AUX_DES') return;
   const tirages = tiragesCaracteristiques(creation);
   scores['x-hidden'] = !tirages.length;
-  scores.description = 'Attribuez les six résultats aux caractéristiques, avant les bonus d’historique. Chaque résultat doit être utilisé une fois ; une valeur obtenue plusieurs fois peut être utilisée autant de fois.';
+  scores.description = 'Attribuez chaque tirage à une caractéristique, avant les bonus d’historique. Les tirages de même valeur restent distincts grâce à leur numéro. Un tirage attribué disparaît des autres listes ; choisissez « Choisir… » pour le libérer.';
+  scores['x-roll-values'] = tirages.map(valeurTirage);
   const noms = scores.propertyNames?.enum?.map(String) ?? Object.keys(scores.properties ?? {});
   const valeurs = [...new Set(tirages.map(valeurTirage))];
   scores.properties = Object.fromEntries(noms.map(nom => [nom, { type: 'integer', enum: valeurs }]));

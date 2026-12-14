@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { erreursChoix } from './validation-creation';
 import { Schema, libelleChamp } from './gestion-personnage-api';
@@ -8,7 +8,21 @@ import { Schema, libelleChamp } from './gestion-personnage-api';
   selector: 'app-champ-fiche', imports: [FormsModule],
   styles: [`:host { display: block; } input, select, textarea { width: 100%; padding: .5rem; border: 1px solid var(--mat-sys-outline); border-radius: .4rem; } fieldset { padding: .75rem; margin-block: .5rem; } label { display: block; margin-block: .5rem; } input[type=checkbox] { width: auto; } .choix-case { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: .5rem; padding: .5rem; } .choix-selectionne { background: var(--mat-sys-secondary-container); border-color: var(--mat-sys-primary); }`],
   template: `@if (schema().description) { <p class="mb-2 text-sm text-muted">{{ schema().description }}</p> }
-    @if (type() === 'object' && compact() && champs().length === 1 && !carteLibre()) {
+    @if (schema()['x-roll-values']) {
+      <fieldset [disabled]="disabled()"><legend>{{ label() }}</legend>
+        @for (champ of champs(); track champ.nom) {
+          <label>{{ libelle(champ.nom) }}
+            <select [ngModel]="affectationsTirages()[champ.nom]" (ngModelChange)="affecterTirage(champ.nom, $event)" [disabled]="disabled()"
+              [attr.aria-invalid]="affectationsTirages()[champ.nom] === undefined ? true : null" [ngModelOptions]="{standalone: true}">
+              <option [ngValue]="undefined">Choisir…</option>
+              @for (tirage of tiragesDisponibles(champ.nom); track tirage.index) {
+                <option [ngValue]="tirage.index">{{ tirage.valeur }} — tirage {{ tirage.index + 1 }}</option>
+              }
+            </select>
+          </label>
+        }
+      </fieldset>
+    } @else if (type() === 'object' && compact() && champs().length === 1 && !carteLibre()) {
       @for (champ of champs(); track champ.nom) {
         <app-champ-fiche [schema]="champ.schema" [compact]="true" [obligatoire]="schema().required?.includes(champ.nom) ?? false" [labels]="labels()" [label]="champ.schema.title ?? libelle(champ.nom)"
           [value]="objet()[champ.nom]" [disabled]="disabled()" (valueChange)="changer(champ.nom, $event)" />
@@ -103,6 +117,41 @@ export class ChampFiche {
   type = computed(() => { const type = this.schema().type; return Array.isArray(type) ? type.find(t => t !== 'null') : type; });
   objet = computed(() => this.value() && typeof this.value() === 'object' && !Array.isArray(this.value()) ? this.value() as Record<string, unknown> : {});
   liste = computed(() => Array.isArray(this.value()) ? this.value() as unknown[] : []);
+  private tiragesPreferes = signal<Record<string, number>>({});
+  affectationsTirages = computed(() => {
+    const valeurs = this.schema()['x-roll-values'] ?? [], scores = this.objet(), preferes = this.tiragesPreferes();
+    const affectations: Record<string, number> = {}, utilises = new Set<number>();
+    // Garder les numéros choisis même lorsque plusieurs tirages ont la même valeur.
+    for (const [nom, index] of Object.entries(preferes)) {
+      if (scores[nom] !== undefined && valeurs[index] === scores[nom] && !utilises.has(index)) {
+        affectations[nom] = index; utilises.add(index);
+      }
+    }
+    // Une fiche sauvegardée contient les scores : retrouver leurs occurrences disponibles.
+    for (const { nom } of this.champs()) {
+      if (affectations[nom] !== undefined || scores[nom] === undefined) continue;
+      const index = valeurs.findIndex((v, i) => v === scores[nom] && !utilises.has(i));
+      if (index >= 0) { affectations[nom] = index; utilises.add(index); }
+    }
+    return affectations;
+  });
+  tiragesDisponibles(nom: string) {
+    const affectations = this.affectationsTirages(), utilises = new Set(Object.values(affectations));
+    return (this.schema()['x-roll-values'] ?? []).map((valeur, index) => ({ valeur, index }))
+      .filter(t => !utilises.has(t.index) || affectations[nom] === t.index);
+  }
+  affecterTirage(nom: string, index: number | undefined) {
+    if (this.disabled()) return;
+    const affectations = { ...this.affectationsTirages() }, scores = { ...this.objet() };
+    if (index === undefined) { delete affectations[nom]; delete scores[nom]; }
+    else {
+      const tirage = this.tiragesDisponibles(nom).find(t => t.index === index);
+      if (!tirage) return;
+      affectations[nom] = index; scores[nom] = tirage.valeur;
+    }
+    this.tiragesPreferes.set(affectations);
+    this.valueChange.emit(scores);
+  }
   choixIndisponibles = computed(() => this.liste().filter(v => !(this.schema().items?.enum ?? []).includes(v as string)));
   champs = computed(() => {
     const s = this.schema();

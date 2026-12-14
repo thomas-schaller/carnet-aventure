@@ -164,3 +164,19 @@ l’obligation d’une langue supplémentaire, et l’envoi de l’elfique avec 
 courante lorsqu’il n’a pas été choisi au départ. Les fiches de l’utilisateur ont
 été consultées uniquement, sans changement de leurs choix.
 Résultat : **139 tests du front réussis** et compilation `production,docker` réussie.
+
+## D&D : affectation des résultats identiques
+
+Les listes distinguent maintenant chaque occurrence par son numéro de tirage,
+par exemple « 18 — tirage 1 » et « 18 — tirage 2 ». Elles proposent les tirages
+libres et celui déjà affecté à la caractéristique courante. Une désélection libère
+le tirage sans déplacer une autre occurrence de même valeur. La reprise d’une
+fiche reconstruit les affectations à partir des scores et des dés sauvegardés ;
+le corps envoyé au gestionnaire contient toujours uniquement les scores numériques
+et les dés, sans identifiants d’affichage.
+
+La vérification dans Chrome avec une fiche temporaire et un service simulé a
+confirmé les deux occurrences de 18, leur retrait progressif, leur libération,
+et l’enregistrement de deux scores de 18. Les **140 tests du front** et la
+compilation `production,docker` réussissent. Une vérification ciblée de reprise
+des scores sauvegardés réussit également.

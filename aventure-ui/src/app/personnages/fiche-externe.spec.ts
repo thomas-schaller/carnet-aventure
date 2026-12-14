@@ -99,7 +99,7 @@ describe('Fiche externe via le backend du carnet', () => {
     const valeurs = [18, 15, 14, 13, 12, 8];
     for (let i = 0; i < valeurs.length; i++) {
       const select = selects[i + 1];
-      select.value = [...select.options].find(o => o.textContent?.trim() === String(valeurs[i]))!.value;
+      select.value = [...select.options].find(o => o.textContent?.trim().startsWith(`${valeurs[i]} — tirage `))!.value;
       select.dispatchEvent(new Event('change'));
       await fixture.whenStable();
     }
@@ -144,11 +144,45 @@ describe('Fiche externe via le backend du carnet', () => {
     const fixture = await ouvrir({ ...cDes, nextStep: 'ATTRIBUER_VALEURS', data: { abilities: { methode: 'TIRAGE_AUX_DES', scores, bonuses: { FORCE: 2, CONSTITUTION: 1 } }, donnees: { tiragesCaracteristiques: doublons } } }, gDes);
     const c = fixture.componentInstance;
     expect(c.choixValides()).toBe(true);
+    const scoresRelus = [...fixture.nativeElement.querySelectorAll('form select')].slice(1, 7) as HTMLSelectElement[];
+    expect(scoresRelus[0].selectedOptions[0].textContent?.trim()).toBe('18 — tirage 1');
+    expect(scoresRelus[1].selectedOptions[0].textContent?.trim()).toBe('18 — tirage 2');
     const operation = c.lancerDes();
     http.expectOne(base + '/tirages-caracteristiques').flush(des);
     await operation; await fixture.whenStable();
     expect(c.saisie()).toEqual({ version: 3, dnd: { methode: 'TIRAGE_AUX_DES', scores: {}, bonuses: { FORCE: 2, CONSTITUTION: 1 }, tirages: des } });
     expect(c.choixValides()).toBe(false);
+  });
+  it('distingue deux tirages identiques, retire les tirages affectés et les libère à la désélection', async () => {
+    const doublons = [des[0], des[0], ...des.slice(2)];
+    const fixture = await ouvrir({ ...cDes, nextStep: 'ATTRIBUER_VALEURS', data: {
+      donnees: { tiragesCaracteristiques: doublons }, abilities: { methode: 'TIRAGE_AUX_DES', scores: {}, bonuses: { FORCE: 2, CONSTITUTION: 1 } },
+    } }, gDes);
+    const c = fixture.componentInstance;
+    const select = (i: number) => fixture.nativeElement.querySelectorAll('form select')[i + 1] as HTMLSelectElement;
+    const options = (i: number) => [...select(i).options].map(o => o.textContent?.trim());
+    async function choisir(i: number, texte: string) {
+      const champ = select(i);
+      champ.value = [...champ.options].find(o => o.textContent?.trim() === texte)!.value;
+      champ.dispatchEvent(new Event('change')); await fixture.whenStable();
+    }
+    expect(options(0)).toEqual(['Choisir…', '18 — tirage 1', '18 — tirage 2', '14 — tirage 3', '13 — tirage 4', '12 — tirage 5', '8 — tirage 6']);
+    await choisir(0, '18 — tirage 2');
+    expect(options(1)).toContain('18 — tirage 1'); expect(options(1)).not.toContain('18 — tirage 2');
+    await choisir(1, '18 — tirage 1');
+    expect(options(2)).not.toContain('18 — tirage 1'); expect(options(2)).not.toContain('18 — tirage 2');
+    expect(select(0).selectedOptions[0].textContent?.trim()).toBe('18 — tirage 2');
+    await choisir(0, 'Choisir…');
+    expect(options(2)).toContain('18 — tirage 2'); expect(options(2)).not.toContain('18 — tirage 1');
+    expect(select(1).selectedOptions[0].textContent?.trim()).toBe('18 — tirage 1');
+    await choisir(2, '18 — tirage 2');
+    await choisir(0, '14 — tirage 3'); await choisir(3, '13 — tirage 4');
+    await choisir(4, '12 — tirage 5'); await choisir(5, '8 — tirage 6');
+    expect(c.choixValides()).toBe(true);
+    expect(options(0)).toEqual(['Choisir…', '14 — tirage 3']);
+    const operation = c.executer(); const mutation = http.expectOne(base + '/gestion-personnage/appeler');
+    expect(mutation.request.body.body.dnd).toEqual({ methode: 'TIRAGE_AUX_DES', scores: { FORCE: 14, DEXTERITE: 18, CONSTITUTION: 18, INTELLIGENCE: 13, SAGESSE: 12, CHARISME: 8 }, bonuses: { FORCE: 2, CONSTITUTION: 1 }, tirages: doublons });
+    mutation.flush({ detail: 'Conflit' }, { status: 409, statusText: 'Conflict' }); await operation;
   });
   it.each([
     { choix: ['+2', '+1', 'Aucun bonus'], attendu: { FORCE: 2, DEXTERITE: 1 } },

@@ -7,6 +7,7 @@ export interface Schema {
   type?: string | string[]; title?: string; enum?: (string | number | null)[];
   properties?: Record<string, Schema>; required?: string[]; items?: Schema; prefixItems?: Schema[];
   'x-fixed-items'?: number;
+  'x-roll-values'?: number[];
   additionalProperties?: Schema | boolean; propertyNames?: Schema; minimum?: number;
   'x-labels'?: Record<string, string>;
   'x-choice-cards'?: boolean;
