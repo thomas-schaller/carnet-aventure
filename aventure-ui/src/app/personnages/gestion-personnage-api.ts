@@ -71,6 +71,9 @@ function messageHttp(statut: number): string {
 
 export function libelleChamp(nom: string, conserverInconnu = false): string {
   const noms: Record<string, string> = {
+    competences: 'Compétences', competencesClasse: 'Compétences de classe', equipementHistorique: 'Équipement d’historique',
+    ARMURES_LEGERES: 'Armures légères', ARMURES_INTERMEDIAIRES: 'Armures intermédiaires', ARMURES_LOURDES: 'Armures lourdes', BOUCLIERS: 'Boucliers',
+    ARMES_COURANTES: 'Armes courantes', ARMES_DE_GUERRE: 'Armes de guerre', ARMES_DE_GUERRE_LEGERES: 'Armes de guerre légères', ARMES_DE_GUERRE_FINESSE_OU_LEGERES: 'Armes de guerre Finesse ou Légères',
     identite: 'Identité', taille: 'Taille', passe: 'Passé', present: 'Présent', apparence: 'Apparence',
     personnalite: 'Personnalité', alignement: 'Alignement', genre: 'Genre', corps: 'Corps', coeur: 'Cœur', esprit: 'Esprit',
     identifiant: 'Choix', caracteristiqueMagie: 'Caractéristique de magie', toursDeMagie: 'Tours de magie', sortNiveau1: 'Sort de niveau 1',

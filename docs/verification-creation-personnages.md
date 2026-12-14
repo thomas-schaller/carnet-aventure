@@ -180,3 +180,31 @@ confirmé les deux occurrences de 18, leur retrait progressif, leur libération,
 et l’enregistrement de deux scores de 18. Les **140 tests du front** et la
 compilation `production,docker` réussissent. Une vérification ciblée de reprise
 des scores sauvegardés réussit également.
+
+## D&D : parcours avec origines regroupées
+
+Les blocs « Options et règles de création » et « Choix déjà enregistrés » ont été
+retirés. Un résumé Classe / Historique / Espèce / Alignement précède directement
+« Étape X sur 5 ». La classe affiche ses formations d’armures et ses maîtrises
+d’armes ; l’historique affiche ses trois caractéristiques et ses acquisitions.
+
+L’étape « Maîtrises et don » réunit une ligne pour l’historique, une pour la classe
+et une pour les expertises lorsqu’elles existent. L’étape « Équipement de départ »
+réunit les deux lots et les éventuels outils à choisir. Les achats et le choix de
+l’armure portée restent ensuite dans les finitions. Le carnet adapte la reprise
+annoncée par le gestionnaire pour compléter les choix déplacés avant de poursuivre.
+
+Vérification dans Chrome avec un vrai gestionnaire lancé dans un conteneur
+temporaire, sans volume et avec une base H2 en mémoire : roublard, historique
+Criminel, compétences Acrobaties / Athlétisme / Perception / Persuasion,
+expertises Acrobaties / Perception, lots A de classe et d’historique.
+Les compétences, expertises et deux lots ont été enregistrés avec succès, avant
+les caractéristiques ; la suite proposée est le choix de l’espèce. Les données
+de la classe contiennent bien les armures légères, armes courantes et armes de
+guerre Finesse ou Légères.
+
+Les **144 tests du front** et la compilation `production,docker` réussissent.
+Les tests couvrent aussi le résumé, l’aperçu d’historique, les versions successives,
+un refus après le premier enregistrement, la reprise des saisies et l’absence de
+redemande des expertises dans les finitions. Aucun personnage de l’utilisateur
+n’a été modifié.

@@ -46,7 +46,8 @@ export function appliquerCatalogues(schema: Schema, guide: Guide | null, creatio
   const roublard = liste(classe['aptitudesNiveau1']).includes('ARGOT_DES_VOLEURS');
   const maitrisesDons = donsCourants.flatMap(v => liste(objet(v)['maitrises']));
   const outilsFixes = [...liste(classe['outilsMaitrises']), ...liste(historique['outilsMaitrises'])];
-  const competencesAcquises = [...liste(donnees['competencesClasse']), ...liste(historique['competencesMaitrisees']), ...liste(capacites['competencesEspece'])];
+  const competencesClasse = liste(objet(saisie['competencesClasse'])['competences'] ?? donnees['competencesClasse']);
+  const competencesAcquises = [...competencesClasse, ...liste(historique['competencesMaitrisees']), ...liste(capacites['competencesEspece'])];
   const competencesCatalogue = new Set([
     ...liste(options['classDefinitions']).flatMap(v => liste(objet(objet(v)['configuration'])['competencesProposees'])),
     ...liste(classe['competencesProposees']), ...competencesAcquises,
@@ -61,7 +62,7 @@ export function appliquerCatalogues(schema: Schema, guide: Guide | null, creatio
         || (formationsArmes.has('ARMES_DE_GUERRE_FINESSE_OU_LEGERES') && (arme['finesse'] || arme['legere']))));
   };
   const lotClasse = objet(liste(classe['equipementsProposes']).find(v => objet(v)['identifiant'] === prep['equipementClasse']));
-  const lotHistorique = objet(donnees['equipementHistorique']);
+  const lotHistorique = objet(liste(historique['equipementsProposes']).find(v => objet(v)['identifiant'] === objet(saisie['equipementHistorique'])['option']) ?? donnees['equipementHistorique']);
   const objetsPossedes = [...liste(lotClasse['objets']), ...liste(lotHistorique['objets'])].map(String);
   const achats = liste(prep['achats']).map(v => objet(v)['identifiant']);
   const au = creation?.system === 'THE_ONE_RING_2E';
@@ -91,8 +92,14 @@ export function appliquerCatalogues(schema: Schema, guide: Guide | null, creatio
       }
       if (nom === 'option' && parent === 'equipementHistorique') lots(s, liste(historique['equipementsProposes']));
       if (nom === 'equipementClasse') lots(s, liste(classe['equipementsProposes']));
-      if (nom === 'outilEquipementClasse') { const outils = outilsPour(classe['choixOutils']); choix(s, outils); s['x-hidden'] = outils.length === 0; }
-      if (nom === 'outilEquipementHistorique') choix(s, [...outilsPour(historique['choixOutils']), ...liste(objet(fin['outilsParCategorie'])['JEUX'])]);
+      if (nom === 'outilEquipementClasse') {
+        choix(s, liste(capacites['outilsClasse']));
+        s['x-hidden'] = !liste(lotClasse['objets']).some(v => String(v).includes('(au choix)'));
+      }
+      if (nom === 'outilEquipementHistorique') {
+        choix(s, liste(objet(fin['outilsParCategorie'])['JEUX']));
+        s['x-hidden'] = !liste(lotHistorique['objets']).includes('Jeu (au choix)') || liste(capacites['outilsHistorique']).length > 0;
+      }
       if (nom === 'armurePortee') choix(s, ['AUCUNE', ...liste(fin['armures']).filter(v => objetsPossedes.includes(String(objet(v)['nom'])) || achats.includes(objet(v)['identifiant'])).map(v => objet(v)['identifiant'])], { AUCUNE: 'Aucune armure' });
       if (nom === 'bouclierEquipe') s['x-hidden'] = !objetsPossedes.includes('Bouclier') && !achats.includes('BOUCLIER');
       if (nom === 'identifiant' && parent === 'achats') choix(s, liste(fin['equipementAchetable']));
@@ -112,7 +119,7 @@ export function appliquerCatalogues(schema: Schema, guide: Guide | null, creatio
         if (nom === 'expertises') collection(s, [...competencesAcquises, ...maitrisesDons.filter(v => competencesCatalogue.has(v))], Number(profil['nombreExpertises'] ?? 0));
         if (nom === 'outilsClasse') collection(s, outilsPour(classe['choixOutils']).filter(v => !outilsFixes.includes(v) && !liste(capacites['outilsHistorique']).includes(v) && !maitrisesDons.includes(v)), Number(objet(classe['choixOutils'])['nombre'] ?? 0));
         if (nom === 'outilsHistorique') collection(s, outilsPour(historique['choixOutils']).filter(v => !outilsFixes.includes(v) && !liste(capacites['outilsClasse']).includes(v) && !maitrisesDons.includes(v)), Number(objet(historique['choixOutils'])['nombre'] ?? 0));
-        if (nom === 'competencesEspece') collection(s, liste(espece['competencesProposees']).filter(v => !liste(historique['competencesMaitrisees']).includes(v) && !liste(donnees['competencesClasse']).includes(v) && !maitrisesDons.includes(v)), Number(espece['nombreCompetencesAuChoix'] ?? 0));
+        if (nom === 'competencesEspece') collection(s, liste(espece['competencesProposees']).filter(v => !liste(historique['competencesMaitrisees']).includes(v) && !competencesClasse.includes(v) && !maitrisesDons.includes(v)), Number(espece['nombreCompetencesAuChoix'] ?? 0));
         if (nom === 'langueRoublard') {
           choix(s, liste(fin['languesRoublard']).filter(v => !languesConnues.has(v as string)));
           s['x-hidden'] = !roublard;
@@ -162,6 +169,12 @@ export function appliquerCatalogues(schema: Schema, guide: Guide | null, creatio
   const champsCapacites = schema.properties?.['preparation']?.properties?.['capacites'];
   if (!au && roublard && champsCapacites?.properties?.['langueRoublard']) {
     champsCapacites.required = [...new Set([...(champsCapacites.required ?? []), 'langueRoublard'])];
+  }
+  const champsPreparation = schema.properties?.['preparation'];
+  for (const nom of ['outilEquipementClasse', 'outilEquipementHistorique']) {
+    if (champsPreparation?.properties?.[nom] && !champsPreparation.properties[nom]['x-hidden']) {
+      champsPreparation.required = [...new Set([...(champsPreparation.required ?? []), nom])];
+    }
   }
   if (!au) configurerCaracteristiques(schema, creation, saisie);
   if (au) configurerAnneauUnique(schema, guide, creation, saisie);

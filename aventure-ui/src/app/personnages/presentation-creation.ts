@@ -2,7 +2,7 @@ import { Action, Creation, EtapeCreation, Guide } from './gestion-personnage-api
 import { actionsEtape, aplatirEtapes, configurationHistorique, objet } from './creation-guidee';
 
 const titres: Record<string, string> = {
-  CLASSE: 'Classe', ORIGINES: 'Origines', HISTORIQUE: 'Historique', DON_HISTORIQUE: 'Choix du don',
+  CLASSE: 'Classe', ORIGINES: 'Origines', HISTORIQUE: 'Historique', DON_HISTORIQUE: 'Choix du don', MAITRISES_ORIGINES: 'Maîtrises et don', EQUIPEMENT_ORIGINES: 'Équipement de départ',
   MAITRISES_HISTORIQUE: 'Outils de l’historique', EQUIPEMENT_HISTORIQUE: 'Équipement d’historique',
   ESPECE: 'Espèce', HERITAGE_ESPECE: 'Lignée', TAILLE: 'Taille', CHOIX_ESPECE: 'Talents de l’espèce',
   PASSE_PRESENT: 'Passé et présent (facultatif)', LANGUES: 'Langues', CARACTERISTIQUES: 'Caractéristiques',
@@ -37,10 +37,10 @@ export function regrouperEtapes(etapes: EtapeCreation[], systeme?: string): Etap
     ['FINAL_AU', 'Finalisation', ['FINALISER']],
   ] : [
     ['CLASSE_DND', 'Classe', ['CLASSE', 'NIVEAU_EXPERIENCE', 'FORMATIONS_ARMURES']],
-    ['ORIGINES_DND', 'Origines', ['ORIGINES', 'HISTORIQUE', 'DON_HISTORIQUE', 'MAITRISES_HISTORIQUE', 'EQUIPEMENT_HISTORIQUE', 'ESPECE', 'HERITAGE_ESPECE', 'TAILLE', 'CHOIX_ESPECE', 'LANGUES']],
+    ['ORIGINES_DND', 'Origines', ['ORIGINES', 'HISTORIQUE', 'MAITRISES_ORIGINES', 'EQUIPEMENT_ORIGINES', 'DON_HISTORIQUE', 'MAITRISES_HISTORIQUE', 'EQUIPEMENT_HISTORIQUE', 'ESPECE', 'HERITAGE_ESPECE', 'TAILLE', 'CHOIX_ESPECE', 'LANGUES']],
     ['CARACTERISTIQUES_DND', 'Caractéristiques', ['CARACTERISTIQUES', 'GENERER_VALEURS', 'ATTRIBUER_VALEURS', 'AJUSTER_VALEURS', 'MODIFICATEURS']],
-    ['IDENTITE_DND', 'Identité', ['PASSE_PRESENT', 'APPARENCE_PERSONNALITE', 'ALIGNEMENT', 'AFFINER_PERSONNALITE', 'GENRE', 'NOM']],
-    ['FINITIONS_DND', 'Finitions', ['FINALISATION', 'COMPETENCES_CLASSE', 'APTITUDES_CLASSE', 'SORTS_DEPART', 'EQUIPEMENT_CLASSE', 'JETS_SAUVEGARDE', 'BONUS_COMPETENCES', 'PERCEPTION_PASSIVE', 'POINTS_VIE', 'DES_VIE', 'INITIATIVE', 'CLASSE_ARMURE', 'ARMES_DEPART', 'AGE', 'VERIFICATION_FINALE', 'FINALISER']],
+    ['IDENTITE_DND', 'Alignement', ['PASSE_PRESENT', 'APPARENCE_PERSONNALITE', 'ALIGNEMENT', 'AFFINER_PERSONNALITE', 'GENRE', 'NOM']],
+    ['FINITIONS_DND', 'Finaliser', ['FINALISATION', 'COMPETENCES_CLASSE', 'APTITUDES_CLASSE', 'SORTS_DEPART', 'EQUIPEMENT_CLASSE', 'JETS_SAUVEGARDE', 'BONUS_COMPETENCES', 'PERCEPTION_PASSIVE', 'POINTS_VIE', 'DES_VIE', 'INITIATIVE', 'CLASSE_ARMURE', 'ARMES_DEPART', 'AGE', 'VERIFICATION_FINALE', 'FINALISER']],
   ];
   const connus = new Set(groupes.flatMap(([, , ids]) => ids));
   return [

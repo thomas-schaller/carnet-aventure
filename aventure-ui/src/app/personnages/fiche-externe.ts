@@ -4,7 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { Personnage } from '../common/personnage.model';
 import { DesApi } from '../common/des-api';
 import { SystemeJeu } from '../common/systeme-jeu.model';
-import { GestionPersonnageApi, Creation, Guide, Lien, messageErreur } from './gestion-personnage-api';
+import { GestionPersonnageApi, Creation, Guide, Lien, messageErreur, Action } from './gestion-personnage-api';
+import { definitionDnd, fusionnerSchemas, groupeOrigines, libellerChoix, operationsOrigines, organiserOrigines, partiesOrigines, prochaineOrigines, schemaAffichage, schemaFinitions, schemaModifiable, valeursOrigines } from './origines-dnd';
 import { erreursChoix } from './validation-creation';
 import { HttpErrorResponse } from '@angular/common/http';
 import { depenseExperience } from './choix-anneau-unique';
@@ -42,13 +43,15 @@ import { aplatirEtapes, actionsEtape, libellesGuide, objet, schemaEtape, valeurs
         @if (fiche(); as fiche) { <app-valeur-fiche [value]="fiche" /> }
       } @else {
         @if (guide(); as guide) {
-          <details><summary>Options et règles de création</summary><app-valeur-fiche [value]="guide.options" [labels]="libelles()" /></details>
-          <details><summary>Choix déjà enregistrés</summary><app-valeur-fiche [value]="creation.data" [labels]="libelles()" /></details>
-          @for (limitation of guide.limitations; track $index) { <p class="text-sm text-muted">{{ limitation }}</p> }
+          @if (creation.system === 'DND_2024') {
+            <dl aria-label="Résumé du personnage" class="grid gap-2 rounded-lg border border-theme p-3 sm:grid-cols-2">
+              @for (ligne of resume(); track ligne.titre) { <div><dt class="text-sm text-muted">{{ ligne.titre }}</dt><dd class="font-semibold">{{ ligne.valeur }}</dd></div> }
+            </dl>
+          }
           <app-etapier-creation [steps]="parcoursAffiche()" [current]="etapeId()" [actionable]="etapesAccessibles()" [disabled]="busy()" (selectStep)="choisirEtape($event)" />
           @if (etape(); as etape) { <h4 class="text-lg font-semibold">{{ titreEtape(etape) }}</h4>
             @if (consigne()) { <p class="rounded-lg bg-surface p-3 text-sm">{{ consigne() }}</p> } }
-          @if (actionsEtape().length > 1) {
+          @if (!groupeOrigines(etapeId()) && actionsEtape().length > 1) {
             <label>Choix à renseigner
               <select class="block w-full rounded border border-theme p-2" [ngModel]="actionId()" (ngModelChange)="choisirAction($event)" [disabled]="busy()">
                 @for (action of actionsEtape(); track action.id) { <option [value]="action.id">{{ action.id === 'save-preparation' ? 'Compléter les choix de cette étape' : action.label }}</option> }
@@ -75,8 +78,25 @@ import { aplatirEtapes, actionsEtape, libellesGuide, objet, schemaEtape, valeurs
                   @if (tirageLocal()) { <p class="mt-1 text-sm">Ces dés seront sauvegardés avec la fiche en cliquant sur « Enregistrer et continuer ». Quitter ou recharger avant cet enregistrement abandonne ce tirage.</p> }
                 </section>
               }
-              @if (schema(); as schema) {
+              @if (parties().length) {
+                @for (partie of parties(); track partie.id) {
+                  <section class="rounded-lg border border-theme p-3" [attr.aria-label]="partie.titre">
+                    <h5 class="mb-2 font-semibold">{{ partie.titre }}</h5>
+                    @for (rappel of partie.rappels; track $index) { <p class="mb-1 text-sm">{{ rappel }}</p> }
+                    @if (schemaModifiable(partie.schema)) {
+                      <app-champ-fiche [schema]="partie.affichage" [compact]="true" [label]="partie.titre" [labels]="libelles()" [value]="saisie()" [disabled]="busy()" (valueChange)="modifierSaisie($any($event))" />
+                    }
+                  </section>
+                }
+              } @else if (schema(); as schema) {
                 <app-champ-fiche [schema]="schema" [compact]="true" label="Choix de cette étape" [labels]="libelles()" [value]="saisie()" [disabled]="busy()" (valueChange)="modifierSaisie($any($event))" />
+              }
+              @if (action.id === 'choose-background' || action.id === 'choose-class') {
+                @if (detailsChoix().length) {
+                  <dl aria-label="Détails du choix" class="rounded-lg bg-surface p-3">
+                    @for (ligne of detailsChoix(); track ligne.titre) { <div class="mb-2"><dt class="font-semibold">{{ ligne.titre }}</dt><dd>{{ ligne.valeur }}</dd></div> }
+                  </dl>
+                }
               }
               @if (problemesChoix().length) {
                 <div class="rounded-lg border border-theme p-3" role="status" id="validation-creation">
@@ -134,21 +154,44 @@ export class FicheExterne {
     return Object.values(this.guide()?.actions ?? {}).filter(a => !['create', 'set-identity', 'roll-attributes'].includes(a.id) && courantes[a.id]).map(a => ({ ...a, ...courantes[a.id], requestSchema: a.requestSchema }));
   });
   parcours = computed(() => {
-    const steps = this.guide()?.steps ?? [];
+    const steps = organiserOrigines(this.guide()?.steps ?? [], this.guide());
     return aplatirEtapes(steps).some(e => e.actionIds.includes('finalize')) ? steps
       : [...steps, { id: 'FINALISER', label: 'Finaliser le personnage', actionIds: ['finalize'] }];
   });
   titreEtape = titreEtape;
+  groupeOrigines = groupeOrigines;
+  schemaModifiable = schemaModifiable;
+  private libeller(v: unknown) { return libellerChoix(v, this.libelles()); }
+  resume = computed(() => {
+    const origine = objet(objet(this.creation()?.data)['origin']);
+    const nom = (type: 'classe' | 'historique' | 'espece', champ: string) => String(definitionDnd(type, this.guide(), this.creation(), this.saisie())['nom'] ?? (origine[champ] ? this.libeller(origine[champ]) : 'Non choisi'));
+    const identite = objet(objet(objet(objet(this.creation()?.data)['donnees'])['preparation'])['identite']);
+    const alignement = objet(objet(this.saisie()['preparation'])['identite'])['alignement'] ?? identite['alignement'];
+    return [{ titre: 'Classe', valeur: nom('classe', 'characterClass') }, { titre: 'Historique', valeur: nom('historique', 'background') }, { titre: 'Espèce', valeur: nom('espece', 'species') }, { titre: 'Alignement', valeur: alignement ? this.libeller(alignement) : 'Non choisi' }];
+  });
+  detailsChoix = computed(() => {
+    if (this.creation()?.system !== 'DND_2024') return [];
+    const type = this.actionId() === 'choose-class' ? 'classe' : 'historique';
+    const definition = definitionDnd(type, this.guide(), this.creation(), this.saisie()), config = objet(definition['configuration']);
+    if (!Object.keys(config).length) return [];
+    const noms = (v: unknown) => Array.isArray(v) && v.length ? v.map(n => this.libeller(n)).join(', ') : 'Aucune';
+    if (type === 'classe') return [{ titre: 'Formations en armures', valeur: noms(config['formationsArmures']) }, { titre: 'Maîtrises d’armes', valeur: noms(config['maitrisesArmes']) }];
+    const id = this.saisie()['background'] ?? objet(objet(this.creation()?.data)['origin'])['background'];
+    return [{ titre: 'Caractéristiques de l’historique', valeur: noms(definition['abilities'] ?? objet(objet(this.guide()?.options)['backgroundBonuses'])[String(id)]) },
+      { titre: 'Compétences acquises', valeur: noms(config['competencesMaitrisees']) }, { titre: 'Outils acquis', valeur: noms(config['outilsMaitrises']) },
+      { titre: 'Don accordé', valeur: config['donOrigine'] ? this.libeller(config['donOrigine']) : 'Aucun' }];
+  });
   parcoursAffiche = computed(() => regrouperEtapes(this.parcours(), this.guide()?.system));
   consigne = computed(() => consigneEtape(this.etapeId(), this.guide(), this.creation(), this.libelles()));
   etapes = computed(() => aplatirEtapes(this.parcours()));
   etape = computed(() => this.etapes().find(e => e.id === this.etapeId()));
   etapesAccessibles = computed(() => this.etapes().filter(e => etapeAvecChoix(e, this.actions(), this.guide(), this.creation())).map(e => e.id));
-  actionsEtape = computed(() => this.etape() ? actionsEtape(this.etape()!, this.actions()) : this.actions());
-  action = computed(() => this.actions().find(a => a.id === this.actionId()));
+  actionsEtape = computed(() => groupeOrigines(this.etapeId()) ? [this.action()!].filter(Boolean) : this.etape() ? actionsEtape(this.etape()!, this.actions()) : this.actions());
+  action = computed<Action | undefined>(() => groupeOrigines(this.actionId()) ? { id: this.actionId(), label: 'Enregistrer et continuer', href: '', method: 'GROUP', defaults: {} } : this.actions().find(a => a.id === this.actionId()));
+  parties = computed(() => groupeOrigines(this.etapeId()) ? partiesOrigines(this.etapeId(), this.actions(), this.guide(), this.creation(), this.saisie(), this.libelles()).map(p => ({ ...p, affichage: schemaAffichage(p.schema) })) : []);
   tirageAuxDes = computed(() => this.creation()?.system === 'DND_2024' && this.actionId() === 'set-attributes' && objet(this.saisie()['dnd'])['methode'] === 'TIRAGE_AUX_DES');
   resultatsTirage = computed(() => tiragesCaracteristiques(this.creationAvecTirages()).map(des => ({ des, valeur: valeurTirage(des) })));
-  schema = computed(() => this.action() ? schemaEtape(this.action()!, this.etapeId(), this.guide(), this.creationAvecTirages(), this.saisie()) : undefined);
+  schema = computed(() => this.parties().length ? fusionnerSchemas(...this.parties().map(p => p.schema)) : this.action() ? schemaFinitions(schemaEtape(this.action()!, this.etapeId(), this.guide(), this.creationAvecTirages(), this.saisie()), this.etapeId(), this.guide()) : undefined);
   experience = computed(() => this.actionId() === 'choose-experience' ? depenseExperience(this.guide(), this.creation(), this.saisie()) : null);
   problemesChoix = computed(() => {
     const messages = erreursChoix(this.schema(), this.saisie(), '', this.libelles()).map(e => e.message);
@@ -227,7 +270,7 @@ export class FicheExterne {
       this.actionId.set(''); this.fiche.set(await this.appeler(creation.links['sheet']));
     } else {
       this.guide.set(await this.appeler<Guide>(creation.links['guide']));
-      const prochaine = this.etapes().find(e => e.id === creation.nextStep);
+      const prochaine = this.etapes().find(e => e.id === prochaineOrigines(creation, this.guide(), this.actions(), this.libelles()));
       if (prochaine && actionsEtape(prochaine, this.actions()).length) this.choisirEtape(prochaine.id);
       else {
         const recommandee = creation.nextActionIds.find(id => this.actions().some(a => a.id === id && a.available !== false))
@@ -242,6 +285,11 @@ export class FicheExterne {
     const etape = this.etapes().find(e => e.id === id); if (!etape) return;
     const actions = actionsEtape(etape, this.actions()); if (!actions.length) return;
     this.etapeId.set(id); this.information.set('');
+    if (groupeOrigines(id)) {
+      this.erreur.set(''); this.actionId.set(id);
+      this.saisie.set(valeursOrigines(id, this.actions(), this.creation(), this.guide()));
+      return;
+    }
     const data = objet(this.creation()?.data);
     const recommandee = id === 'NOM_AGE' && this.creation()?.name.trim() && !objet(data['donnees'])['age'] ? 'set-age'
       : id === 'VOCATION' && objet(data['origin'])['calling'] ? 'choose-calling-skills' : undefined;
@@ -313,7 +361,17 @@ export class FicheExterne {
     const body = reprendreTirages(nettoyerBonus({ ...this.saisie(), ...action.defaults }), this.creationAvecTirages());
     const etapeAvant = this.etapeId(); this.information.set('');
     await this.operation(async () => {
-      await this.appeler(action, body); this.modifiee = true;
+      if (groupeOrigines(etapeAvant)) {
+        for (const op of operationsOrigines(etapeAvant, body, this.schema())) {
+          const courante = this.actions().find(a => a.id === op.id);
+          if (!courante || courante.available === false) throw new Error('Ce choix n’est pas encore disponible. Choisissez d’abord la classe et l’historique.');
+          const resultat = await this.appeler<Creation>(courante, { ...op.body, ...courante.defaults });
+          if (!resultat?.id || !resultat.links?.['self']) throw new Error('Le gestionnaire n’a pas renvoyé la fiche actualisée. Rechargez la fiche avant de réessayer.');
+          this.modifiee = true;
+          this.creation.set(resultat);
+          this.information.set('Les premiers choix sont enregistrés. Terminez l’enregistrement de cette étape pour poursuivre.');
+        }
+      } else { await this.appeler(action, body); this.modifiee = true; }
       await this.recevoir(await this.appeler<Creation>(this.creation()!.links['self']));
       if (etapeAvant && this.etapeId() === etapeAvant && this.creation()?.status !== 'FINALIZED') {
         this.information.set('Les choix sont enregistrés. Cette étape demande encore des informations avant de poursuivre.');

@@ -23,7 +23,7 @@ export function erreursChoix(schema: Schema | undefined, valeur: unknown, label 
       ? `choisissez exactement ${min} choix (${valeurs.length} actuellement).`
       : valeurs.length < min ? `ajoutez au moins ${min} choix (${valeurs.length} actuellement).` : `gardez au maximum ${max} choix.`));
     if ((schema['x-choice-list'] || schema.uniqueItems) && new Set(valeurs.map(v => JSON.stringify(v))).size !== valeurs.length) erreurs.push(...erreur('chaque choix doit être différent.'));
-    valeurs.forEach((element, i) => {
+    (schema['x-single-item'] ? valeurs.slice(0, 1) : valeurs).forEach((element, i) => {
       const enfant = schema.prefixItems?.[i] ?? schema.items;
       erreurs.push(...erreursChoix(enfant, element, enfant?.title ?? `${titre} ${i + 1}`, labels, true, `${chemin}.${i}`));
     });

@@ -477,12 +477,27 @@ leurs valeurs de Corps, Cœur et Esprit. Les particularités se choisissent en c
 deux propositions de la culture. Les compétences de combat sont filtrées, avec un choix
 secondaire distinct du principal. Pour D&D, les acquisitions fixes de l’historique sont
 automatiques et seuls les outils, instruments ou autres précisions nécessaires sont demandés.
+Le parcours D&D comporte cinq rubriques : **Classe**, **Origines**, **Caractéristiques**,
+**Alignement**, **Finaliser**. Un résumé de la classe, de l’historique, de l’espèce et de
+l’alignement précède directement l’étapier. Les vues techniques des options et des
+données enregistrées ne sont plus affichées.
+
+Le choix de classe présente ses formations d’armures et maîtrises d’armes. Le choix
+d’historique présente ses trois caractéristiques, ses compétences, ses outils et son don.
+Dans **Origines → Maîtrises et don**, une ligne rappelle l’historique et ses choix,
+une deuxième réunit les compétences et outils de classe, puis une troisième propose
+les expertises si la classe en accorde. **Équipement de départ** réunit ensuite les
+lots d’historique et de classe et leurs éventuels choix d’outils, avant le choix de l’espèce.
+Les achats et l’armure portée restent dans les finitions. Les routes existantes sont
+appelées successivement avec leur version courante ; après un refus partiel, les
+choix saisis restent visibles et les premiers enregistrements sont signalés.
+
 Les bonus d’historique D&D se choisissent dans des listes **Aucun bonus**, **+1**, **+2**.
 Les répartitions **+2/+1** et **+1/+1/+1** sont acceptées ; pour la première, laisser
 la troisième caractéristique sur **Aucun bonus**. Les bonus nuls ou vides ne sont pas
 envoyés au gestionnaire, et une répartition incorrecte est expliquée avant enregistrement.
 À la fin du parcours, les bottes d’armes sont limitées aux armes maîtrisées par la
-classe et l’ordre choisi. Les expertises proposent les compétences déjà acquises,
+classe et l’ordre choisi. Les expertises regroupées dans les origines proposent les compétences déjà acquises,
 y compris par l’espèce et les dons. Les nouveaux choix de compétences et d’outils
 excluent les maîtrises déjà enregistrées. Chaque liste respecte son quota ; un ancien
 choix devenu invalide reste visible et décochable pour permettre son remplacement.
@@ -496,7 +511,7 @@ contenu et leur or ; les choix de règles se font depuis les catalogues, y compr
 ennemis jurés. Le nom est repris du personnage du carnet. Les descriptions narratives
 restent modifiables mais sont facultatives et ne bloquent pas la finalisation. Les choix sont envoyés avec la version
 courante ; les erreurs de validation et les conflits 409 sont affichés, les saisies restent
-présentes. Après un conflit, **Réessayer le chargement** récupère la version du service.
+présentes. Après un conflit, **Recharger la fiche depuis le service** récupère la version du service.
 Les fiches finalisées sont consultables ; leur modification n’est pas encore exposée
 par l’API du gestionnaire et n’est donc pas proposée dans le carnet.
 

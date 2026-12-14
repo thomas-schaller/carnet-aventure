@@ -20,6 +20,8 @@ export function configurationHistorique(guide: Guide | null, creation: Creation 
 
 // Une même opération PATCH dessert plusieurs étapes du parcours D&D.
 const champsPreparation: Record<string, string[]> = {
+  MAITRISES_ORIGINES: ['capacites.outilsClasse', 'capacites.expertises'],
+  EQUIPEMENT_ORIGINES: ['equipementClasse', 'outilEquipementClasse', 'outilEquipementHistorique'],
   DON_HISTORIQUE: ['dons'], MAITRISES_HISTORIQUE: ['capacites.outilsHistorique'],
   HERITAGE_ESPECE: ['heritage'], TAILLE: ['identite.taille'],
   CHOIX_ESPECE: ['capacites.competencesEspece', 'dons'],
