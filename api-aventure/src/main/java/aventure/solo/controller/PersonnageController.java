@@ -34,6 +34,8 @@ public class PersonnageController {
     @PostMapping("/{id}/personnage")
     public void ajouterPersonnage(@PathVariable("id") UUID id, @RequestBody PersonnageDTO personnage)
     {
+        if (personnage.getFiche() != null || personnage.getReferenceFiche() != null || personnage.isEstJoueur())
+            throw new IllegalArgumentException("Créez le personnage narratif puis rattachez sa fiche via le gestionnaire.");
         usecase.execute(id,mapper.toDomain(personnage));
     }
 

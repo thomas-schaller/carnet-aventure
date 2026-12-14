@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
 
 class TypePersonnageControllerTest {
     @Test
-    void acceptsPlayerStatusAtCreationAndUpdatesItWithoutAcceptingMissingChoices() throws Exception {
+    void createsNarrativeCharactersWithoutLocalSheetsAndUpdatesPlayerStatus() throws Exception {
         var ajout = mock(AjoutPersonnageUseCase.class);
         var modification = mock(ModifierTypePersonnageUseCase.class);
         var mvc = MockMvcBuilders.standaloneSetup(new PersonnageController(ajout, new PersonnageMapperImpl(), modification))
@@ -25,12 +25,16 @@ class TypePersonnageControllerTest {
         assertEquals(400, mvc.perform(post("/aventure/" + id + "/personnage").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Arthur\",\"estJoueur\":true}")).andReturn().getResponse().getStatus());
         verifyNoInteractions(ajout);
-        assertEquals(200, mvc.perform(post("/aventure/" + id + "/personnage").contentType(MediaType.APPLICATION_JSON)
+        assertEquals(400, mvc.perform(post("/aventure/" + id + "/personnage").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Arthur\",\"estJoueur\":true,\"fiche\":{\"systemeJeu\":\"DND_5E_2024\",\"niveau\":1}}"))
                 .andReturn().getResponse().getStatus());
+        verifyNoInteractions(ajout);
+        assertEquals(200, mvc.perform(post("/aventure/" + id + "/personnage").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Arthur\",\"estJoueur\":false}")).andReturn().getResponse().getStatus());
         var personnage = ArgumentCaptor.forClass(Personnage.class);
         verify(ajout).execute(eq(UUID.fromString(id)), personnage.capture());
-        assertTrue(personnage.getValue().estJoueur());
+        assertFalse(personnage.getValue().estJoueur());
+        assertNull(personnage.getValue().getFiche());
         String url = "/aventure/" + id + "/personnage/" + personnageId + "/type";
         assertEquals(200, mvc.perform(put(url).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"estJoueur\":false}")).andReturn().getResponse().getStatus());

@@ -16,7 +16,6 @@ public class EntreeJournalEntity {
     private int numeroScene;
     @Enumerated(EnumType.STRING)
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
-    @Column(length = 255)
     private EntreeJournal.Type type;
     @Column(length = 20000)
     private String contenu;
@@ -24,7 +23,7 @@ public class EntreeJournalEntity {
     @CollectionTable(name = "journal_donnees", joinColumns = @JoinColumn(name = "entree_id"))
     @MapKeyColumn(name = "cle")
     @Column(name = "valeur", length = 20000)
-    private Map<String, String> donnees = new HashMap<>();
+    private final Map<String, String> donnees = new HashMap<>();
 
     public EntreeJournalEntity() { }
     public EntreeJournalEntity(EntreeJournal entree) {

@@ -13,6 +13,8 @@ export interface Personnage {
     imageCadrage?: CadrageImage | null;
     estJoueur?: boolean;
     fiche?: FichePersonnage | null;
+    referenceFiche?: { id: string; systemeJeu: import('./systeme-jeu.model').SystemeJeu; urlService: string } | null;
+    erreurFiche?: string | null;
     name: string,
     description: string,
     historique: string;

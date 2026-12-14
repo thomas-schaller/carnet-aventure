@@ -18,13 +18,19 @@ public class PersonnageEntity {
     public int getPonderation() { return ponderation == null ? 1 : ponderation; }
     public void setPonderation(int ponderation) { this.ponderation = ponderation; }
 
-    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "fiche_id", unique = true)
-    private FichePersonnageEntity fiche;
+    private UUID ficheExterneId;
+    @Enumerated(EnumType.STRING)
+    private aventure.solo.value.SystemeJeu ficheExterneSysteme;
+    @Column(length = 2000)
+    private String ficheExterneUrl;
+    public UUID getFicheExterneId() { return ficheExterneId; }
+    public void setFicheExterneId(UUID id) { ficheExterneId = id; }
+    public aventure.solo.value.SystemeJeu getFicheExterneSysteme() { return ficheExterneSysteme; }
+    public void setFicheExterneSysteme(aventure.solo.value.SystemeJeu systeme) { ficheExterneSysteme = systeme; }
+    public String getFicheExterneUrl() { return ficheExterneUrl; }
+    public void setFicheExterneUrl(String url) { ficheExterneUrl = url; }
     private Boolean estJoueur = false;
 
-    public FichePersonnageEntity getFiche() { return fiche; }
-    public void setFiche(FichePersonnageEntity fiche) { this.fiche = fiche; }
     public boolean isEstJoueur() { return Boolean.TRUE.equals(estJoueur); }
     public void setEstJoueur(boolean estJoueur) { this.estJoueur = estJoueur; }
 

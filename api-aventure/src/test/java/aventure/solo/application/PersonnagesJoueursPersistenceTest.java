@@ -20,7 +20,7 @@ class PersonnagesJoueursPersistenceTest {
                 .addAnnotatedClass(aventure.solo.moteur.oracle.persistence.entity.EntreeJournalEntity.class)
                 .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
                 .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
-                .addAnnotatedClass(CommunauteEntity.class).addAnnotatedClass(FichePersonnageEntity.class)
+                .addAnnotatedClass(CommunauteEntity.class)
                 .setProperty("hibernate.connection.url", "jdbc:h2:mem:joueurs-" + UUID.randomUUID())
                 .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");
@@ -28,7 +28,7 @@ class PersonnagesJoueursPersistenceTest {
             var aventure = new Aventure("Voyage", 5);
             aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
             var arthur = new Personnage("Arthur", "Roi");
-            arthur.setFiche(new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of("FORCE", 16), Map.of()));
+            arthur.setReferenceFiche(new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches:8080"));
             arthur.setImage(IMAGE); arthur.setImageCadrage(new CadrageImage(2, 20, 80));
             arthur.setPonderation(3);
             arthur.ajouterHistorique("Couronnement"); arthur.ajouterObjetInventaire("Épée");
@@ -38,7 +38,7 @@ class PersonnagesJoueursPersistenceTest {
             aventure.ajouterGroupe(new Personnage("Arthur", "Homonyme 3"));
             var communaute = new Communaute("Camelot", TailleCommunaute.values()[0]);
             var merlin = new Personnage("Merlin", "Mage");
-            merlin.setFiche(new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of()));
+            merlin.setReferenceFiche(new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches:8080"));
             communaute.setDirigeant(merlin);
             aventure.ajouterGroupe(communaute);
             var entity = AventureMapper.toEntity(aventure);
@@ -87,7 +87,8 @@ class PersonnagesJoueursPersistenceTest {
                 var attendus = new HashSet<>(homonymeIds); attendus.add(arthurId); attendus.add(merlinId);
                 assertEquals(attendus, new HashSet<>(restored.getPersonnages().stream().map(Personnage::getId).toList()));
                 var savedArthur = restored.getPersonnages().stream().filter(p -> arthurId.equals(p.getId())).findFirst().orElseThrow();
-                assertEquals(17, savedArthur.getFiche().getCaracteristiques().get("FORCE"));
+                assertNotNull(savedArthur.getReferenceFiche());
+                assertTrue(savedArthur.getFiche().getCaracteristiques().isEmpty());
                 assertEquals(new CadrageImage(3, 30, 70), savedArthur.getImageCadrage());
                 assertEquals(3, savedArthur.getPonderation());
                 assertEquals(5L, session.createSelectionQuery("select count(p) from PersonnageEntity p", Long.class).getSingleResult());

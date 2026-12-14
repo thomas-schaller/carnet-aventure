@@ -26,6 +26,10 @@ public class JournalUseCase {
     private final IntUnaryOperator de;
     private final Clock horloge;
     private final GenerateurMotsUseCase mots;
+    private aventure.solo.port.ConsultationFiches fiches;
+    public JournalUseCase avecFichesExternes(aventure.solo.port.ConsultationFiches fiches) {
+        this.fiches = fiches; return this;
+    }
 
     public JournalUseCase(AventureRepository repository, FateOracle oracle, RandomEventGenerator evenements, GenerateurMotsUseCase mots) {
         this(repository, oracle, evenements, mots, faces -> java.util.concurrent.ThreadLocalRandom.current().nextInt(1, faces + 1), Clock.systemUTC());
@@ -92,6 +96,19 @@ public class JournalUseCase {
                 details.put("action", action); details.put("resolution", "" + commande.resolution());
                 contenu = personnage.getNom() + " : " + action;
                 if (commande.resolution()) {
+                    var reference = personnage.getReferenceFiche();
+                    if (reference != null) {
+                        if (fiches == null) throw new IllegalStateException("Le gestionnaire de personnages n’est pas configuré.");
+                        var fiche = fiches.consulter(reference);
+                        if (!fiche.isCreationValidee()) throw new IllegalArgumentException("Finalisez la création avant de résoudre une action.");
+                        personnage.setFiche(fiche);
+                        details.put("ficheId", reference.id().toString());
+                        if (fiche.getVersionExterne() != null) details.put("versionCreationFiche", fiche.getVersionExterne().toString());
+                        details.put("urlGestionPersonnage", reference.urlService());
+                        details.put("caracteristiquesFiche", fiche.getCaracteristiques().toString());
+                        details.put("competencesFiche", fiche.getCompetences().toString());
+                        details.put("valeursDeriveesFiche", fiche.getValeursDerivees().toString());
+                    }
                     var resultat = ResolutionAction.resoudre(personnage, commande.choix(), de);
                     details.putAll(resultat.donnees()); contenu += "\n" + resultat.description();
                 } else if (commande.formule() != null && !commande.formule().isBlank()) {

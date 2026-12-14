@@ -20,6 +20,10 @@ public class AventureController {
     CreerAventureUseCase creerUseCase;
     SupprimerAventureUseCase supprimerUseCase;
     private final AventureMapper mapper;
+    @org.springframework.beans.factory.annotation.Autowired
+    private aventure.solo.personnage.GestionPersonnageService gestionPersonnage;
+    @org.springframework.beans.factory.annotation.Autowired
+    private aventure.solo.port.ConsultationFiches fiches;
 
     public AventureController(ListerAventureUseCase listerUseCase, CreerAventureUseCase creerUseCase,SupprimerAventureUseCase supprimerUseCase, AventureMapper mapper) {
         this.listerUseCase = listerUseCase;
@@ -30,13 +34,24 @@ public class AventureController {
 
     @PostMapping("/creer")
     public UUID creerAventure(@RequestBody AventureDTO aventure){
+        gestionPersonnage.verifierSysteme(aventure.getSystemeJeu());
         return creerUseCase.execute(mapper.toDomain(aventure));
     }
 
     @GetMapping("/all")
     public List<AventureDTO> listerAventure(){
         List<AventureDTO> result = new ArrayList<>();
-        listerUseCase.execute().forEach(a -> result.add(mapper.toDTO(a)));
+        listerUseCase.execute().forEach(a -> {
+            var erreurs = new java.util.HashMap<UUID, String>();
+            for (var personnage : a.getPersonnages()) {
+                if (personnage.getReferenceFiche() == null) continue;
+                try { personnage.setFiche(fiches.consulter(personnage.getReferenceFiche())); }
+                catch (RuntimeException ex) { erreurs.put(personnage.getId(), "Fiche externe indisponible. Réessayez depuis la fiche."); }
+            }
+            var dto = mapper.toDTO(a);
+            dto.getPersonnages().forEach(p -> p.setErreurFiche(erreurs.get(p.getId())));
+            result.add(dto);
+        });
         return result;
     }
 

@@ -42,7 +42,7 @@ public class CommunauteEntity {
     private PersonnageEntity dirigeant;
 
     @OneToMany(cascade = CascadeType.ALL)
-    private List<PersonnageEntity> individusNotables = new ArrayList<>();
+    private final List<PersonnageEntity> individusNotables = new ArrayList<>();
     @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(name = "responsable_id")
     private PersonnageEntity dirigeantLie;
@@ -51,7 +51,7 @@ public class CommunauteEntity {
     @JoinTable(name = "communaute_notables", joinColumns = @JoinColumn(name = "communaute_id"),
             inverseJoinColumns = @JoinColumn(name = "personnage_id"))
     @OrderColumn(name = "position")
-    private List<PersonnageEntity> notablesLies = new ArrayList<>();
+    private final List<PersonnageEntity> notablesLies = new ArrayList<>();
 
     @Column(length = 2000)
     private String calamiteActuelle;
@@ -65,13 +65,13 @@ public class CommunauteEntity {
     @CollectionTable(name = "communaute_traits", joinColumns = @JoinColumn(name = "communaute_id"))
     @OrderColumn(name = "position")
     @Column(name = "valeur", length = 2000)
-    private List<String> listeTraitsDistinctifs = new ArrayList<>();
+    private final List<String> listeTraitsDistinctifs = new ArrayList<>();
 
     @ElementCollection
     @CollectionTable(name = "communaute_lieux", joinColumns = @JoinColumn(name = "communaute_id"))
     @OrderColumn(name = "position")
     @Column(name = "valeur", length = 2000)
-    private List<String> listeLieuxInteret = new ArrayList<>();
+    private final List<String> listeLieuxInteret = new ArrayList<>();
 
     @Column(precision = 19, scale = 2)
     private java.math.BigDecimal valeurObjetLePlusCher;

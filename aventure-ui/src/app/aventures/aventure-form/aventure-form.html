@@ -1,16 +1,19 @@
         <mat-card class="items-center gap-4 px-5 py-6 text-center sm:px-8">
             <mat-card-title class="text-2xl font-semibold">Nouvelle aventure</mat-card-title>
             <mat-card-content class="w-full">
+                @if (systemes.erreur()) { <p role="alert">{{ systemes.erreur() }}</p><button matButton type="button" (click)="systemes.charger(true)">Réessayer</button> }
+                @if (erreur()) { <p role="alert">{{ erreur() }}</p> }
                 <form (submit)="$event.preventDefault(); submit()" class="mx-auto flex w-full max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-start">
                     <mat-form-field>
                         <mat-label>Titre</mat-label>
-                        <input matInput type="text" [formControl]="titre"/>
+                        <input matInput type="text" aria-label="Titre" [formControl]="titre"/>
                     </mat-form-field>
                     <mat-form-field>
                         <mat-label>Système de jeu</mat-label>
                         <mat-select [formControl]="systemeJeu" required>
-                            <mat-option value="ANNEAU_UNIQUE_V2">L’Anneau Unique v2</mat-option>
-                            <mat-option value="DND_5E_2024">D&amp;D 5e (2024)</mat-option>
+                            @for (definition of systemes.definitions(); track definition.id) {
+                              <mat-option [value]="definition.id">{{ definition.libelle }}</mat-option>
+                            }
                         </mat-select>
                     </mat-form-field>
                     <button [disabled]="!titre.value || !systemeJeu.value" matButton="filled" class="shrink-0" type="submit">

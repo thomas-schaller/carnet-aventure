@@ -14,7 +14,7 @@ export class GenerateurMotsStore {
   chargement = signal(false);
   erreur = signal('');
   private charge = false;
-  tables = computed(() => this.etat()?.disponible && this.urlSaisie().trim() === this.etat()?.url ? this.etat()!.tables : []);
+  tables = computed(() => this.etat()?.disponible ? this.etat()!.tables : []);
   peutGenerer = computed(() => !this.chargement() && this.tables().length > 0);
   charger() {
     if (this.charge || this.chargement()) return;

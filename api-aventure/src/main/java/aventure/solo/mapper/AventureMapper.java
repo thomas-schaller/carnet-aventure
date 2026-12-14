@@ -10,7 +10,6 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-import java.util.List;
 import java.util.UUID;
 
 @Mapper(
@@ -46,6 +45,7 @@ public interface AventureMapper {
 
     Intrigue toDomain(ObjectifDTO dto);
 
+    @Mapping(target = "referenceFiche", ignore = true)
     @org.mapstruct.Named("personnageDuCarnet")
     @Mapping(target = "inventaire", ignore = true)
     @Mapping(target = "estJoueur", dependsOn = "fiche")

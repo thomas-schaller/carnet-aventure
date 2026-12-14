@@ -1,7 +1,6 @@
 package aventure.solo.application;
 
 import aventure.solo.model.*;
-import aventure.solo.model.creation.ChoixCreation;
 import aventure.solo.moteur.oracle.persistence.entity.*;
 import aventure.solo.moteur.oracle.persistence.mapper.AventureMapper;
 import aventure.solo.value.SystemeJeu;
@@ -12,58 +11,43 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CreationFichePersistenceTest {
     @Test
-    void persistsClassOriginAndOrderedChoicesAndRevalidatesOnReload() {
-        var configuration = new Configuration()
-                .addAnnotatedClass(aventure.solo.moteur.oracle.persistence.entity.EntreeJournalEntity.class)
+    void persistsOnlyTheExternalReferenceWhilePreservingPlayerRoleAndNarrativeData() {
+        var configuration = new Configuration().addAnnotatedClass(EntreeJournalEntity.class)
                 .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
                 .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
-                .addAnnotatedClass(CommunauteEntity.class).addAnnotatedClass(FichePersonnageEntity.class)
-                .setProperty("hibernate.connection.url", "jdbc:h2:mem:creation-" + UUID.randomUUID())
+                .addAnnotatedClass(CommunauteEntity.class)
+                .setProperty("hibernate.connection.url", "jdbc:h2:mem:reference-" + UUID.randomUUID())
                 .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");
-        var choix = new ChoixCreation(Map.of("classe", "GUERRIER", "origine", "SOLDAT", "espece", "NAIN", "methode", "STANDARD",
-                "equipement", "Choix du livre", "aptitudes", "Défense et bottes d’arme", "outils", "Jeu de dés"),
-                Map.of("FORCE", 15, "DEXTERITE", 14, "CONSTITUTION", 13, "INTELLIGENCE", 8, "SAGESSE", 10, "CHARISME", 12),
-                Map.of("FORCE", 2, "CONSTITUTION", 1), Map.of(),
-                Map.of("competencesClasse", List.of("PERCEPTION", "SURVIE"), "langues", List.of("ELFIQUE", "NAIN")));
-        var fiche = new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of(), choix, true);
         try (var factory = configuration.buildSessionFactory()) {
-            var aventure = new Aventure("Voyage", 5);
-            aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
-            var personnage = new Personnage("Arthur", "Guerrier nain");
-            personnage.setFiche(fiche);
-            aventure.ajouterGroupe(personnage);
-            var entity = AventureMapper.toEntity(aventure);
+            var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+            var personnage = new Personnage("Arthur", "Roi");
+            var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches:8080");
+            personnage.setReferenceFiche(reference); personnage.setEstJoueur(true);
+            personnage.ajouterHistorique("Arrivée au village"); personnage.ajouterObjetInventaire("Une lettre");
+            // Une consultation enrichit seulement la vue : ses valeurs ne sont pas sauvegardées dans le carnet.
+            personnage.setFiche(FichePersonnage.lectureExterne(SystemeJeu.DND_5E_2024, 3, Map.of("FORCE", 18), Map.of("ATHLETISME", 6), Map.of(), true));
+            aventure.ajouterGroupe(personnage); var entity = AventureMapper.toEntity(aventure);
             factory.inTransaction(session -> session.persist(entity));
             factory.inTransaction(session -> {
                 var restored = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()));
-                var saved = ((Personnage) restored.getGroupes().getFirst()).getFiche();
-                assertTrue(saved.isCreationValidee());
-                assertEquals("GUERRIER", saved.getClasse());
-                assertEquals(choix, saved.getCreation());
-                assertEquals(List.of("ELFIQUE", "NAIN"), saved.getCreation().selection("langues"));
-                assertEquals(17, saved.getCaracteristiques().get("FORCE"));
-                assertEquals(13, saved.getValeursDerivees().get("PV_INITIAUX"));
-                var draft = new FichePersonnage(SystemeJeu.DND_5E_2024, 1, saved.getCaracteristiques(), saved.getCompetences(), choix, false);
-                restored.modifierFiche(restored.getGroupes().stream().map(Personnage.class::cast).findFirst().orElseThrow().getId(), draft);
-                session.merge(AventureMapper.toEntity(restored));
-            });
-            factory.inTransaction(session -> assertFalse(((Personnage) AventureMapper.toDomain(
-                    session.find(AventureEntity.class, entity.getId())).getGroupes().getFirst()).getFiche().isCreationValidee()));
-            factory.inTransaction(session -> {
-                var restored = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()));
-                var p = restored.getPersonnages().getFirst();
-                restored.modifierFiche(p.getId(), fiche);
-                var scores = new HashMap<>(fiche.getCaracteristiques()); scores.put("FORCE", 20);
-                restored.actualiserFiche(p.getId(), 4, scores, fiche.getCompetences());
-                assertTrue(p.getFiche().isCreationValidee()); assertEquals(choix, p.getFiche().getCreation());
+                var saved = restored.getPersonnagesJoueurs().getFirst();
+                assertEquals(reference, saved.getReferenceFiche()); assertNotEquals(saved.getId(), reference.id());
+                assertEquals("Arthur", saved.getNom()); assertEquals("Roi", saved.getDescription());
+                assertEquals(List.of("Une lettre"), saved.getInventaire()); assertEquals("Arrivée au village", saved.getHistorique());
+                assertTrue(saved.getFiche().getCaracteristiques().isEmpty());
+                assertThrows(IllegalArgumentException.class, () -> saved.setReferenceFiche(null));
+                restored.modifierTypePersonnage(saved.getId(), false); saved.setReferenceFiche(null);
                 session.merge(AventureMapper.toEntity(restored));
             });
             factory.inTransaction(session -> {
-                var saved = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId())).getPersonnages().getFirst().getFiche();
-                assertEquals(4, saved.getNiveau()); assertEquals(20, saved.getCaracteristiques().get("FORCE"));
-                assertTrue(saved.isCreationValidee()); assertTrue(saved.isProgression()); assertEquals(choix, saved.getCreation());
-                assertEquals(5, saved.getValeursDerivees().get("MOD_FORCE"));
+                assertNull(AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId())).getPersonnages().getFirst().getReferenceFiche());
+                boolean ficheLocale = session.doReturningWork(connection -> {
+                    try (var tables = connection.getMetaData().getTables(null, null, "FICHE_PERSONNAGE", new String[]{"TABLE"})) {
+                        return tables.next();
+                    }
+                });
+                assertFalse(ficheLocale, "Le carnet ne doit plus créer de table de fiches locales.");
             });
         }
     }

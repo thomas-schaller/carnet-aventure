@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { SystemesJeuStore } from '../../common/systemes-jeu.store';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AventureForm } from './aventure-form';
@@ -8,7 +10,7 @@ describe('AventureForm game system', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     store.createAventure.mockReturnValue(of('aventure-1'));
-    TestBed.configureTestingModule({ imports: [AventureForm], providers: [{ provide: AventureStore, useValue: store }] });
+    TestBed.configureTestingModule({ imports: [AventureForm], providers: [{ provide: AventureStore, useValue: store }, { provide: SystemesJeuStore, useValue: { charger: vi.fn(), definitions: signal([{ id: 'ANNEAU_UNIQUE_V2', libelle: 'Anneau Unique' }]), erreur: signal('') } }] });
   });
 
   it('requires a game system and sends the selected system when creating an adventure', async () => {

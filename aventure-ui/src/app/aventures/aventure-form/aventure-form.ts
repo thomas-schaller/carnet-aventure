@@ -6,6 +6,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
+import { signal } from '@angular/core';
+import { SystemesJeuStore } from '../../common/systemes-jeu.store';
 import { SystemeJeu } from '../../common/systeme-jeu.model';
 
 @Component({
@@ -16,13 +18,16 @@ import { SystemeJeu } from '../../common/systeme-jeu.model';
   styleUrl: './aventure-form.scss',
 })
 export class AventureForm {
+  systemes = inject(SystemesJeuStore);
+  erreur = signal('');
+  constructor() { this.systemes.charger(); }
   titre = new FormControl('');
   systemeJeu = new FormControl<SystemeJeu | null>(null);
   private store = inject(AventureStore);
 
   submit() {
     
-    if (!this.titre.value || !this.systemeJeu.value) {
+    if (!this.titre.value || !this.systemeJeu.value || !this.systemes.definitions().some(s => s.id === this.systemeJeu.value)) {
       console.warn("[AventureForm] Création ignorée : le titre et le système de jeu sont obligatoires");
       return;
     }
@@ -33,7 +38,7 @@ export class AventureForm {
         console.info("[AventureForm] Aventure créée", { id });
         this.titre.reset();
       },
-      error: (error) => console.error("Erreur lors de la création de l'aventure", error),
+      error: () => this.erreur.set('Impossible de créer l’aventure. Vérifiez la connexion au gestionnaire.'),
     });
   }
 }

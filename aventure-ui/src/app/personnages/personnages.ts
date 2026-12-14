@@ -12,8 +12,7 @@ import { CadrageImage, Personnage } from '../common/personnage.model';
 import { DefinitionSysteme } from '../common/systeme-jeu.model';
 import { PersonnageInformations } from './personnage-informations';
 import { Communautes } from './communautes';
-import { FicheEdition } from './fiche-edition';
-import { PersonnageFiche } from './personnage-fiche';
+import { FicheExterne } from './fiche-externe';
 import { PonderationControl } from '../common/ponderation-control';
 import { MatDialog } from '@angular/material/dialog';
 import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
@@ -21,7 +20,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
 @Component({
   selector: 'app-personnages',
   styleUrl: './personnages.scss',
-  imports: [FicheEdition, PersonnageInformations, KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PersonnageFiche, PonderationControl],
+  imports: [FicheExterne, PersonnageInformations, KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PonderationControl],
   template: `
     <ng-template #cartePersonnage let-personnage let-depuisListe="depuisListe">
       <article class="character-card flex flex-col gap-3 rounded-xl p-4 sm:p-5"
@@ -65,6 +64,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
         @if (!personnage.fiche) { <p class="text-sm text-muted">Ajoutez une fiche pour pouvoir marquer ce personnage comme joueur.</p> }
         <app-personnage-informations [personnage]="personnage" [aventureId]="store.selectedAventure()!.id"
           [disabled]="saving()" (busyChange)="saving.set($event)" (saved)="rafraichir()" />
+        @if (personnage.erreurFiche) { <p role="alert">{{ personnage.erreurFiche }}</p> }
         @if (!personnage.fiche?.creationValidee) {
           <p class="character-sheet-status text-sm">{{ personnage.fiche ? 'Brouillon de fiche' : 'Sans fiche de personnage' }}</p>
           }
@@ -88,16 +88,13 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
             @if (fiche.creation?.identite?.['aptitudes']; as aptitudes) { <h4>Aptitudes</h4><p class="whitespace-pre-wrap">{{ aptitudes }}</p> }
           </details>
           }
-        @if (definition() && personnage.id) {
-          <button matButton [disabled]="saving()" (click)="reprendreCreation.set(false); editing.set(personnage)">{{ personnage.fiche ? 'Modifier la fiche' : 'Ajouter une fiche' }}</button>
-          @if (personnage.fiche && !personnage.fiche.creationValidee) {
-            <button matButton [disabled]="saving()" (click)="reprendreCreation.set(true); editing.set(personnage)">Reprendre la création du brouillon</button>
+        @if (aventureSysteme() && personnage.id) {
+          <button matButton [disabled]="saving()" (click)="editing.set(personnage)">{{ personnage.referenceFiche ? 'Ouvrir la fiche' : 'Ajouter une fiche' }}</button>
+          @if (personnage.referenceFiche) {
+            <button matButton [disabled]="saving() || !!personnage.estJoueur" (click)="supprimer(personnage)">Détacher la fiche</button>
+            @if (personnage.estJoueur) { <p class="text-sm text-muted">Décochez « Personnage joueur » avant de détacher sa fiche.</p> }
           }
-          @if (personnage.fiche) {
-            <button matButton [disabled]="saving() || !!personnage.estJoueur" (click)="supprimer(personnage)">Supprimer la fiche</button>
-            @if (personnage.estJoueur) { <p class="text-sm text-muted">Décochez « Personnage joueur » avant de supprimer sa fiche.</p> }
-            }
-          }
+        }
       </article>
     </ng-template>
     @if (store.selectedAventure(); as aventure) {
@@ -105,13 +102,9 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
         <h2 class="text-2xl">Personnages</h2>
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (editing(); as personnage) {
-          @if (definition(); as definition) {
-            @if (personnage.fiche && !reprendreCreation()) {
-              <app-fiche-edition [aventureId]="aventure.id" [personnage]="personnage" (saved)="rafraichir()" (cancelled)="editing.set(null)" />
-            } @else {
-            <app-personnage-fiche [aventureId]="aventure.id" [personnage]="personnage" [definition]="definition"
-              (saved)="rafraichir()" (cancelled)="editing.set(null)" />
-            }
+          @if (aventure.systemeJeu; as systeme) {
+            <app-fiche-externe [aventureId]="aventure.id" [personnage]="personnage" [systeme]="systeme"
+              (saved)="rafraichir()" (cancelled)="editing.set(null); store.loadAll()" />
           }
         } @else {
           <mat-tab-group [selectedIndex]="ongletActif()" (selectedIndexChange)="ongletActif.set($event)" animationDuration="0ms" dynamicHeight>
@@ -203,6 +196,7 @@ export class Personnages {
   store = inject(AventureStore);
   private service = inject(AventureService);
   private dialog = inject(MatDialog);
+  aventureSysteme = computed(() => this.store.selectedAventure()?.systemeJeu);
   definitions = signal<DefinitionSysteme[]>([]);
   definition = computed(() => this.definitions().find(s => s.id === this.store.selectedAventure()?.systemeJeu));
   groupesPersonnages = computed(() => {

@@ -33,10 +33,12 @@ public interface PersonnageMapper {
         return dto;
     }
 
+    @Mapping(target = "referenceFiche", ignore = true)
     @Mapping(target = "inventaire", ignore = true)
     @Mapping(target = "estJoueur", dependsOn = "fiche")
     Personnage toDomain(PersonnageDTO dto);
 
+    @Mapping(target = "erreurFiche", ignore = true)
     @Mapping(target = "estJoueur", expression = "java(personnage.estJoueur())")
     @Mapping(target = "name", source = "nom")
     PersonnageDTO toDTO(Personnage personnage);

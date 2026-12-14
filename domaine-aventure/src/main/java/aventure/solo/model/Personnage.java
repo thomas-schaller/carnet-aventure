@@ -22,6 +22,14 @@ public class Personnage extends Groupe{
         this.ponderation = ponderation;
     }
 
+    private ReferenceFiche referenceFiche;
+    public ReferenceFiche getReferenceFiche() { return referenceFiche; }
+    public void setReferenceFiche(ReferenceFiche reference) {
+        if (estJoueur && reference == null) throw new IllegalArgumentException("Passez le personnage en non-joueur avant de détacher sa fiche.");
+        this.referenceFiche = reference;
+        this.fiche = reference == null ? null : FichePersonnage.lectureExterne(reference.systemeJeu(), 1,
+                java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), false);
+    }
     private FichePersonnage fiche;
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }

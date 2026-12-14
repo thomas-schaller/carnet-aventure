@@ -1,3 +1,4 @@
+import { SystemesJeuStore } from '../../common/systemes-jeu.store';
 import { ThemePicker } from '../../theme/theme-picker';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,7 +8,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { AventureService } from '../../aventures/aventure.service';
-import { DefinitionSysteme, SystemeJeu } from '../../common/systeme-jeu.model';
+import { SystemeJeu } from '../../common/systeme-jeu.model';
 @Component({
   selector: 'app-navbar',
   imports: [ThemePicker, MatButtonModule, ReactiveFormsModule, MatFormFieldModule, MatSelectModule],
@@ -19,18 +20,14 @@ export class Navbar {
   aventureStore = inject(AventureStore);
   router = inject(Router);
   private service = inject(AventureService);
-  definitions = signal<DefinitionSysteme[]>([]);
+  systemes = inject(SystemesJeuStore);
+  definitions = this.systemes.definitions;
   definition = computed(() => this.definitions().find(s => s.id === this.aventureStore.selectedAventure()?.systemeJeu));
   systeme = new FormControl<SystemeJeu | null>(null);
   saving = signal(false);
   error = signal('');
 
-  constructor() {
-    this.service.getSystemesJeu().subscribe({
-      next: definitions => this.definitions.set(definitions),
-      error: () => this.error.set('Impossible de charger les systèmes de jeu.'),
-    });
-  }
+  constructor() { this.systemes.charger(); }
 
   choisirSysteme() {
     const aventure = this.aventureStore.selectedAventure();

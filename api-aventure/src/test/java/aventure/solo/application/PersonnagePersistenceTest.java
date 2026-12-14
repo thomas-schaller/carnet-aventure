@@ -17,7 +17,7 @@ class PersonnagePersistenceTest {
                 .addAnnotatedClass(aventure.solo.moteur.oracle.persistence.entity.EntreeJournalEntity.class)
                 .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
                 .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
-                .addAnnotatedClass(CommunauteEntity.class).addAnnotatedClass(FichePersonnageEntity.class)
+                .addAnnotatedClass(CommunauteEntity.class)
                 .setProperty("hibernate.connection.url", "jdbc:h2:mem:personnage-" + UUID.randomUUID())
                 .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");
@@ -56,7 +56,7 @@ class PersonnagePersistenceTest {
                 assertEquals("Merlin", community.getIndividusNotables().getFirst().getNom());
                 assertNull(((Communaute) restored.getGroupes().get(2)).getDirigeant());
                 session.find(AventureEntity.class, entity.getId()).getPersonnages().getFirst()
-                        .getInventaire().remove(0);
+                        .getInventaire().removeFirst();
             });
             factory.inTransaction(session -> assertEquals(List.of("Épée", "Potion"),
                     AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()))
