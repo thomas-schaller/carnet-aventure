@@ -4,11 +4,12 @@ import { firstValueFrom } from 'rxjs';
 import { Personnage } from '../common/personnage.model';
 import { DesApi } from '../common/des-api';
 import { SystemeJeu } from '../common/systeme-jeu.model';
-import { GestionPersonnageApi, Creation, Guide, Lien, messageErreur, Action } from './gestion-personnage-api';
-import { definitionDnd, fusionnerSchemas, groupeOrigines, libellerChoix, operationsOrigines, organiserOrigines, partiesOrigines, prochaineOrigines, schemaAffichage, schemaFinitions, schemaModifiable, valeursOrigines } from './origines-dnd';
+import { GestionPersonnageApi, Creation, Guide, Lien, messageErreur } from './gestion-personnage-api';
+import { corpsAction, definitionDnd, libellerChoix, partiesChoix, schemaModifiable } from './origines-dnd';
 import { erreursChoix } from './validation-creation';
 import { HttpErrorResponse } from '@angular/common/http';
 import { depenseExperience } from './choix-anneau-unique';
+import { budgetPublie } from './schema-publie';
 import { nettoyerBonus, problemesBonus, problemesTirage, reprendreTirages, tiragesCaracteristiques, valeurTirage } from './caracteristiques-dnd';
 import { nettoyerDons } from './catalogues-creation';
 import { ChampFiche } from './champ-fiche';
@@ -43,7 +44,7 @@ import { aplatirEtapes, actionsEtape, libellesGuide, objet, schemaEtape, valeurs
         @if (fiche(); as fiche) { <app-valeur-fiche [value]="fiche" /> }
       } @else {
         @if (guide(); as guide) {
-          @if (creation.system === 'DND_2024') {
+          @if (resume().length) {
             <dl aria-label="Résumé du personnage" class="grid gap-2 rounded-lg border border-theme p-3 sm:grid-cols-2">
               @for (ligne of resume(); track ligne.titre) { <div><dt class="text-sm text-muted">{{ ligne.titre }}</dt><dd class="font-semibold">{{ ligne.valeur }}</dd></div> }
             </dl>
@@ -51,7 +52,7 @@ import { aplatirEtapes, actionsEtape, libellesGuide, objet, schemaEtape, valeurs
           <app-etapier-creation [steps]="parcoursAffiche()" [current]="etapeId()" [actionable]="etapesAccessibles()" [disabled]="busy()" (selectStep)="choisirEtape($event)" />
           @if (etape(); as etape) { <h4 class="text-lg font-semibold">{{ titreEtape(etape) }}</h4>
             @if (consigne()) { <p class="rounded-lg bg-surface p-3 text-sm">{{ consigne() }}</p> } }
-          @if (!groupeOrigines(etapeId()) && actionsEtape().length > 1) {
+          @if (actionsEtape().length > 1) {
             <label>Choix à renseigner
               <select class="block w-full rounded border border-theme p-2" [ngModel]="actionId()" (ngModelChange)="choisirAction($event)" [disabled]="busy()">
                 @for (action of actionsEtape(); track action.id) { <option [value]="action.id">{{ action.id === 'save-preparation' ? 'Compléter les choix de cette étape' : action.label }}</option> }
@@ -154,15 +155,16 @@ export class FicheExterne {
     return Object.values(this.guide()?.actions ?? {}).filter(a => !['create', 'set-identity', 'roll-attributes'].includes(a.id) && courantes[a.id]).map(a => ({ ...a, ...courantes[a.id], requestSchema: a.requestSchema }));
   });
   parcours = computed(() => {
-    const steps = organiserOrigines(this.guide()?.steps ?? [], this.guide());
+    const steps = this.guide()?.steps ?? [];
+    if (this.guide()?.workflowVersion === 2) return steps;
     return aplatirEtapes(steps).some(e => e.actionIds.includes('finalize')) ? steps
       : [...steps, { id: 'FINALISER', label: 'Finaliser le personnage', actionIds: ['finalize'] }];
   });
-  titreEtape = titreEtape;
-  groupeOrigines = groupeOrigines;
+  titreEtape = (etape?: import('./gestion-personnage-api').EtapeCreation) => this.guide()?.workflowVersion === 2 ? etape?.label ?? '' : titreEtape(etape);
   schemaModifiable = schemaModifiable;
   private libeller(v: unknown) { return libellerChoix(v, this.libelles()); }
   resume = computed(() => {
+    if (this.creation()?.system !== 'DND_2024') return this.guide()?.summary ?? [];
     const origine = objet(objet(this.creation()?.data)['origin']);
     const nom = (type: 'classe' | 'historique' | 'espece', champ: string) => String(definitionDnd(type, this.guide(), this.creation(), this.saisie())['nom'] ?? (origine[champ] ? this.libeller(origine[champ]) : 'Non choisi'));
     const identite = objet(objet(objet(objet(this.creation()?.data)['donnees'])['preparation'])['identite']);
@@ -181,18 +183,20 @@ export class FicheExterne {
       { titre: 'Compétences acquises', valeur: noms(config['competencesMaitrisees']) }, { titre: 'Outils acquis', valeur: noms(config['outilsMaitrises']) },
       { titre: 'Don accordé', valeur: config['donOrigine'] ? this.libeller(config['donOrigine']) : 'Aucun' }];
   });
-  parcoursAffiche = computed(() => regrouperEtapes(this.parcours(), this.guide()?.system));
-  consigne = computed(() => consigneEtape(this.etapeId(), this.guide(), this.creation(), this.libelles()));
+  parcoursAffiche = computed(() => this.guide()?.workflowVersion === 2 ? this.parcours() : regrouperEtapes(this.parcours(), this.guide()?.system));
+  consigne = computed(() => this.etape()?.description || consigneEtape(this.etapeId(), this.guide(), this.creation(), this.libelles()));
   etapes = computed(() => aplatirEtapes(this.parcours()));
   etape = computed(() => this.etapes().find(e => e.id === this.etapeId()));
-  etapesAccessibles = computed(() => this.etapes().filter(e => etapeAvecChoix(e, this.actions(), this.guide(), this.creation())).map(e => e.id));
-  actionsEtape = computed(() => groupeOrigines(this.etapeId()) ? [this.action()!].filter(Boolean) : this.etape() ? actionsEtape(this.etape()!, this.actions()) : this.actions());
-  action = computed<Action | undefined>(() => groupeOrigines(this.actionId()) ? { id: this.actionId(), label: 'Enregistrer et continuer', href: '', method: 'GROUP', defaults: {} } : this.actions().find(a => a.id === this.actionId()));
-  parties = computed(() => groupeOrigines(this.etapeId()) ? partiesOrigines(this.etapeId(), this.actions(), this.guide(), this.creation(), this.saisie(), this.libelles()).map(p => ({ ...p, affichage: schemaAffichage(p.schema) })) : []);
+  etapesAccessibles = computed(() => this.etapes().filter(e => this.guide()?.workflowVersion === 2
+    ? actionsEtape(e, this.actions()).some(a => a.available !== false)
+    : etapeAvecChoix(e, this.actions(), this.guide(), this.creation())).map(e => e.id));
+  actionsEtape = computed(() => this.etape() ? actionsEtape(this.etape()!, this.actions()) : this.actions());
+  action = computed(() => this.actions().find(a => a.id === this.actionId()));
+  parties = computed(() => partiesChoix(this.schema(), this.libelles()));
   tirageAuxDes = computed(() => this.creation()?.system === 'DND_2024' && this.actionId() === 'set-attributes' && objet(this.saisie()['dnd'])['methode'] === 'TIRAGE_AUX_DES');
   resultatsTirage = computed(() => tiragesCaracteristiques(this.creationAvecTirages()).map(des => ({ des, valeur: valeurTirage(des) })));
-  schema = computed(() => this.parties().length ? fusionnerSchemas(...this.parties().map(p => p.schema)) : this.action() ? schemaFinitions(schemaEtape(this.action()!, this.etapeId(), this.guide(), this.creationAvecTirages(), this.saisie()), this.etapeId(), this.guide()) : undefined);
-  experience = computed(() => this.actionId() === 'choose-experience' ? depenseExperience(this.guide(), this.creation(), this.saisie()) : null);
+  schema = computed(() => this.action() ? schemaEtape(this.action()!, this.etapeId(), this.guide(), this.creationAvecTirages(), this.saisie()) : undefined);
+  experience = computed(() => this.schema()?.['x-budget'] ? budgetPublie(this.schema(), this.saisie()) : this.guide()?.workflowVersion !== 2 && this.actionId() === 'choose-experience' ? depenseExperience(this.guide(), this.creation(), this.saisie()) : null);
   problemesChoix = computed(() => {
     const messages = erreursChoix(this.schema(), this.saisie(), '', this.libelles()).map(e => e.message);
     if (this.actionId() === 'set-attributes') {
@@ -270,7 +274,7 @@ export class FicheExterne {
       this.actionId.set(''); this.fiche.set(await this.appeler(creation.links['sheet']));
     } else {
       this.guide.set(await this.appeler<Guide>(creation.links['guide']));
-      const prochaine = this.etapes().find(e => e.id === prochaineOrigines(creation, this.guide(), this.actions(), this.libelles()));
+      const prochaine = this.etapes().find(e => e.id === creation.nextStep);
       if (prochaine && actionsEtape(prochaine, this.actions()).length) this.choisirEtape(prochaine.id);
       else {
         const recommandee = creation.nextActionIds.find(id => this.actions().some(a => a.id === id && a.available !== false))
@@ -285,11 +289,6 @@ export class FicheExterne {
     const etape = this.etapes().find(e => e.id === id); if (!etape) return;
     const actions = actionsEtape(etape, this.actions()); if (!actions.length) return;
     this.etapeId.set(id); this.information.set('');
-    if (groupeOrigines(id)) {
-      this.erreur.set(''); this.actionId.set(id);
-      this.saisie.set(valeursOrigines(id, this.actions(), this.creation(), this.guide()));
-      return;
-    }
     const data = objet(this.creation()?.data);
     const recommandee = id === 'NOM_AGE' && this.creation()?.name.trim() && !objet(data['donnees'])['age'] ? 'set-age'
       : id === 'VOCATION' && objet(data['origin'])['calling'] ? 'choose-calling-skills' : undefined;
@@ -301,6 +300,7 @@ export class FicheExterne {
     this.saisie.set(this.action() ? valeursAction(this.action()!, this.creationAvecTirages(), this.guide()) : {});
   }
   modifierSaisie(valeur: Record<string, unknown>) {
+    if (this.action()?.requestSchema?.['x-initial-values']) { this.saisie.set(valeur); return; }
     const preparation = objet(valeur['preparation']);
     const identite = objet(preparation['identite']);
     if (typeof identite['genre'] === 'string' && !identite['genre'].trim()) {
@@ -358,20 +358,11 @@ export class FicheExterne {
   }
   async executer() {
     const action = this.action(); if (!action || action.available === false || !this.choixValides()) return;
-    const body = reprendreTirages(nettoyerBonus({ ...this.saisie(), ...action.defaults }), this.creationAvecTirages());
+    const valeurs = reprendreTirages(nettoyerBonus(this.saisie()), this.creationAvecTirages());
+    const body = { ...((this.guide()?.workflowVersion === 2 ? corpsAction(this.schema(), valeurs) : valeurs) as Record<string, unknown>), ...action.defaults };
     const etapeAvant = this.etapeId(); this.information.set('');
     await this.operation(async () => {
-      if (groupeOrigines(etapeAvant)) {
-        for (const op of operationsOrigines(etapeAvant, body, this.schema())) {
-          const courante = this.actions().find(a => a.id === op.id);
-          if (!courante || courante.available === false) throw new Error('Ce choix n’est pas encore disponible. Choisissez d’abord la classe et l’historique.');
-          const resultat = await this.appeler<Creation>(courante, { ...op.body, ...courante.defaults });
-          if (!resultat?.id || !resultat.links?.['self']) throw new Error('Le gestionnaire n’a pas renvoyé la fiche actualisée. Rechargez la fiche avant de réessayer.');
-          this.modifiee = true;
-          this.creation.set(resultat);
-          this.information.set('Les premiers choix sont enregistrés. Terminez l’enregistrement de cette étape pour poursuivre.');
-        }
-      } else { await this.appeler(action, body); this.modifiee = true; }
+      await this.appeler(action, body); this.modifiee = true;
       await this.recevoir(await this.appeler<Creation>(this.creation()!.links['self']));
       if (etapeAvant && this.etapeId() === etapeAvant && this.creation()?.status !== 'FINALIZED') {
         this.information.set('Les choix sont enregistrés. Cette étape demande encore des informations avant de poursuivre.');

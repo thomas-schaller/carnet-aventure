@@ -191,11 +191,11 @@ d’armes ; l’historique affiche ses trois caractéristiques et ses acquisitio
 L’étape « Maîtrises et don » réunit une ligne pour l’historique, une pour la classe
 et une pour les expertises lorsqu’elles existent. L’étape « Équipement de départ »
 réunit les deux lots et les éventuels outils à choisir. Les achats et le choix de
-l’armure portée restent ensuite dans les finitions. Le carnet adapte la reprise
-annoncée par le gestionnaire pour compléter les choix déplacés avant de poursuivre.
+l’armure portée restent ensuite dans les finitions. Le guide D&D version 2 du
+gestionnaire déclare maintenant ces regroupements et fournit directement `nextStep`.
 
-Vérification dans Chrome avec un vrai gestionnaire lancé dans un conteneur
-temporaire, sans volume et avec une base H2 en mémoire : roublard, historique
+Vérification dans Chrome avec un vrai gestionnaire lancé comme serveur Java
+temporaire avec une base H2 en mémoire : roublard, historique
 Criminel, compétences Acrobaties / Athlétisme / Perception / Persuasion,
 expertises Acrobaties / Perception, lots A de classe et d’historique.
 Les compétences, expertises et deux lots ont été enregistrés avec succès, avant
@@ -203,8 +203,62 @@ les caractéristiques ; la suite proposée est le choix de l’espèce. Les donn
 de la classe contiennent bien les armures légères, armes courantes et armes de
 guerre Finesse ou Légères.
 
-Les **144 tests du front** et la compilation `production,docker` réussissent.
-Les tests couvrent aussi le résumé, l’aperçu d’historique, les versions successives,
-un refus après le premier enregistrement, la reprise des saisies et l’absence de
-redemande des expertises dans les finitions. Aucun personnage de l’utilisateur
-n’a été modifié.
+Les **145 tests du front** et la compilation `production,docker` réussissent.
+Les tests couvrent aussi le résumé, l’aperçu d’historique, la conservation de la
+saisie après un refus et l’absence de redemande des expertises dans les finitions.
+Aucun personnage de l’utilisateur n’a été modifié.
+
+## Source du parcours dans gestion-personnage
+
+Le regroupement précédemment effectué dans le carnet est supprimé. Le domaine
+du gestionnaire publie `MAITRISES_ORIGINES` puis `EQUIPEMENT_ORIGINES` dans les
+origines, et détermine leur complétude. Son API fournit `workflowVersion: 2`,
+les champs de chaque sous-étape et les sections des formulaires. Le carnet suit
+ces informations, y compris un identifiant d’étape inconnu, au lieu de créer des
+étapes virtuelles ou d’en recalculer la progression.
+
+Les actions `choose-origin-proficiencies` et `choose-starting-equipment` regroupent
+leurs écritures dans une seule mutation de création. Les tests HTTP vérifient
+qu’un refus ne modifie ni les compétences, ni les lots, ni la version, et que
+les champs étrangers au groupe sont refusés. Un parcours HTTP complet vérifie
+les étapes publiées jusqu’à la finalisation. Les anciennes routes restent
+disponibles pour les autres clients et les données sauvegardées restent lisibles.
+
+La vérification commune confirme une version de création égale à 4 après les
+quatre actions Classe / Historique / Maîtrises / Équipement, puis `nextStep:
+ESPECE`, sans erreur de console. Les **206 tests du gestionnaire** et les
+**145 tests du front** passent. Les libellés courts sont publiés par le
+gestionnaire. Les serveurs et le navigateur temporaires ont été arrêtés.
+
+
+## Anneau Unique : guide publié, version 2
+
+Le service fournit les cinq groupes et toutes les sous-étapes, leurs titres,
+consignes, actions disponibles et valeurs initiales. Le résumé affiche la culture,
+la vocation, le niveau de vie, l’avantage culturel et les valeurs déjà calculées.
+Les schémas contiennent les listes filtrées, les coûts et les variantes
+conditionnelles ; le carnet n’applique plus ses règles locales à ce guide.
+La compatibilité de présentation avec les anciens guides est conservée.
+
+Vérification dans Chrome avec le front compilé et un vrai gestionnaire temporaire
+sur H2 en mémoire : Hobbit de la Comté, profil 1, Discrétion favorite, Arcs et
+Épées, particularités Joyeux / Rustique, âge 45, Champion, favorites Chasse /
+Athlétisme et ennemi juré Orques. Le parcours atteint les dix points d’expérience
+(Arcs 3 et Épées 2), les deux armes et objets utiles Corde / Pipe, la récompense
+Dévastateur sur l’Arc et Maîtrise avec Chant / Connaissances. Le passage préalable
+par Prouesse ne conserve pas le seuil masqué. Sindarin et un poney facultatifs
+sont également enregistrés. La fiche est finalisée et consultable, sans erreur
+de console. Les choix sauvegardés se réaffichent correctement lors d’un retour.
+
+Le contrôle a repéré le message de liste vide avant le choix d’une récompense :
+le service masque désormais la cible jusqu’au choix préalable. Un test API vérifie
+cette condition. Les tests vérifient aussi un refus sans augmentation de version,
+le bonus culturel des Rôdeurs, les équipements filtrés et la relecture de la fiche
+persistée après finalisation. Les tests du carnet utilisent des choix et une étape
+inconnus, sans catalogue local, pour vérifier que les métadonnées sont respectées.
+
+Validation : **208 tests du gestionnaire**, **148 tests du carnet**, compilation
+`production,docker` et paquet Java réussis. Les avertissements de taille de bundle,
+de Quill et les diagnostics existants d’inventaire restent inchangés.
+Aucun personnage utilisateur n’a été modifié. Les serveurs et le navigateur de
+vérification temporaires ont été arrêtés.

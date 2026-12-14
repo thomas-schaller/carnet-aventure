@@ -3,6 +3,7 @@ import { nettoyerBonus, reprendreTirages, tiragesCaracteristiques } from './cara
 import { armesInitiales } from './choix-anneau-unique';
 import { appliquerCatalogues, nettoyerDons } from './catalogues-creation';
 import { Action, Creation, EtapeCreation, Guide, Schema } from './gestion-personnage-api';
+import { schemaPublie } from './schema-publie';
 
 export function aplatirEtapes(etapes: EtapeCreation[]): EtapeCreation[] {
   return etapes.flatMap(etape => [etape, ...aplatirEtapes(etape.substeps ?? [])]);
@@ -20,8 +21,6 @@ export function configurationHistorique(guide: Guide | null, creation: Creation 
 
 // Une même opération PATCH dessert plusieurs étapes du parcours D&D.
 const champsPreparation: Record<string, string[]> = {
-  MAITRISES_ORIGINES: ['capacites.outilsClasse', 'capacites.expertises'],
-  EQUIPEMENT_ORIGINES: ['equipementClasse', 'outilEquipementClasse', 'outilEquipementHistorique'],
   DON_HISTORIQUE: ['dons'], MAITRISES_HISTORIQUE: ['capacites.outilsHistorique'],
   HERITAGE_ESPECE: ['heritage'], TAILLE: ['identite.taille'],
   CHOIX_ESPECE: ['capacites.competencesEspece', 'dons'],
@@ -74,13 +73,18 @@ function restreindre(schema: Schema, chemins: string[]): Schema {
 
 export function schemaEtape(action: Action, etape: string, guide: Guide | null, creation: Creation | null, saisie: Record<string, unknown> = {}): Schema | undefined {
   if (!action.requestSchema) return undefined;
+  if (action.requestSchema['x-initial-values']) return schemaPublie(action.requestSchema, saisie);
   const schema = structuredClone(action.requestSchema);
   const properties = schema.properties;
   if (!properties) return schema;
   // Les requêtes communes contiennent aussi les champs des autres opérations et systèmes.
   const requis = schema.required?.filter(n => n !== 'version' && n !== 'system') ?? [];
   if (requis.length) schema.properties = Object.fromEntries(Object.entries(properties).filter(([n]) => requis.includes(n)));
-  if (action.id === 'save-preparation' && properties['preparation'] && champsPreparation[etape]) {
+  const champsPublies = aplatirEtapes(guide?.steps ?? []).find(e => e.id === etape)?.fields;
+  if (guide?.workflowVersion === 2 && champsPublies?.length) {
+    const restreint = restreindre(schema, champsPublies);
+    schema.properties = restreint.properties;
+  } else if (guide?.workflowVersion !== 2 && action.id === 'save-preparation' && properties['preparation'] && champsPreparation[etape]) {
     schema.properties = { preparation: restreindre(properties['preparation'], champsPreparation[etape]) };
   }
   const profil = schema.properties?.['oneRingAttributeSet'];
@@ -164,6 +168,7 @@ export function schemaEtape(action: Action, etape: string, guide: Guide | null, 
 }
 
 export function valeursAction(action: Action, creation: Creation | null, guide: Guide | null = null): Record<string, unknown> {
+  if (action.requestSchema?.['x-initial-values']) return { ...structuredClone(action.requestSchema['x-initial-values']), ...action.defaults };
   const data = objet(creation?.data);
   const donnees = objet(data['donnees']);
   const origine = objet(data['origin']);
@@ -180,9 +185,9 @@ export function valeursAction(action: Action, creation: Creation | null, guide: 
     if (creation?.system === 'THE_ONE_RING_2E') valeurs['oneRingAttributeSet'] = data['attributeSet'];
     else valeurs['dnd'] = data['abilities'] ?? (tiragesCaracteristiques(creation).length ? { methode: 'TIRAGE_AUX_DES' } : {});
   }
-  if (action.id === 'choose-skills' && creation?.system === 'DND_2024') valeurs['competencesClasse'] = { competences: donnees['competencesClasse'] ?? [] };
+  if (['choose-skills', 'choose-origin-proficiencies'].includes(action.id) && creation?.system === 'DND_2024') valeurs['competencesClasse'] = { competences: donnees['competencesClasse'] ?? [] };
   if (action.id === 'choose-languages' && creation?.system === 'DND_2024') valeurs['langues'] = { langues: donnees['languesChoisies'] ?? [] };
-  if (action.id === 'choose-background-equipment') valeurs['equipementHistorique'] = { option: objet(donnees['equipementHistorique'])['identifiant'] };
+  if (['choose-background-equipment', 'choose-starting-equipment'].includes(action.id)) valeurs['equipementHistorique'] = { option: objet(donnees['equipementHistorique'])['identifiant'] };
   if (action.id === 'choose-calling-skills') {
     const p = objet(donnees['preparation']);
     valeurs['vocation'] = { favorites: p['favoritesVocation'] ?? [], ennemi: origine['calling'] === 'CHAMPION' ? p['ennemiVocation'] : null };
@@ -205,7 +210,7 @@ export function valeursAction(action: Action, creation: Creation | null, guide: 
   }
   if (action.id === 'choose-mount') valeurs['monture'] = objet(donnees['preparation'])['monture'] ?? { type: 'AUCUNE' };
   if (action.id === 'choose-features') valeurs['features'] = donnees['particularites'] ?? [];
-  if (action.id === 'save-preparation') {
+  if (['save-preparation', 'choose-origin-proficiencies'].includes(action.id)) {
     const config = configurationHistorique(guide, creation);
     const p = objet(valeurs['preparation']);
     const dons = Array.isArray(p['dons']) ? p['dons'] : [];

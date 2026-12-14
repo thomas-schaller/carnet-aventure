@@ -488,9 +488,23 @@ Dans **Origines → Maîtrises et don**, une ligne rappelle l’historique et se
 une deuxième réunit les compétences et outils de classe, puis une troisième propose
 les expertises si la classe en accorde. **Équipement de départ** réunit ensuite les
 lots d’historique et de classe et leurs éventuels choix d’outils, avant le choix de l’espèce.
-Les achats et l’armure portée restent dans les finitions. Les routes existantes sont
-appelées successivement avec leur version courante ; après un refus partiel, les
-choix saisis restent visibles et les premiers enregistrements sont signalés.
+Les achats et l’armure portée restent dans les finitions. Ce parcours est défini par
+`gestion-personnage` : le guide D&D (`workflowVersion: 2`) fournit les étapes, leur
+ordre, leurs actions et les chemins des champs (`fields`). Les schémas des actions
+fournissent les lignes, titres et rappels (`x-sections`). Le carnet affiche ces
+métadonnées et suit directement `nextStep`, sans reconstruire le regroupement.
+Chaque groupe est enregistré en une seule opération atomique, avec une seule
+nouvelle version ; un refus conserve les données précédentes et les saisies du formulaire.
+Les deux projets doivent être reconstruits ensemble avec `docker compose up --build -d`.
+
+Le parcours de l’Anneau Unique utilise également le guide version 2 : cinq groupes
+(Origines, Talents, Équipement, Atouts, Finalisation), sous-étapes, consignes et
+résumé des valeurs calculées sont publiés par `gestion-personnage`. Le service
+fournit les profils culturels, compétences et ennemis jurés, équipements autorisés,
+coûts d’expérience et conditions des vertus et récompenses. Le carnet applique
+les listes et variantes du schéma sans reconstruire ces règles. Le choix de la
+vocation et celui de ses aptitudes sont deux sous-étapes distinctes. Les anciennes
+sauvegardes restent lisibles ; aucune migration de base n’est nécessaire.
 
 Les bonus d’historique D&D se choisissent dans des listes **Aucun bonus**, **+1**, **+2**.
 Les répartitions **+2/+1** et **+1/+1/+1** sont acceptées ; pour la première, laisser

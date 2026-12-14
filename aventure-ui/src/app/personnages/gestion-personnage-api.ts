@@ -8,6 +8,12 @@ export interface Schema {
   properties?: Record<string, Schema>; required?: string[]; items?: Schema; prefixItems?: Schema[];
   'x-fixed-items'?: number;
   'x-roll-values'?: number[];
+  'x-clear-when-hidden'?: boolean;
+  'x-hidden-value'?: unknown;
+  'x-initial-values'?: Record<string, unknown>;
+  'x-variants'?: { path: string; value: unknown; schema: Schema }[];
+  'x-budget'?: { path: string; total: number; title: string; costs: Record<string, Record<string, number>> };
+  'x-sections'?: { id: string; title: string; fields: string[]; facts: { label: string; values: string[] }[] }[];
   additionalProperties?: Schema | boolean; propertyNames?: Schema; minimum?: number;
   'x-labels'?: Record<string, string>;
   'x-choice-cards'?: boolean;
@@ -19,12 +25,13 @@ export interface Action extends Lien {
   available?: boolean; stepIds?: string[];
 }
 export interface EtapeCreation {
-  id: string; label: string; actionIds: string[]; substeps?: EtapeCreation[]; implemented?: boolean;
+  id: string; label: string; actionIds: string[]; substeps?: EtapeCreation[]; implemented?: boolean; fields?: string[]; description?: string;
 }
 export interface Guide {
   system: string; name: string; links: Record<string, Lien>; actions: Record<string, Action>;
   options?: unknown;
-  steps: EtapeCreation[]; limitations: string[];
+  steps: EtapeCreation[]; limitations: string[]; workflowVersion?: number;
+  summary?: { titre: string; valeur: string }[];
 }
 export interface Creation {
   id: string; name: string; system: string; version: number; status: string;
