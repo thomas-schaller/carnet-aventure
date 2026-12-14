@@ -2,5 +2,13 @@
 <app-navbar />
 <div class="app-shell">
   <app-menu />
-  <main id="contenu" class="min-w-0 space-y-6" tabindex="-1"><router-outlet /></main>
+  <main id="contenu" class="min-w-0 space-y-6" tabindex="-1">
+    @if (reprise.cible()) {
+      <div role="alert" class="rounded-lg border border-theme p-3">
+        <p>Cet écran n’a pas pu être chargé. Rechargez la page pour réessayer.</p>
+        <button type="button" class="mt-2 rounded border border-theme p-2" (click)="reprise.recharger()">Recharger la page</button>
+      </div>
+    }
+    <router-outlet />
+  </main>
 </div>
