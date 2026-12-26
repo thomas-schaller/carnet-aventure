@@ -1,5 +1,5 @@
 <a class="skip-link" href="#contenu">Aller au contenu</a>
-<app-navbar />
+<app-navbar #bandeau />
 <div class="app-shell">
   <app-menu />
   <main id="contenu" class="min-w-0 space-y-6" tabindex="-1">
@@ -15,6 +15,6 @@
 
 @defer (when aventureDes()) {
   @for (id of aventureDes() ? [aventureDes()] : []; track id) {
-    <app-lanceur />
+    <app-lanceur [style.top.px]="basBandeau()" />
   }
 }
