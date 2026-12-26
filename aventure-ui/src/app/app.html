@@ -12,3 +12,9 @@
     <router-outlet />
   </main>
 </div>
+
+@defer (when aventureDes()) {
+  @for (id of aventureDes() ? [aventureDes()] : []; track id) {
+    <app-lanceur />
+  }
+}

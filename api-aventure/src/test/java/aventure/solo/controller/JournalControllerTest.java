@@ -163,4 +163,28 @@ class JournalControllerTest {
         assertEquals("6", aventure.getJournal().getLast().donnees().get("chaosApres"));
     }
 
+    @Test
+    void conserveLeResultatExterneUneSeuleFoisEtRefuseUneSceneIneligible() throws Exception {
+        String jet = """
+                {"id":"%s","numeroScene":1,"faces":100,"valeurs":[0,99],"modificateur":-2,"total":97}
+                """.formatted(UUID.randomUUID());
+        posterDes(jet, 400);
+        initialiser();
+        int avant = aventure.getJournal().size();
+        posterDes(jet.replace("97", "98"), 400);
+        posterDes(jet.replace("[0,99]", "[-1,100]"), 400);
+        posterDes(jet.replace("Scene\":1", "Scene\":2"), 400);
+        posterDes(jet, 200);
+        posterDes(jet, 200);
+        assertEquals(avant + 1, aventure.getJournal().size());
+        var entree = aventure.getJournal().getLast();
+        assertEquals(EntreeJournal.Type.DES, entree.type());
+        assertEquals(Map.of("formule", "2d100-2", "des", "[0, 99]", "modificateur", "-2", "total", "97"), entree.donnees());
+    }
+
+    private void posterDes(String jet, int statut) throws Exception {
+        var response = mvc.perform(post(url + "/des").contentType(MediaType.APPLICATION_JSON).content(jet))
+                .andReturn().getResponse();
+        assertEquals(statut, response.getStatus(), response.getContentAsString());
+    }
 }

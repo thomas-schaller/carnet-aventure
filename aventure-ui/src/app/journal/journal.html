@@ -62,21 +62,6 @@
                 <app-mots-oracle [disabled]="saving() || chargement()" [mots]="motsGeneres().JOURNAL ?? ''"
                   (generer)="genererMots($event, 'JOURNAL')" />
               }
-              @case ('DES') {
-                <form (ngSubmit)="enregistrer('DES')" class="flex flex-col gap-3">
-                  <div class="flex flex-wrap items-end gap-4">
-                    <label class="w-36 max-w-full">Formule de dés<input class="champ text-sm" name="formule" [(ngModel)]="formule" maxlength="40" placeholder="2d6+3" required></label>
-                    @if (bornesDes(formule); as bornes) {
-                      <dl class="flex gap-4 pb-2 text-sm tabular-nums text-muted" aria-label="Valeurs possibles du jet" aria-live="polite">
-                        <div><dt>Minimum</dt><dd class="font-semibold text-on-surface">{{ bornes.minimum }}</dd></div>
-                        <div><dt>Maximum</dt><dd class="font-semibold text-on-surface">{{ bornes.maximum }}</dd></div>
-                      </dl>
-                    }
-                  </div>
-                  <p class="text-sm text-muted">Exemples : 1d20, 2d6+3, d100. Le détail des dés et le total sont conservés.</p>
-                  <div><button class="bouton principal" [disabled]="!formule.trim()">Lancer les dés</button></div>
-                </form>
-              }
               @case ('ACTION_PJ') {
                 @if (joueurs().length) {
                   <form (ngSubmit)="enregistrer('ACTION_PJ')" class="flex flex-col gap-3">

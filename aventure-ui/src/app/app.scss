@@ -1,0 +1,8 @@
+
+@media (min-width: 1150px) {
+  :host:has(app-lanceur.ouvert) .app-shell,
+  :host:has(app-lanceur.ouvert) app-navbar {
+    display: grid;
+    margin-right: 26rem;
+  }
+}

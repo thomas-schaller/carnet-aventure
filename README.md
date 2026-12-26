@@ -4,7 +4,7 @@ Cette application permet de créer et suivre des aventures solo avec un oracle M
 les systèmes de jeu Dungeons & Dragons 5e édition (2024) et L’Anneau Unique v2.
 Elle gère l’oracle et le carnet d’aventure. Les fiches de personnage et les systèmes de jeu
 sont fournis par le service indépendant `gestion-personnage`, situé dans le dépôt voisin.
-Le navigateur contacte uniquement le backend du carnet, qui relaie les appels vers ce service.
+Le backend du carnet relaie les appels au gestionnaire de personnages. Le lanceur de dés utilise le moteur indépendant `dice-roller` via un proxy de même origine.
 
 ## Décisions d’architecture
 
@@ -12,6 +12,7 @@ Les décisions d’architecture sont conservées dans `documentation/adr` :
 
 - [ADR 0001 — Séparer le personnage dans l’aventure de sa fiche de jeu](documentation/adr/0001-separer-personnage-aventure-et-fiche-de-jeu.md).
 - [ADR 0002 — Intégrer gestion-personnage via le backend](documentation/adr/0002-integrer-gestion-personnage-par-le-backend.md).
+- [ADR 0003 — Panneau partagé de lancer de dés](documentation/adr/0003-integrer-lanceur-des-panneau-lateral.md).
 
 ## Projet
 
@@ -27,13 +28,39 @@ Après une modification Java, arrêter le serveur puis relancer ces commandes. L
 
 ### Client
 
-Depuis la racine du dépôt :
+Placer le dépôt [dice-roller](https://github.com/thomas-schaller/dice-roller)
+à côté de `carnet-aventure` (révision validée `70bb06bef19f8dc4806ce8675433ee06a5dff7a5`).
+Utiliser Node 26.15.1 et pnpm 12.30.1 pour compiler ses bibliothèques. Depuis la racine du carnet :
 
 ```sh
+(cd ../dice-roller/frontend && pnpm install --frozen-lockfile && pnpm build:libs)
+(cd ../dice-roller && BACKEND_PORT=18080 docker compose up --build --wait backend)
 cd aventure-ui
-npm install
-npm start
+npm run prepare:dice
+npm ci
+DICE_BACKEND_URL=http://127.0.0.1:18080 npm start
 ```
+
+Le port 18080 évite le conflit avec le générateur de mots. Sans surcharge, le proxy
+Angular utilise `http://127.0.0.1:8080`. La commande `npm run prepare:dice` recopie
+les six bibliothèques compilées dans le dossier ignoré `vendor/` et résout leurs
+références pnpm pour npm. La relancer après mise à jour des bibliothèques, avant
+`npm ci`. Pour un autre emplacement, ajouter `-- /chemin/dice-roller/frontend`.
+Le carnet utilise Angular 22.3.4. Les tests se lancent avec `npm test -- --watch=false`.
+
+### Lanceur partagé
+
+Le bouton **Lanceur de dés** ouvre un panneau à droite dans le Journal et les vues
+Scènes (liste, création, détail). Échap le referme. La configuration et le dernier
+résultat restent disponibles entre ces vues pour la même aventure.
+
+- **Lancer libre** dans Scènes, dans les archives et avant le test de début de scène.
+  Le lancer ne modifie ni le texte ni le journal.
+- **Enregistrement · Scène N** dans le Journal initialisé. Le carnet capture le numéro
+  avant l’appel au moteur, puis conserve le résultat obtenu, même en cas de passage à
+  la vue Scènes. En cas d’échec de sauvegarde, le panneau conserve le résultat et
+  signale l’erreur. Le serveur refuse une scène qui a été clôturée entre-temps.
+
 
 ## Modèle
 
@@ -62,7 +89,7 @@ associés au numéro de cette scène, même si elle n’existe pas encore. Le nu
 est le plus grand numéro de scène enregistré, plus un (1 pour une nouvelle aventure).
 
 Le **test de début de scène est obligatoire**. Tant qu’il n’a pas été sauvegardé pour le
-numéro courant, seul son formulaire est proposé : les questions, dés, actions de PJ,
+numéro courant, seul son formulaire est proposé : les questions, enregistrements de dés, actions de PJ,
 événements libres/aléatoires et la création de scène sont indisponibles. Après une réussite
 de sauvegarde, le formulaire d’initialisation disparaît et les outils s’affichent. Le résultat
 reste dans l’historique. Une erreur conserve le formulaire et les saisies. Cette obligation
@@ -85,10 +112,8 @@ Les commandes proposées sont :
   aléatoire, il est généré et enregistré dans la même sauvegarde, avec un lien vers la question ;
 - **Mots de l’oracle** : génération d’une paire de mots depuis les tables sélectionnées,
   sans tirage de focus ou de cible d’événement ;
-- **Lancer les dés** : notation `1d20`, `2d6+3`, `d100`, etc. Les résultats individuels, le
-  modificateur et le total sont conservés. La saisie compacte affiche à droite les totaux
-  minimum et maximum possibles, modificateur compris, actualisés pendant la saisie
-  (également pour le jet facultatif d’un PJ). Limites : 1 à 100 dés, 2 à 1 000 faces ;
+- **Dés** : le panneau partagé remplace l’ancien formulaire. Les événements historiques restent lisibles.
+  La formule compacte et ses bornes restent disponibles pour le jet facultatif d’un PJ ;
 - **Action d’un PJ** : sélection d’un personnage joueur de l’aventure puis récit de son action.
   Le mode libre accepte un jet facultatif. Le mode résolution utilise la fiche du personnage ;
 - **Tester le début de scène** : écrire le début attendu puis lancer un d10. Au-dessus du chaos,
@@ -155,6 +180,9 @@ API :
 - `GET /aventure/{id}/journal` : numéro en préparation, chaos, historique et résumé prérempli ;
 - `POST /aventure/{id}/journal` : commande `{ id, numeroScene, type, ... }`, avec `NOTE`,
   `DES`, `ORACLE`, `ACTION_PJ`, `TEST_SCENE`, `MOTS` ou `EVENEMENT_ALEATOIRE` ;
+- `POST /aventure/{id}/journal/des` : résultat `{ id, numeroScene, faces, valeurs, modificateur, total }`.
+  Le serveur vérifie la scène, les bornes, la quantité et le total. Un même UUID ne produit
+  qu’une entrée `DES`, sans nouveau tirage ;
 - `POST /aventure/{id}/journal/scene` : `{ id, numeroScene, titre, description, maitrise }` pour créer
   la scène après relecture. Les trois routes renvoient l’état du journal actualisé.
 
@@ -622,14 +650,15 @@ API : `PUT /aventure/{id}/personnage/{personnageId}/description`,
 
 ## Déploiement avec Docker Compose
 
-Le déploiement comprend six services : Nginx pour le front Angular, l’API du carnet,
-le générateur de mots, le gestionnaire de personnages et deux bases PostgreSQL 17
+Le déploiement comprend sept services : Nginx pour le front Angular, l’API du carnet,
+le moteur de dés, le générateur de mots, le gestionnaire de personnages et deux bases PostgreSQL 17
 indépendantes, une pour le carnet et une pour les personnages.
-Les trois projets doivent être placés côte à côte :
+Utiliser Docker Compose 2.17 ou ultérieur avec BuildKit et placer les quatre dépôts côte à côte :
 
 ```text
 projets/
   carnet-aventure/
+  dice-roller/
   generateur-mots/
   gestion-personnage/
 ```
@@ -645,7 +674,7 @@ docker compose ps
 ```
 
 Ouvrir **http://localhost:8088**. `WEB_PORT` permet de changer le port ;
-`GENERATEUR_MOTS_CONTEXT` et `GESTION_PERSONNAGE_CONTEXT` indiquent les dossiers des
+`DICE_ROLLER_CONTEXT`, `GENERATEUR_MOTS_CONTEXT` et `GESTION_PERSONNAGE_CONTEXT` indiquent les dossiers des
 services voisins si nécessaire. `DB_PASSWORD` est obligatoire et configure le même
 mot de passe dans les deux services PostgreSQL et leurs applications clientes. Pour générer une valeur, utiliser
 par exemple `openssl rand -hex 32`, puis la recopier dans `.env` (ignoré par Git).
@@ -660,7 +689,10 @@ Le pilote PostgreSQL est inclus dans le JAR du carnet. Son profil Docker exige `
 Il attend que `personnage-db` soit disponible (`pg_isready`). Son image inclut `curl`
 et vérifie `GET /actuator/health` ; l’API du carnet attend que le gestionnaire et le
 générateur soient sains avant de démarrer. Elle attend aussi sa propre base `aventure-db`.
-Le front attend ensuite l’API du carnet.
+Le front attend ensuite l’API du carnet. Compose compile les bibliothèques de dés
+depuis le contexte supplémentaire `dice_frontend`, sans préparation locale.
+Nginx transmet uniquement `/des/api/v1/rolls` au moteur interne `dice-roller:8080`.
+Une panne du moteur ne bloque pas le démarrage du carnet.
 
 Le navigateur utilise `/api` sur la même origine. Nginx transmet ces requêtes à `api:8081` ;
 il sert aussi les routes Angular, y compris après un rechargement direct d’une scène.

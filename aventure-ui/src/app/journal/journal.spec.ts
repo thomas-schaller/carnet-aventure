@@ -62,7 +62,7 @@ describe('Journal', () => {
     expect(component.note).toBe('');
     expect(fixture.nativeElement.querySelector('ol').textContent).toContain('Le départ');
   });
-  it('records oracle answers, dice and both action modes with player characters only', async () => {
+  it('records oracle answers and both action modes with player characters only', async () => {
     const fixture = await ouvrir();
     const c = fixture.componentInstance;
     c.onglet.set('ORACLE'); await fixture.whenStable();
@@ -71,8 +71,6 @@ describe('Journal', () => {
     const oracle = http.expectOne(base);
     expect(oracle.request.body).toMatchObject({ type: 'ORACLE', probabilite: 'LIKELY', contenu: c.question });
     oracle.flush(vue([entree('ORACLE', 'Le pont est-il sûr ? → OUI')]));
-    c.formule = '2d6+3'; c.enregistrer('DES');
-    const des = http.expectOne(base); expect(des.request.body.formule).toBe('2d6+3'); des.flush(vue());
     c.onglet.set('ACTION_PJ'); await fixture.whenStable();
     const options = fixture.nativeElement.querySelector('select[name="personnage"]').textContent;
     expect(options).toContain('Arthur'); expect(options).not.toContain('Merlin');
@@ -201,21 +199,10 @@ describe('Journal', () => {
     expect(c.journal()?.chaos).toBe(6); expect(c.maitrise).toBeNull();
   });
 
-  it('updates the displayed minimum and maximum beside the compact dice formula as it is edited', async () => {
-    const fixture = await ouvrir(); const c = fixture.componentInstance;
-    c.onglet.set('DES'); await fixture.whenStable();
-    const input = fixture.nativeElement.querySelector('input[name="formule"]') as HTMLInputElement;
-    input.value = '2d6+3'; input.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    const valeurs = () => Array.from(fixture.nativeElement.querySelectorAll('[aria-label="Valeurs possibles du jet"] dd') as NodeListOf<HTMLElement>).map(el => el.textContent?.trim());
-    expect(valeurs()).toEqual(['5', '15']);
-    input.value = '2d6-4'; input.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    expect(valeurs()).toEqual(['-2', '8']);
-    input.value = '2d6+'; input.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    expect(valeurs()).toEqual([]);
-    http.expectNone(base);
+  it('retire le formulaire de dés mais conserve les anciens résultats', async () => {
+    const fixture = await ouvrir(vue([entree('DES', '2d6+3 : 10')]));
+    expect(fixture.componentInstance.outils.some(o => o.type === 'DES')).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('2d6+3 : 10');
   });
 
   it('clears the other selection when choosing a skill or an ability', async () => {

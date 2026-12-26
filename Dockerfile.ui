@@ -1,7 +1,16 @@
 # syntax=docker/dockerfile:1
+FROM node:26.15.1-bookworm-slim AS dice
+WORKDIR /dice
+COPY --from=dice_frontend . .
+RUN npm install -g pnpm@12.30.1 && pnpm install --frozen-lockfile && \
+    pnpm --filter '@thomas-schaller/dice-app^...' --workspace-concurrency=1 -r run build
+COPY aventure-ui/tools/prepare-dice.mjs /dice/prepare-dice.mjs
+RUN node prepare-dice.mjs /dice
+
 FROM node:24-alpine AS build
 WORKDIR /workspace
 COPY aventure-ui/package*.json ./
+COPY --from=dice /dice/vendor ./vendor
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY aventure-ui/ ./
 RUN npm run build -- --configuration production,docker

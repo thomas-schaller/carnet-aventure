@@ -1,0 +1,30 @@
+<button
+  #ouvrir
+  class="ouvrir"
+  type="button"
+  aria-controls="panneau-des"
+  [attr.aria-expanded]="ouvert()"
+  [hidden]="ouvert()"
+  (click)="afficher(true, fermer)"
+>
+  Lanceur de dés
+</button>
+<aside id="panneau-des" aria-labelledby="titre-des" [hidden]="!ouvert()" (keydown.escape)="fermer.click()">
+  <header>
+    <div>
+      <h2 id="titre-des">Lanceur de dés</h2>
+      <p role="status">
+        @if (cible(); as scene) {
+          Enregistrement · Scène {{ scene.numeroScene }}
+        } @else {
+          Lancer libre
+        }
+      </p>
+    </div>
+    <button #fermer type="button" aria-label="Fermer le lanceur" (click)="afficher(false, ouvrir)">✕</button>
+  </header>
+  @if (lancer.erreur()) {
+    <p role="alert" class="text-error">{{ lancer.erreur() }}</p>
+  }
+  <dice-roller (rolled)="lancer.enregistrer($event)" />
+</aside>

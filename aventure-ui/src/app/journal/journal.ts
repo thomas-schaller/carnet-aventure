@@ -1,3 +1,4 @@
+import { ContexteDes } from '../des/contexte-des';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -53,14 +54,14 @@ export class Journal {
       .map(e => [e.donnees['contexte'], e.contenu])));
   chaosApres = () => this.maitrise && this.journal() ? Math.max(1, Math.min(9, this.journal()!.chaos + (this.maitrise === 'MAITRISEE' ? -1 : 1))) : null;
   readonly bornesDes = bornesDes;
-  note = ''; question = ''; probabilite = 'EVEN'; formule = '1d20';
+  note = ''; question = ''; probabilite = 'EVEN';
   personnageId = ''; action = ''; resolution = false; formuleAction = ''; scenePrevue = '';
   choix: ChoixAction = { caracteristique: '', competence: '', seuil: 15, mode: 'NORMAL',
     modificateur: 0, desBonus: 0, fatigue: false, melancolique: false };
   readonly outils: { type: TypeEntreeJournal; label: string }[] = [
     { type: 'NOTE', label: 'Écrire un événement' }, { type: 'ORACLE', label: 'Question à l’oracle' },
     { type: 'MOTS', label: 'Mots de l’oracle' },
-    { type: 'DES', label: 'Lancer les dés' }, { type: 'ACTION_PJ', label: 'Action d’un PJ' },
+    { type: 'ACTION_PJ', label: 'Action d’un PJ' },
   ];
   readonly probabilites = [ ['IMPOSSIBLE', 'Impossible'], ['VERY_UNLIKELY', 'Très improbable'], ['UNLIKELY', 'Improbable'],
     ['EVEN', 'Une chance sur deux'], ['LIKELY', 'Probable'], ['VERY_LIKELY', 'Très probable'], ['CERTAIN', 'Certain'] ];
@@ -78,7 +79,11 @@ export class Journal {
   testEffectue = computed(() => (this.journal()?.entrees ?? []).some(e => e.numeroScene === this.journal()?.numeroScene && e.type === 'TEST_SCENE'));
   private tentative: { empreinte: string; id: string } | null = null;
 
-  constructor() { this.store.select(this.id); this.charger(); }
+  constructor() {
+    this.destroyRef.onDestroy(inject(ContexteDes).ouvrir(this));
+    this.store.select(this.id);
+    this.charger();
+  }
 
   charger() {
     if (this.saving()) return;
@@ -116,7 +121,6 @@ export class Journal {
     const base: Partial<CommandeJournal> = { type };
     if (type === 'NOTE') base.contenu = this.note;
     if (type === 'ORACLE') { base.contenu = this.question; base.probabilite = this.probabilite; }
-    if (type === 'DES') base.formule = this.formule;
     if (type === 'TEST_SCENE') base.contenu = this.scenePrevue;
     if (type === 'ACTION_PJ') Object.assign(base, { contenu: this.action, personnageId: this.personnageId,
       resolution: this.resolution, formule: this.resolution ? undefined : this.formuleAction,

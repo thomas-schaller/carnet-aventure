@@ -1,7 +1,7 @@
 # ADR 0003 — Intégrer le lanceur de dés dans un panneau latéral
 
 - Date : 2026-12-26
-- Statut : Accepté ; implémentation à réaliser.
+- Statut : Accepté et implémenté.
 
 ## Contexte
 
@@ -11,7 +11,7 @@ Le Journal dispose actuellement d'un onglet « Lancer les dés » permettant de 
 
 Utiliser un panneau latéral droit partagé entre les vues Journal et Scènes, accessible par un bouton et refermable. Ne pas l'afficher dans les autres vues. Conserver la configuration et le dernier résultat lors de la navigation entre ces deux vues. Supprimer l'ancien onglet de lancer du Journal. Ne pas ajouter d'onglet Historique : le Journal remplit déjà cette fonction.
 
-Réutiliser `dice-ui` sans dupliquer les composants ni les règles de lancer. Le panneau appartient au carnet et hérite de son thème Angular Material via le contrat CSS public. Le composant reste indépendant d'Angular Material et des notions de scène et de journal. L'adaptateur HTTP et la distribution des bibliothèques devront être vérifiés avant implémentation ; le routage réseau exact reste à définir.
+Réutiliser `dice-ui` sans dupliquer les composants ni les règles de lancer. Le panneau appartient au carnet et hérite de son thème Angular Material via le contrat CSS public. Le composant reste indépendant d'Angular Material et des notions de scène et de journal. Le carnet utilise les bibliothèques compilées et HttpDiceRollerAdapter via le proxy de même origine décrit dans le README.
 
 ### Règles de persistance
 
@@ -21,9 +21,11 @@ Réutiliser `dice-ui` sans dupliquer les composants ni les règles de lancer. Le
 | Journal | Terminée ou absente | Oui | Non |
 | Scènes | Tous les états, y compris aucune scène | Oui | Non |
 
+Le test de début de scène ouvre la préparation enregistrable du Journal. Avant ce test, le panneau permet uniquement les lancers libres.
+
 Dans la vue Scènes, notamment en édition, le joueur interprète librement le résultat et choisit comment l'exprimer dans le texte de la scène. Aucun événement de journal ni modification automatique du texte ne doit être produit.
 
-Dans la vue Journal, conserver le détail des dés, les modificateurs et le total effectivement obtenus, associés à la scène concernée. Ne jamais relancer les dés pour enregistrer un résultat. Le backend du carnet contrôle l'éligibilité de la scène à la persistance. Le contexte de vue et la scène sont capturés au déclenchement du lancer pour éviter une attribution erronée lors d'une navigation asynchrone (proposition technique à valider). Un échec de persistance laisse le résultat visible et signale l'échec.
+Dans la vue Journal, conserver le détail des dés, les modificateurs et le total effectivement obtenus, associés à la scène concernée. Ne jamais relancer les dés pour enregistrer un résultat. Le backend du carnet contrôle l'éligibilité de la scène à la persistance. Le contexte de vue et la scène sont capturés au déclenchement du lancer pour éviter une attribution erronée lors d'une navigation asynchrone. Un échec de persistance laisse le résultat visible et signale l'échec.
 
 Afficher dans le panneau une indication du mode : « Enregistrement · Scène N » ou « Lancer libre ». Cette indication relève du carnet, non de dice-ui.
 

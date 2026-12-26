@@ -18,6 +18,10 @@ public class JournalController {
     public JournalUseCase.Vue enregistrer(@PathVariable("id") UUID id, @RequestBody JournalUseCase.Commande commande) {
         return useCase.enregistrer(id, commande);
     }
+    @PostMapping("/des")
+    public JournalUseCase.Vue enregistrerDes(@PathVariable("id") UUID id, @RequestBody JournalUseCase.ResultatDes jet) {
+        return useCase.enregistrerDes(id, jet);
+    }
     @PostMapping("/scene")
     public JournalUseCase.Vue creerScene(@PathVariable("id") UUID id, @RequestBody JournalUseCase.CreationScene scene) {
         return useCase.creerScene(id, scene);

@@ -1,0 +1,110 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { DiceRoller } from '@thomas-schaller/dice-ui';
+import type { VueJournal } from '../common/journal.model';
+import { ContexteDes } from './contexte-des';
+import { Lanceur } from './lanceur';
+
+describe('Panneau de dés', () => {
+  const moteur = '/des/api/v1/rolls';
+  const journal = 'http://localhost:8081/aventure/a/journal/des';
+  const resultat = { groups: [{ faces: 6 as const, values: [5], modifier: 0, total: 5 }], total: 5 };
+
+  function ouvrir() {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    const contexte = TestBed.inject(ContexteDes);
+    const page = {
+      id: 'a',
+      journal: signal<VueJournal | null>({ numeroScene: 3, entrees: [], resume: '', chaos: 5 }),
+      archive: signal<number | null>(null),
+      chargement: signal(false),
+      testEffectue: signal(true),
+    };
+    const fixture = TestBed.createComponent(Lanceur);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector('button')!.click();
+    fixture.detectChanges();
+    const dice = fixture.debugElement.query(By.directive(DiceRoller)).componentInstance as DiceRoller;
+    return { http, contexte, page, fixture, host, dice };
+  }
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('conserve la cible au départ, le détail et un seul événement', async () => {
+    const { http, contexte, page, fixture, dice, host } = ouvrir();
+    const quitter = contexte.ouvrir(page);
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Enregistrement · Scène 3');
+    const operation = dice.start();
+    await Promise.resolve();
+    const appel = http.expectOne(moteur);
+    quitter();
+    appel.flush(resultat);
+    await operation;
+    const ecriture = http.expectOne(journal);
+    expect(ecriture.request.body).toEqual({
+      id: expect.any(String),
+      numeroScene: 3,
+      faces: 6,
+      valeurs: [5],
+      modificateur: 0,
+      total: 5,
+    });
+    contexte.ouvrir(page);
+    ecriture.flush({ ...page.journal(), resume: 'jet' });
+    expect(page.journal()?.resume).toBe('jet');
+    dice.rolled.emit(resultat);
+    http.expectNone(journal);
+  });
+
+  for (const mode of ['scenes', 'archive', 'absente', 'non initialisée']) {
+    it('ne persiste pas un lancer libre depuis ' + mode, async () => {
+      const { http, contexte, page, fixture, dice, host } = ouvrir();
+      if (mode !== 'scenes') contexte.ouvrir(page);
+      if (mode === 'archive') page.archive.set(1);
+      if (mode === 'absente') page.journal.set(null);
+      if (mode === 'non initialisée') page.testEffectue.set(false);
+      fixture.detectChanges();
+      expect(host.textContent).toContain('Lancer libre');
+      const operation = dice.start();
+      await Promise.resolve();
+      const appel = http.expectOne(moteur);
+      contexte.ouvrir({ ...page, archive: signal(null), testEffectue: signal(true) });
+      appel.flush(resultat);
+      await operation;
+      http.expectNone(journal);
+    });
+  }
+
+  it('signale un échec de sauvegarde sans effacer le résultat à la réouverture', async () => {
+    const { http, contexte, page, fixture, dice, host } = ouvrir();
+    contexte.ouvrir(page);
+    const operation = dice.start();
+    await Promise.resolve();
+    http.expectOne(moteur).flush(resultat);
+    await operation;
+    http.expectOne(journal).flush(null, { status: 503, statusText: 'Indisponible' });
+    host.querySelector<HTMLButtonElement>('aside button')!.click();
+    fixture.detectChanges();
+    expect(host.querySelector('aside')!.hidden).toBe(true);
+    host.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('impossible');
+    expect(host.querySelector('[data-testid=roll-total]')?.textContent).toBe('5');
+  });
+
+  it('ne journalise jamais une panne du moteur', async () => {
+    const { http, contexte, page, dice } = ouvrir();
+    contexte.ouvrir(page);
+    const operation = dice.start();
+    await Promise.resolve();
+    http.expectOne(moteur).error(new ProgressEvent('error'));
+    await operation;
+    http.expectNone(journal);
+  });
+});

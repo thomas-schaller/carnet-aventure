@@ -150,6 +150,39 @@ public class JournalUseCase {
         return vue(aventure);
     }
 
+    public record ResultatDes(UUID id, int numeroScene, int faces, List<Integer> valeurs,
+                              Integer modificateur, Long total) { }
+
+    /** Le moteur a déjà joué. Le carnet vérifie et conserve cet instantané. */
+    public synchronized Vue enregistrerDes(UUID aventureId, ResultatDes jet) {
+        if (jet == null || jet.id() == null || jet.valeurs() == null || jet.valeurs().isEmpty()
+                || jet.valeurs().size() > 100 || jet.modificateur() == null || jet.total() == null
+                || !Set.of(4, 6, 8, 10, 12, 20, 100).contains(jet.faces())) {
+            throw new IllegalArgumentException("Résultat de dés incomplet ou invalide.");
+        }
+        int minimum = jet.faces() == 10 || jet.faces() == 100 ? 0 : 1;
+        long total = jet.modificateur();
+        for (Integer valeur : jet.valeurs()) {
+            if (valeur == null || valeur < minimum || valeur >= minimum + jet.faces()) {
+                throw new IllegalArgumentException("Valeur de dé hors limites.");
+            }
+            total += valeur;
+        }
+        if (total != jet.total()) throw new IllegalArgumentException("Total du lancer incohérent.");
+        var aventure = charger(aventureId);
+        if (dejaExecutee(aventure, jet.id())) return vue(aventure);
+        verifierNumero(aventure, jet.numeroScene());
+        verifierInitialisation(aventure);
+        String formule = jet.valeurs().size() + "d" + jet.faces()
+                + (jet.modificateur() == 0 ? "" : (jet.modificateur() > 0 ? "+" : "") + jet.modificateur());
+        var details = Map.of("formule", formule, "des", jet.valeurs().toString(),
+                "modificateur", jet.modificateur().toString(), "total", jet.total().toString());
+        aventure.ajouterEntreeJournal(new EntreeJournal(jet.id(), horloge.instant(), jet.numeroScene(),
+                EntreeJournal.Type.DES, formule + " : " + jet.valeurs() + " → " + total, details));
+        repository.save(aventure);
+        return vue(aventure);
+    }
+
     public synchronized Vue creerScene(UUID aventureId, CreationScene creation) {
         if (creation == null || creation.id() == null) throw new IllegalArgumentException("La création doit être identifiée.");
         var aventure = charger(aventureId);
