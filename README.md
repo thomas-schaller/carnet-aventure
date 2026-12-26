@@ -29,23 +29,21 @@ Après une modification Java, arrêter le serveur puis relancer ces commandes. L
 ### Client
 
 Placer le dépôt [dice-roller](https://github.com/thomas-schaller/dice-roller)
-à côté de `carnet-aventure` (révision validée `70bb06bef19f8dc4806ce8675433ee06a5dff7a5`).
-Utiliser Node 26.15.1 et pnpm 12.30.1 pour compiler ses bibliothèques. Depuis la racine du carnet :
+à côté de `carnet-aventure` uniquement pour démarrer son backend Java.
+Les bibliothèques frontend dice sont installées depuis GitHub Packages (version 0.1.0).
+Définir `NODE_AUTH_TOKEN` dans l’environnement avec un jeton autorisé à lire ces
+packages (PAT classique `read:packages`), sans le versionner. Depuis la racine du carnet :
 
 ```sh
-(cd ../dice-roller/frontend && pnpm install --frozen-lockfile && pnpm build:libs)
 (cd ../dice-roller && BACKEND_PORT=18080 docker compose up --build --wait backend)
 cd aventure-ui
-npm run prepare:dice
 npm ci
 DICE_BACKEND_URL=http://127.0.0.1:18080 npm start
 ```
 
 Le port 18080 évite le conflit avec le générateur de mots. Sans surcharge, le proxy
-Angular utilise `http://127.0.0.1:8080`. La commande `npm run prepare:dice` recopie
-les six bibliothèques compilées dans le dossier ignoré `vendor/` et résout leurs
-références pnpm pour npm. La relancer après mise à jour des bibliothèques, avant
-`npm ci`. Pour un autre emplacement, ajouter `-- /chemin/dice-roller/frontend`.
+Angular utilise `http://127.0.0.1:8080`. `npm ci` installe les versions verrouillées
+et vérifie les intégrités des packages du registre ; aucun dossier `vendor` n’est nécessaire.
 Le carnet utilise Angular 22.3.4. Les tests se lancent avec `npm test -- --watch=false`.
 
 ### Lanceur partagé
@@ -668,6 +666,7 @@ Depuis `carnet-aventure` :
 ```sh
 test -f .env || cp .env.example .env
 # Renseigner DB_PASSWORD dans .env avant le lancement.
+# Définir NODE_AUTH_TOKEN dans le shell avant le build (GitHub Packages).
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps
@@ -675,7 +674,9 @@ docker compose ps
 
 Ouvrir **http://localhost:8088**. `WEB_PORT` permet de changer le port ;
 `DICE_ROLLER_CONTEXT`, `GENERATEUR_MOTS_CONTEXT` et `GESTION_PERSONNAGE_CONTEXT` indiquent les dossiers des
-services voisins si nécessaire. `DB_PASSWORD` est obligatoire et configure le même
+services voisins si nécessaire. Pour construire l’image Angular, `NODE_AUTH_TOKEN`
+est transmis uniquement en secret BuildKit à `npm ci`, jamais dans une couche de l’image.
+`DB_PASSWORD` est obligatoire et configure le même
 mot de passe dans les deux services PostgreSQL et leurs applications clientes. Pour générer une valeur, utiliser
 par exemple `openssl rand -hex 32`, puis la recopier dans `.env` (ignoré par Git).
 Si `.env` existe déjà, ajouter uniquement cette variable sans écraser ses autres réglages.

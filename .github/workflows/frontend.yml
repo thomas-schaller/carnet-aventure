@@ -1,0 +1,34 @@
+name: Carnet frontend
+on:
+  push:
+    paths:
+      - 'aventure-ui/**'
+      - '.github/workflows/frontend.yml'
+      - 'Dockerfile.ui'
+      - 'compose.yaml'
+  pull_request:
+    paths:
+      - 'aventure-ui/**'
+      - '.github/workflows/frontend.yml'
+      - 'Dockerfile.ui'
+      - 'compose.yaml'
+permissions:
+  contents: read
+  packages: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: aventure-ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.24.0'
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+      - run: npm test -- --watch=false
+      - run: npm run build -- --configuration production,docker
