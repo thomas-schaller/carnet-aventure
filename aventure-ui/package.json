@@ -7,8 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "format": "prettier --write \"scr/**/*.{ts,html,scss,css,json}\"",
-    "prepare:dice": "node tools/prepare-dice.mjs"
+    "format": "prettier --write \"scr/**/*.{ts,html,scss,css,json}\""
   },
   "private": true,
   "engines": {
@@ -27,12 +26,12 @@
     "quill": "^2.0.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "@thomas-schaller/dice-adapter-http": "file:vendor/dice-adapter-http",
-    "@thomas-schaller/dice-angular": "file:vendor/dice-angular",
-    "@thomas-schaller/dice-animation": "file:vendor/dice-animation",
-    "@thomas-schaller/dice-application": "file:vendor/dice-application",
-    "@thomas-schaller/dice-contracts": "file:vendor/dice-contracts",
-    "@thomas-schaller/dice-ui": "file:vendor/dice-ui"
+    "@thomas-schaller/dice-adapter-http": "0.1.0",
+    "@thomas-schaller/dice-angular": "0.1.0",
+    "@thomas-schaller/dice-animation": "0.1.0",
+    "@thomas-schaller/dice-application": "0.1.0",
+    "@thomas-schaller/dice-contracts": "0.1.0",
+    "@thomas-schaller/dice-ui": "0.1.0"
   },
   "devDependencies": {
     "@angular/build": "22.3.2",

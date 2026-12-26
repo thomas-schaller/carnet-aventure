@@ -33,3 +33,14 @@ L'interface UI permet de :
 ## Interface utilisateur
 
 ![wireframe de l'application](/documentation/images/wireframe.png)
+
+## Installation des dépendances
+
+Les bibliothèques dice 0.1.0 sont distribuées par GitHub Packages. Définir
+`NODE_AUTH_TOKEN` avec un jeton de lecture autorisé (`read:packages`) dans
+l’environnement, puis exécuter `npm ci`. Aucun clone ni build du frontend
+`dice-roller` n’est requis. Le moteur Java reste un service indépendant.
+
+En CI, autoriser le dépôt consommateur à lire les six packages dans leurs
+paramètres GitHub Actions, ou définir le secret `PACKAGES_READ_TOKEN` avec
+un jeton de lecture autorisé.
