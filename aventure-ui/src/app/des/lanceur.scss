@@ -1,0 +1,84 @@
+:host {
+  --dice-surface: var(--mat-sys-surface);
+  --dice-text: var(--mat-sys-on-surface);
+  --dice-secondary-text: var(--mat-sys-on-surface-variant);
+  --dice-primary: var(--mat-sys-primary);
+  --dice-button: var(--mat-sys-primary);
+  --dice-button-text: var(--mat-sys-on-primary);
+  --dice-selection: var(--mat-sys-tertiary);
+  --dice-border: var(--mat-sys-outline-variant);
+  --dice-field-surface: var(--mat-sys-surface-container-low);
+  --dice-result-surface: var(--mat-sys-surface-container);
+  --dice-die-surface: var(--mat-sys-secondary-container);
+  --dice-die-text: var(--mat-sys-on-surface);
+  --dice-error: var(--mat-sys-error);
+  --dice-font: inherit;
+}
+button {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+:host {
+  --largeur-languette: 44px;
+  position: fixed;
+  z-index: 21;
+  inset: 0 0 0 auto;
+  width: min(26rem, 100% - var(--largeur-languette));
+  transform: translateX(100%);
+}
+
+:host(.ouvert) {
+  transform: translateX(0);
+  box-shadow: var(--mat-sys-level3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    transition: transform 300ms ease-in-out;
+  }
+}
+
+.languette {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  width: var(--largeur-languette);
+  padding: 1rem 0;
+  border-radius: 0.75rem 0 0 0.75rem;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-weight: 600;
+  box-shadow: var(--mat-sys-level2);
+}
+
+aside {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: 0 0.75rem 1rem;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  border-left: 1px solid var(--mat-sys-outline-variant);
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 0.5rem;
+}
+h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+header p {
+  color: var(--mat-sys-primary);
+  font-size: 0.875rem;
+}

@@ -6,11 +6,11 @@ import { AventureDetails } from './aventures/aventure-details/aventure-details';
 
 export const routes: Routes = [
   { path: 'configuration', loadComponent: () => import('./configuration/configuration-page').then(m => m.ConfigurationPage) },
-  { path: 'aventure/:id/journal', loadComponent: () => import('./journal/journal').then(m => m.Journal) },
+  { path: 'aventure/:id/journal', data: { des: true }, loadComponent: () => import('./journal/journal').then(m => m.Journal) },
   { path: 'aventure/:id/intrigues', loadComponent: () => import('./intrigues/intrigues').then(m => m.Intrigues) },
   { path: 'aventure/:id/personnages', loadComponent: () => import('./personnages/personnages-page').then(m => m.PersonnagesPage) },
   { path: '', component: AventureList },
-  { path: 'aventure/:id/scene/nouvelle', component: SceneCreate },
-  { path: 'aventure/:id/scene/:sceneId', component: SceneDetails },
-  { path: 'aventure/:id', component: AventureDetails},
+  { path: 'aventure/:id/scene/nouvelle', data: { des: true }, component: SceneCreate },
+  { path: 'aventure/:id/scene/:sceneId', data: { des: true }, component: SceneDetails },
+  { path: 'aventure/:id', data: { des: true }, component: AventureDetails},
 ];

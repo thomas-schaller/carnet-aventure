@@ -139,6 +139,12 @@ export class AventureService {
     return this.httpClient.post<VueJournal>(`${this.baseUrl}/aventure/${id}/journal`, commande);
   }
 
+  enregistrerDes(id: string, jet: {
+    id: string; numeroScene: number; faces: number; valeurs: readonly number[]; modificateur: number; total: number;
+  }) {
+    return this.httpClient.post<VueJournal>(`${this.baseUrl}/aventure/${id}/journal/des`, jet);
+  }
+
   creerSceneJournal(id: string, scene: { id: string; numeroScene: number; titre: string; description: string; maitrise: MaitriseScene }) {
     return this.httpClient.post<VueJournal>(`${this.baseUrl}/aventure/${id}/journal/scene`, scene);
   }

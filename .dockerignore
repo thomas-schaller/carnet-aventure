@@ -10,3 +10,4 @@
 **/*.trace.db
 **/*.log
 .env
+aventure-ui/vendor
