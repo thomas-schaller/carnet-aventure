@@ -22,28 +22,47 @@ button {
   border-radius: 2rem;
   cursor: pointer;
 }
-.ouvrir:not([hidden]) {
-  position: fixed;
-  z-index: 20;
-  right: 1rem;
-  bottom: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.25rem;
-  box-shadow: var(--mat-sys-level3);
-}
-aside {
+:host {
+  --largeur-languette: 44px;
   position: fixed;
   z-index: 21;
   inset: 0 0 0 auto;
-  width: min(100%, 26rem);
+  width: min(26rem, 100% - var(--largeur-languette));
+  transform: translateX(100%);
+}
+
+:host(.ouvert) {
+  transform: translateX(0);
+  box-shadow: var(--mat-sys-level3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    transition: transform 300ms ease-in-out;
+  }
+}
+
+.languette {
+  position: absolute;
+  right: 100%;
+  top: min(5rem, 15%);
+  width: var(--largeur-languette);
+  padding: 1rem 0;
+  border-radius: 0.75rem 0 0 0.75rem;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-weight: 600;
+  box-shadow: var(--mat-sys-level2);
+}
+
+aside {
+  box-sizing: border-box;
+  height: 100%;
   overflow: auto;
   padding: 0 0.75rem 1rem;
   background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
   border-left: 1px solid var(--mat-sys-outline-variant);
-  box-shadow: var(--mat-sys-level3);
 }
 header {
   position: sticky;

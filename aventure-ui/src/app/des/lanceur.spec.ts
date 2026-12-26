@@ -35,6 +35,24 @@ describe('Panneau de dés', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
+  it('bascule avec la languette et lui rend le focus après Échap', () => {
+    const { host, fixture } = ouvrir();
+    const languette = host.querySelector<HTMLButtonElement>('.languette')!;
+    const panneau = host.querySelector('aside')!;
+    expect(languette.getAttribute('aria-expanded')).toBe('true');
+    languette.click();
+    fixture.detectChanges();
+    expect(languette.getAttribute('aria-expanded')).toBe('false');
+    expect(panneau.hasAttribute('inert')).toBe(true);
+    languette.click();
+    fixture.detectChanges();
+    expect(panneau.hasAttribute('inert')).toBe(false);
+    panneau.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(languette);
+    expect(languette.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('conserve la cible au départ, le détail et un seul événement', async () => {
     const { http, contexte, page, fixture, dice, host } = ouvrir();
     const quitter = contexte.ouvrir(page);
@@ -91,7 +109,7 @@ describe('Panneau de dés', () => {
     http.expectOne(journal).flush(null, { status: 503, statusText: 'Indisponible' });
     host.querySelector<HTMLButtonElement>('aside button')!.click();
     fixture.detectChanges();
-    expect(host.querySelector('aside')!.hidden).toBe(true);
+    expect(host.querySelector('aside')!.hasAttribute('inert')).toBe(true);
     host.querySelector('button')!.click();
     fixture.detectChanges();
     expect(host.querySelector('[role=alert]')?.textContent).toContain('impossible');

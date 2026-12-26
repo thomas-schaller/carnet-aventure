@@ -9,7 +9,7 @@ Le Journal dispose actuellement d'un onglet « Lancer les dés » permettant de 
 
 ## Décision
 
-Utiliser un panneau latéral droit partagé entre les vues Journal et Scènes, accessible par un bouton et refermable. Ne pas l'afficher dans les autres vues. Conserver la configuration et le dernier résultat lors de la navigation entre ces deux vues. Supprimer l'ancien onglet de lancer du Journal. Ne pas ajouter d'onglet Historique : le Journal remplit déjà cette fonction.
+Utiliser un panneau latéral droit partagé entre les vues Journal et Scènes, qui coulisse avec sa languette en haut à droite. Ne pas l'afficher dans les autres vues. Conserver la configuration et le dernier résultat lors de la navigation entre ces deux vues. Supprimer l'ancien onglet de lancer du Journal. Ne pas ajouter d'onglet Historique : le Journal remplit déjà cette fonction.
 
 Réutiliser `dice-ui` sans dupliquer les composants ni les règles de lancer. Le panneau appartient au carnet et hérite de son thème Angular Material via le contrat CSS public. Le composant reste indépendant d'Angular Material et des notions de scène et de journal. Le carnet utilise les bibliothèques compilées et HttpDiceRollerAdapter via le proxy de même origine décrit dans le README.
 

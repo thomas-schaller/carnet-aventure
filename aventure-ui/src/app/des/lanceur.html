@@ -1,15 +1,15 @@
 <button
-  #ouvrir
-  class="ouvrir"
+  #languette
+  class="languette"
   type="button"
   aria-controls="panneau-des"
   [attr.aria-expanded]="ouvert()"
-  [hidden]="ouvert()"
-  (click)="afficher(true, fermer)"
+  (keydown.escape)="afficher(false, languette)"
+  (click)="afficher(!ouvert(), ouvert() ? languette : fermer)"
 >
   Lanceur de dés
 </button>
-<aside id="panneau-des" aria-labelledby="titre-des" [hidden]="!ouvert()" (keydown.escape)="fermer.click()">
+<aside id="panneau-des" aria-labelledby="titre-des" [attr.inert]="ouvert() ? null : ''" (keydown.escape)="fermer.click()">
   <header>
     <div>
       <h2 id="titre-des">Lanceur de dés</h2>
@@ -21,7 +21,7 @@
         }
       </p>
     </div>
-    <button #fermer type="button" aria-label="Fermer le lanceur" (click)="afficher(false, ouvrir)">✕</button>
+    <button #fermer type="button" aria-label="Fermer le lanceur" (click)="afficher(false, languette)">✕</button>
   </header>
   @if (lancer.erreur()) {
     <p role="alert" class="text-error">{{ lancer.erreur() }}</p>

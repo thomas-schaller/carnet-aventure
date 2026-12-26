@@ -50,7 +50,7 @@ Le carnet utilise Angular 22.3.4. Les tests se lancent avec `npm test -- --watch
 
 ### Lanceur partagé
 
-Le bouton **Lanceur de dés** ouvre un panneau à droite dans le Journal et les vues
+La languette **Lanceur de dés**, en haut à droite, ouvre et referme le panneau coulissant dans le Journal et les vues
 Scènes (liste, création, détail). Échap le referme. La configuration et le dernier
 résultat restent disponibles entre ces vues pour la même aventure.
 
