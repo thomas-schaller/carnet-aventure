@@ -40,7 +40,7 @@ export class FicheCarnetAdapter implements PersonnageApiPort, TirageCaracteristi
               }),
             );
         return creation.pipe(
-          concatMap(c => this.rattacher(contexte, c.id).pipe(map(() => c as unknown as T))),
+          concatMap(c => this.rattacher(contexte, c.id, c.name).pipe(map(() => c as unknown as T))),
         );
       }
 
@@ -50,6 +50,11 @@ export class FicheCarnetAdapter implements PersonnageApiPort, TirageCaracteristi
         ? /^\/api\/v1\/character-creations\/([^/?#]+)$/.exec(lien.href)?.[1]
         : undefined;
       if (id && !reference) {
+        if (!contexte.personnage && !this.personnageRattache) {
+          return this.api.appeler<Creation>(lien, body, this.contexteApi(contexte)).pipe(
+            concatMap(c => this.rattacher(contexte, c.id, c.name).pipe(map(() => c as unknown as T))),
+          );
+        }
         return this.rattacher(contexte, decodeURIComponent(id)).pipe(
           concatMap(() => this.api.appeler<T>(lien, body, this.contexteApi(contexte))),
         );
@@ -63,11 +68,11 @@ export class FicheCarnetAdapter implements PersonnageApiPort, TirageCaracteristi
     return personnage ? { aventure: contexte.aventure, personnage } : undefined;
   }
 
-  private rattacher(contexte: ContexteFiche, id: string) {
+  private rattacher(contexte: ContexteFiche, id: string, nomFiche?: string) {
     const personnage = this.personnageRattache ?? contexte.personnage;
     const rattachement: Observable<unknown> = personnage
       ? this.api.rattacher(contexte.aventure, personnage, id)
-      : this.api.creerJoueur(contexte.aventure, contexte.nom ?? '', id).pipe(tap(joueur => {
+      : this.api.creerJoueur(contexte.aventure, nomFiche?.trim() || contexte.nom || '', id).pipe(tap(joueur => {
           if (!joueur?.id) throw new Error('Identifiant du personnage absent.');
           this.personnageRattache = joueur.id;
         }));

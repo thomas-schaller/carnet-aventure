@@ -77,7 +77,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
     fixture.componentRef.setInput('systeme', 'DND_5E_2024');
-    fixture.componentRef.setInput('personnage', { name: 'Arthur' });
+    fixture.componentRef.setInput('personnage', { name: '' });
     fixture.componentRef.setInput('creationJoueur', true);
     const create = { id: 'create', href: '/api/v1/character-creations', method: 'POST' };
     const result = vi.fn();
@@ -107,7 +107,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     expect(component.saisie()['characterClass']).toBe('WIZARD');
     expect(component.busy()).toBe(false);
   });
-  it('consults finalized sheets and offers no mutation action', async () => {
+  it('consults finalized sheets and offers one inventory for the carnet', async () => {
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
     fixture.componentRef.setInput('systeme', 'DND_5E_2024');
@@ -127,7 +127,8 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     requete.flush({ nom: 'Arthur', caracteristiques: { FORCE: 18 } });
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Fiche finalisée');
-    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.inventaire')).toHaveLength(1);
+    expect(fixture.nativeElement.textContent).toContain('Ajouter à l’inventaire');
   });
   const nomsCaracteristiques = [
     'FORCE',

@@ -1,4 +1,4 @@
-import { KeyValuePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -20,7 +20,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
 @Component({
   selector: 'app-personnages',
   styleUrl: './personnages.scss',
-  imports: [FicheExterneCarnet, PersonnageInformations, KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PonderationControl],
+  imports: [FicheExterneCarnet, PersonnageInformations, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PonderationControl],
   template: `
     <ng-template #cartePersonnage let-personnage let-depuisListe="depuisListe">
       <article class="character-card flex flex-col gap-3 rounded-xl p-4 sm:p-5"
@@ -63,31 +63,12 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
         </div>
         @if (!personnage.fiche) { <p class="text-sm text-muted">Ajoutez une fiche pour pouvoir marquer ce personnage comme joueur.</p> }
         <app-personnage-informations [personnage]="personnage" [aventureId]="store.selectedAventure()!.id"
-          [disabled]="saving()" (busyChange)="saving.set($event)" (saved)="rafraichir()" />
+          [disabled]="saving()" [afficherInventaire]="!(personnage.referenceFiche && personnage.fiche?.creationValidee)" (busyChange)="saving.set($event)" (saved)="rafraichir()" />
         @if (personnage.erreurFiche) { <p role="alert">{{ personnage.erreurFiche }}</p> }
         @if (!personnage.fiche?.creationValidee) {
           <p class="character-sheet-status text-sm">{{ personnage.fiche ? 'Brouillon de fiche' : 'Sans fiche de personnage' }}</p>
           }
         @if (personnage.fiche?.creation?.identite?.['classe']; as classe) { <p>Classe : {{ libelleChoix(classe) }}</p> }
-        @if (personnage.fiche; as fiche) {
-          <details>
-            <summary>Consulter la fiche</summary>
-            @if (fiche.creation?.identite?.['origine']; as origine) { <p>Historique : {{ libelleChoix(origine) }}</p> }
-            @if (fiche.creation?.identite?.['culture']; as culture) { <p>Culture : {{ libelleChoix(culture) }}</p> }
-            @if (fiche.creation?.identite?.['vocation']; as vocation) { <p>Vocation : {{ libelleChoix(vocation) }}</p> }
-            <h4>Caractéristiques</h4>
-            <dl class="grid gap-2 sm:grid-cols-3">@for (valeur of fiche.caracteristiques | keyvalue; track valeur.key) {
-              <div><dt>{{ valeur.key }}</dt><dd>{{ valeur.value }}</dd></div>
-            }</dl>
-            <h4>Compétences</h4>
-            <dl class="grid gap-2 sm:grid-cols-3">@for (valeur of fiche.competences | keyvalue; track valeur.key) {
-              <div><dt>{{ valeur.key }}</dt><dd>{{ valeur.value }}</dd></div>
-            }</dl>
-            @if (fiche.creation?.identite?.['equipement']; as equipement) { <h4>Équipement</h4><p class="whitespace-pre-wrap">{{ equipement }}</p> }
-            @if (fiche.creation?.identite?.['sorts']; as sorts) { <h4>Sorts</h4><p class="whitespace-pre-wrap">{{ sorts }}</p> }
-            @if (fiche.creation?.identite?.['aptitudes']; as aptitudes) { <h4>Aptitudes</h4><p class="whitespace-pre-wrap">{{ aptitudes }}</p> }
-          </details>
-          }
         @if (aventureSysteme() && personnage.id) {
           <button matButton [disabled]="saving()" (click)="creationJoueur.set(false); editing.set(personnage)">{{ personnage.referenceFiche ? 'Ouvrir la fiche' : 'Ajouter une fiche' }}</button>
           @if (personnage.referenceFiche) {
@@ -101,10 +82,10 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
       <section class="my-6 flex flex-col gap-4 rounded-xl border border-theme p-5">
         <h2 class="text-2xl">Personnages</h2>
         @if (error()) { <p role="alert">{{ error() }}</p> }
-        @if (editing(); as personnage) {
+        @if (personnageCourant(); as personnage) {
           @if (aventure.systemeJeu; as systeme) {
             <app-fiche-externe-carnet [aventureId]="aventure.id" [personnage]="personnage" [systeme]="systeme" [creationJoueur]="creationJoueur()"
-              (saved)="rafraichir()" (cancelled)="rafraichir()" />
+              (saved)="rafraichir()" (cancelled)="rafraichir()" (inventaireSaved)="store.loadAll()" />
           }
         } @else {
           <mat-tab-group [selectedIndex]="ongletActif()" (selectedIndexChange)="ongletActif.set($event)" animationDuration="0ms" dynamicHeight>
@@ -114,10 +95,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                   <section class="flex flex-col gap-3 py-4" [attr.aria-labelledby]="'personnages-' + groupe.id">
                     <h3 class="text-xl font-semibold" [id]="'personnages-' + groupe.id">{{ groupe.titre }} <span class="text-muted">({{ groupe.personnages.length }})</span></h3>
                     @if (groupe.id === 'joueurs') {
-                      <form aria-label="Créer un personnage joueur" (submit)="$event.preventDefault(); ajouterJoueur()" class="flex flex-wrap gap-3">
-                        <mat-form-field><mat-label>Nom du personnage joueur</mat-label><input matInput [formControl]="nomJoueur" /></mat-form-field>
-                        <button type="submit" matButton="filled" [disabled]="saving() || !nomJoueur.value.trim() || !aventure.systemeJeu">Créer un personnage joueur</button>
-                      </form>
+                      <button type="button" matButton="filled" [disabled]="saving() || !aventure.systemeJeu" (click)="ajouterJoueur()">Créer un personnage joueur</button>
                       @if (!aventure.systemeJeu) { <p>Choisissez d'abord le système de jeu de l'aventure.</p> }
                     }
                     @if (groupe.id === 'non-joueurs') {
@@ -218,7 +196,10 @@ export class Personnages {
   ongletActif = signal(1);
   editing = signal<Personnage | null>(null);
   creationJoueur = signal(false);
-  nomJoueur = new FormControl('', { nonNullable: true });
+  personnageCourant = computed(() => {
+    const personnage = this.editing();
+    return this.store.selectedAventure()?.personnages?.find(p => personnage?.id && p.id === personnage.id) ?? personnage;
+  });
   reprendreCreation = signal(false);
   saving = signal(false);
   error = signal('');
@@ -330,14 +311,12 @@ export class Personnages {
 
   ajouterJoueur() {
     const aventure = this.store.selectedAventure();
-    const name = this.nomJoueur.value.trim();
-    if (!aventure?.systemeJeu || !name || this.saving()) return;
+    if (!aventure?.systemeJeu || this.saving()) return;
     this.error.set('');
-    this.nomJoueur.reset();
     this.ongletActif.set(0);
     this.creationJoueur.set(true);
     // Le personnage n'est persisté qu'au moment où la fiche est rattachée.
-    this.editing.set({ name, description: '', historique: '', inventaire: [], estJoueur: false });
+    this.editing.set({ name: '', description: '', historique: '', inventaire: [], estJoueur: false });
   }
 
   ajouter() {
