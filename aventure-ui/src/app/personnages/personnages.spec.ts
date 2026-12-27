@@ -37,6 +37,19 @@ describe('Personnages', () => {
     return fixture;
   }
 
+  it('opens the shared creation directly without creating an intermediate NPC', async () => {
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [] });
+    const fixture = await ouvrir();
+    const component = fixture.componentInstance;
+    component.nomJoueur.setValue('Arthur');
+    component.ajouterJoueur();
+    http.expectNone(`${base}/aventure-1/personnage`);
+    expect(component.editing()?.name).toBe('Arthur');
+    expect(component.editing()?.id).toBeUndefined();
+    expect(component.creationJoueur()).toBe(true);
+    expect(component.ongletActif()).toBe(0);
+  });
+
   it('creates a character without a sheet and deletes only an existing sheet', async () => {
     const fixture = await ouvrir();
     const component = fixture.componentInstance;

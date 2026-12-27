@@ -37,7 +37,15 @@ public class JpaAventureRepository implements AventureRepository {
 
     @Override
     public UUID save(Aventure aventure) {
+        var personnages = aventure.getPersonnages();
         AventureEntity aventureEntity = repo.save(AventureMapper.toEntity(aventure));
+        // Le mapping préserve l'ordre de la liste de l'agrégat lors de cette sauvegarde.
+        // Restituer les identifiants générés sans rechercher un personnage par son nom.
+        for (int i = 0; i < personnages.size(); i++) {
+            if (personnages.get(i).getId() == null) {
+                personnages.get(i).setId(aventureEntity.getPersonnages().get(i).getId());
+            }
+        }
         return  aventureEntity.getId();
     }
 

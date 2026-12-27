@@ -17,6 +17,9 @@ export class GestionPersonnageApi {
   rattacher(aventure: string, personnage: string, creationId: string) {
     return this.http.put(`${this.base}/aventure/${aventure}/personnage/${personnage}/fiche`, { creationId });
   }
+  creerJoueur(aventure: string, nom: string, creationId: string) {
+    return this.http.post<{ id: string }>(`${this.base}/aventure/${aventure}/personnage-joueur`, { nom, creationId });
+  }
   configuration() { return this.http.get<EtatGestionPersonnage>(`${this.base}/configuration/gestion-personnage`); }
   configurer(url: string) { return this.http.post<EtatGestionPersonnage>(`${this.base}/configuration/gestion-personnage/tester`, { url }); }
 }

@@ -56,18 +56,41 @@ public class GestionPersonnageService {
     private Aventure aventure(UUID id) {
         return aventures.findById(id).orElseThrow(() -> new NoSuchElementException("Aventure introuvable."));
     }
-    public ReferenceFiche rattacher(UUID aventureId, UUID personnageId, UUID creationId) {
-        var aventure = aventure(aventureId);
-        var personnage = personnage(aventure, personnageId);
+    private ReferenceFiche verifierReference(Aventure aventure, UUID creationId) {
         if (creationId == null) throw new IllegalArgumentException("Choisissez une création ou une fiche.");
         String url = urlActive();
         var creation = client.creation(url, creationId);
         var systeme = GestionPersonnageClient.systeme(creation.path("system").asString());
         if (systeme != aventure.getSystemeJeu()) throw new IllegalArgumentException("La fiche doit utiliser le système de l’aventure.");
-        var reference = new ReferenceFiche(creationId, systeme, url);
+        return new ReferenceFiche(creationId, systeme, url);
+    }
+    public ReferenceFiche rattacher(UUID aventureId, UUID personnageId, UUID creationId) {
+        var aventure = aventure(aventureId);
+        var personnage = personnage(aventure, personnageId);
+        var reference = verifierReference(aventure, creationId);
         personnage.setReferenceFiche(reference);
         aventures.save(aventure);
         return reference;
+    }
+    public UUID creerJoueur(UUID aventureId, String nom, UUID creationId) {
+        if (nom == null || nom.isBlank()) throw new IllegalArgumentException("Renseignez le nom du personnage.");
+        var aventure = aventure(aventureId);
+        var reference = verifierReference(aventure, creationId);
+        var existant = aventure.getPersonnages().stream()
+                .filter(p -> reference.equals(p.getReferenceFiche())).findFirst();
+        if (existant.isPresent()) {
+            var personnage = existant.get();
+            if (!personnage.estJoueur())
+                throw new IllegalArgumentException("Cette fiche est déjà rattachée à un personnage non-joueur.");
+            // Une répétition après une réponse perdue ne crée pas un deuxième joueur.
+            return personnage.getId();
+        }
+        var personnage = new Personnage(nom.strip(), "");
+        personnage.setReferenceFiche(reference);
+        personnage.setEstJoueur(true);
+        aventure.ajouterGroupe(personnage);
+        aventures.save(aventure);
+        return Objects.requireNonNull(personnage.getId(), "Identifiant du personnage non attribué.");
     }
     public void detacher(UUID aventureId, UUID personnageId) {
         var aventure = aventure(aventureId);

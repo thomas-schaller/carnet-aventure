@@ -18,6 +18,12 @@ public class FichePersonnageController {
     public record DefinitionSysteme(SystemeJeu id, String libelle, List<String> caracteristiques, List<String> competences) { }
     public record ChoixSysteme(SystemeJeu systemeJeu) { }
     public record Rattachement(UUID creationId) { }
+    public record CreationJoueur(String nom, UUID creationId) { }
+    public record JoueurCree(UUID id) { }
+    @PostMapping("/{id}/personnage-joueur")
+    public JoueurCree creerJoueur(@PathVariable("id") UUID id, @RequestBody CreationJoueur choix) {
+        return new JoueurCree(service.creerJoueur(id, choix.nom(), choix.creationId()));
+    }
     @GetMapping("/systemes-jeu")
     public List<DefinitionSysteme> systemesJeu() {
         var resultat = new ArrayList<DefinitionSysteme>();

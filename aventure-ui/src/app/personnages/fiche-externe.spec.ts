@@ -73,6 +73,23 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     await fixture.whenStable();
     return fixture;
   }
+  it('creates the player only when attaching the sheet, then uses its contextual route', () => {
+    const fixture = TestBed.createComponent(FicheExterneCarnet);
+    fixture.componentRef.setInput('aventureId', 'a');
+    fixture.componentRef.setInput('systeme', 'DND_5E_2024');
+    fixture.componentRef.setInput('personnage', { name: 'Arthur' });
+    fixture.componentRef.setInput('creationJoueur', true);
+    const create = { id: 'create', href: '/api/v1/character-creations', method: 'POST' };
+    const result = vi.fn();
+    fixture.componentInstance.adapter.appeler(create, { name: 'Arthur' }).subscribe(result);
+    http.expectOne('http://localhost:8081/gestion-personnage/appeler').flush(creation);
+    const rattachement = http.expectOne('http://localhost:8081/aventure/a/personnage-joueur');
+    expect(rattachement.request.body).toEqual({ creationId: 'c', nom: 'Arthur' });
+    rattachement.flush({ id: 'p' });
+    expect(result).toHaveBeenCalledWith(creation);
+    fixture.componentInstance.adapter.appeler(self).subscribe();
+    http.expectOne(base + '/gestion-personnage/appeler').flush(creation);
+  });
   it('modifies a draft with the published route and current version, preserving values on conflict', async () => {
     const fixture = await ouvrir();
     const component = composant(fixture);

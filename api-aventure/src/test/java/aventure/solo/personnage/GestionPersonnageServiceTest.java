@@ -34,6 +34,31 @@ class GestionPersonnageServiceTest {
         verify(client, never()).appeler(anyString(), eq("DELETE"), anyString(), any());
     }
     @Test
+    void createsPlayerWithSheetInTheSameSaveAndRetriesWithoutDuplication() {
+        var configuration = mock(ConfigurationGestionPersonnageRepository.class);
+        var client = mock(GestionPersonnageClient.class);
+        var repository = mock(AventureRepository.class);
+        var service = new GestionPersonnageService(configuration, client, repository, "http://fiches:8080");
+        when(configuration.lireUrl()).thenReturn(Optional.empty());
+        var aventure = new Aventure("Voyage", 5);
+        aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        var id = UUID.randomUUID(); var creation = UUID.randomUUID(); var personnageId = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.of(aventure));
+        when(client.creation("http://fiches:8080", creation)).thenReturn(
+                JsonMapper.builder().build().readTree("{\"system\":\"DND_2024\"}"));
+        when(repository.save(aventure)).thenAnswer(invocation -> {
+            aventure.getPersonnagesJoueurs().getFirst().setId(personnageId);
+            return id;
+        });
+        assertEquals(personnageId, service.creerJoueur(id, "Arthur", creation));
+        assertEquals(personnageId, service.creerJoueur(id, "Arthur", creation));
+        var personnage = aventure.getPersonnagesJoueurs().getFirst();
+        assertTrue(personnage.estJoueur());
+        assertEquals(creation, personnage.getReferenceFiche().id());
+        assertEquals(1, aventure.getPersonnages().size());
+        verify(repository, times(1)).save(aventure);
+    }
+    @Test
     void persistsTheUrlEvenWhenTheRemoteServiceIsUnavailable() {
         var adresse = new java.util.concurrent.atomic.AtomicReference<String>();
         var configuration = new ConfigurationGestionPersonnageRepository() {
