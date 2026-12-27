@@ -6,6 +6,16 @@ import { PersonnageInformations } from './personnage-informations';
 const base = 'http://localhost:8081/aventure/a/personnage/p';
 describe('Informations du personnage', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [PersonnageInformations], providers: [provideHttpClient(), provideHttpClientTesting()] }));
+  it('hides the inventory when a finalized sheet owns its display', async () => {
+    const fixture = TestBed.createComponent(PersonnageInformations);
+    fixture.componentRef.setInput('aventureId', 'a');
+    fixture.componentRef.setInput('personnage', { id: 'p', name: 'Arthur', inventaire: ['Épée'] });
+    fixture.componentRef.setInput('afficherInventaire', false);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).not.toContain('Épée');
+    expect(fixture.nativeElement.textContent).not.toContain('Inventaire');
+    expect(fixture.nativeElement.textContent).toContain('Historique');
+  });
   it('displays existing data, edits the description and appends entries while keeping failed drafts', async () => {
     const fixture = TestBed.createComponent(PersonnageInformations); const c = fixture.componentInstance;
     const http = TestBed.inject(HttpTestingController);

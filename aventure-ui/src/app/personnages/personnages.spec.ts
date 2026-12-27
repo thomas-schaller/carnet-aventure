@@ -41,10 +41,9 @@ describe('Personnages', () => {
     selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [] });
     const fixture = await ouvrir();
     const component = fixture.componentInstance;
-    component.nomJoueur.setValue('Arthur');
     component.ajouterJoueur();
     http.expectNone(`${base}/aventure-1/personnage`);
-    expect(component.editing()?.name).toBe('Arthur');
+    expect(component.editing()?.name).toBe('');
     expect(component.editing()?.id).toBeUndefined();
     expect(component.creationJoueur()).toBe(true);
     expect(component.ongletActif()).toBe(0);
@@ -90,7 +89,7 @@ describe('Personnages', () => {
   it('disables player selection without a sheet and blocks deleting the sheet of a player', async () => {
     const sansFiche = { id: 'pnj', name: 'Sans fiche', estJoueur: false, description: '', historique: '', inventaire: [] };
     const joueur = { ...sansFiche, id: 'pj', name: 'Joueur', estJoueur: true,
-      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
+      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, creationValidee: true, caracteristiques: {}, competences: {} } };
     selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [sansFiche, joueur] });
     const fixture = await ouvrir();
     const cards = Array.from(fixture.nativeElement.querySelectorAll('article')) as HTMLElement[];
@@ -102,6 +101,12 @@ describe('Personnages', () => {
     fixture.componentInstance.supprimer(joueur);
     http.expectNone(`${base}/aventure-1/personnage/pj/fiche`);
     expect(fixture.componentInstance.error()).toContain('Décochez');
+    fixture.componentInstance.ongletActif.set(0);
+    await fixture.whenStable();
+    const carteJoueur = fixture.nativeElement.querySelector('.character-card--player') as HTMLElement;
+    expect(carteJoueur.textContent).toContain('Ouvrir la fiche');
+    expect(carteJoueur.textContent).not.toContain('Consulter la fiche');
+    expect(carteJoueur.textContent).not.toContain('Inventaire');
   });
 
   it('uploads and replaces a portrait, displays it and can remove it', async () => {

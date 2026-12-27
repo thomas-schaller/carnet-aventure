@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,9 +10,10 @@ import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-personnage-informations',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   template: `
     <section class="flex flex-col gap-3" [attr.aria-label]="'Informations de ' + personnage().name">
+      @if (!inventaireSeul()) {
       @if (edition()) {
         <form (ngSubmit)="enregistrerDescription()">
           <mat-form-field class="w-full"><mat-label>Description du personnage</mat-label>
@@ -34,11 +36,21 @@ import { Observable } from 'rxjs';
           <button matButton type="submit" [disabled]="occupe() || disabled() || !personnage().id || !historique.trim()">Ajouter à l’historique</button>
         </form>
       </details>
-      <details>
-        <summary class="cursor-pointer text-primary">Inventaire ({{ personnage().inventaire?.length ?? 0 }})</summary>
+      }
+      @if (afficherInventaire()) {
+        @if (inventaireSeul()) {
+          <ng-container [ngTemplateOutlet]="inventaire" />
+        } @else {
+          <details>
+            <summary class="cursor-pointer text-primary">Inventaire ({{ personnage().inventaire?.length ?? 0 }})</summary>
+            <ng-container [ngTemplateOutlet]="inventaire" />
+          </details>
+        }
+      }
+      <ng-template #inventaire>
         <ul class="my-3 list-inside list-disc">
           @for (objet of personnage().inventaire; track $index) { <li class="whitespace-pre-wrap break-words">{{ objet }}</li> }
-          @empty { <li class="list-none">Inventaire vide.</li> }
+          @empty { @if (!inventaireSeul()) { <li class="list-none">Inventaire vide.</li> } }
         </ul>
         <form (ngSubmit)="ajouterObjet()">
           <mat-form-field class="w-full"><mat-label>Objet à ajouter</mat-label>
@@ -46,7 +58,7 @@ import { Observable } from 'rxjs';
           </mat-form-field>
           <button matButton type="submit" [disabled]="occupe() || disabled() || !personnage().id || !objet.trim()">Ajouter à l’inventaire</button>
         </form>
-      </details>
+      </ng-template>
       @if (erreur()) { <p role="alert" class="text-error">{{ erreur() }}</p> }
     </section>
   `,
@@ -55,6 +67,8 @@ export class PersonnageInformations {
   personnage = input.required<Personnage>();
   aventureId = input.required<string>();
   disabled = input(false);
+  afficherInventaire = input(true);
+  inventaireSeul = input(false);
   saved = output<void>();
   busyChange = output<boolean>();
   edition = signal(false); occupe = signal(false); erreur = signal('');
