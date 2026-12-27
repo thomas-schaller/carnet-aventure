@@ -44,8 +44,8 @@ async function capture(page, name) {
 
 test('aventures, scènes et intrigues', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Les lanternes de Brumeval', { exact: true })).toBeVisible();
-  await expect(page.getByText('Au-delà des collines', { exact: true })).toBeVisible();
+  await expect(page.locator('mat-card-title').filter({ hasText: 'Les lanternes de Brumeval' })).toBeVisible();
+  await expect(page.locator('mat-card-title').filter({ hasText: 'Au-delà des collines' })).toBeVisible();
   await capture(page, 'aventures');
   await page.goto('/aventure/brume');
   await expect(page.getByText('La tour abandonnée', { exact: true })).toBeVisible();
