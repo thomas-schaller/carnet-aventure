@@ -66,7 +66,6 @@
   outline: 1px solid var(--mat-sys-outline);
 }
 
-
 .character-section-heading,
 .character-title-row {
   display: flex;
@@ -88,6 +87,7 @@
   flex-shrink: 0;
   width: 4.5rem;
   height: 4.5rem;
+  border: 1px solid var(--character-border);
 }
 
 .character-header-content {
@@ -105,4 +105,6 @@
 
 .character-sheet-action {
   flex-shrink: 0;
+  max-width: 100%;
+  white-space: normal;
 }
