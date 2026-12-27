@@ -1,22 +1,6 @@
 name: Carnet backend
 on:
   workflow_call:
-  push:
-    paths:
-      - 'pom.xml'
-      - 'domaine-aventure/**'
-      - 'application-aventure/**'
-      - 'infrastructure-aventure/**'
-      - 'api-aventure/**'
-      - '.github/workflows/backend.yml'
-  pull_request:
-    paths:
-      - 'pom.xml'
-      - 'domaine-aventure/**'
-      - 'application-aventure/**'
-      - 'infrastructure-aventure/**'
-      - 'api-aventure/**'
-      - '.github/workflows/backend.yml'
 permissions:
   contents: read
 jobs:

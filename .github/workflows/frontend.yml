@@ -1,18 +1,6 @@
 name: Carnet frontend
 on:
   workflow_call:
-  push:
-    paths:
-      - 'aventure-ui/**'
-      - '.github/workflows/frontend.yml'
-      - 'Dockerfile.ui'
-      - 'compose.yaml'
-  pull_request:
-    paths:
-      - 'aventure-ui/**'
-      - '.github/workflows/frontend.yml'
-      - 'Dockerfile.ui'
-      - 'compose.yaml'
 permissions:
   contents: read
   packages: read
