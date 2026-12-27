@@ -1,5 +1,6 @@
 name: Carnet frontend
 on:
+  workflow_call:
   push:
     paths:
       - 'aventure-ui/**'
