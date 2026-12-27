@@ -105,6 +105,14 @@ describe('Personnages', () => {
     await fixture.whenStable();
     const carteJoueur = fixture.nativeElement.querySelector('.character-card--player') as HTMLElement;
     expect(carteJoueur.textContent).toContain('Ouvrir la fiche');
+    const titre = carteJoueur.querySelector('.character-title-row')!;
+    expect(titre.querySelector('h4')?.textContent).toContain('Joueur');
+    expect(titre.querySelector('button')?.textContent).toContain('Ouvrir la fiche');
+    expect(carteJoueur.querySelector('.character-header > .character-portrait')).not.toBeNull();
+    const enTete = fixture.nativeElement.querySelector('.character-section-heading') as HTMLElement;
+    expect(enTete.querySelector('h3')?.textContent).toContain('Personnages joueurs');
+    expect(enTete.querySelector('button')?.textContent).toContain('Créer un personnage joueur');
+
     expect(carteJoueur.textContent).not.toContain('Consulter la fiche');
     expect(carteJoueur.textContent).not.toContain('Inventaire');
   });
@@ -262,6 +270,8 @@ describe('Personnages', () => {
     expect(fixture.nativeElement.querySelectorAll('article').length).toBe(0);
     expect(lignes[0].textContent).toContain('Arthur PNJ');
     expect(lignes[0].textContent).toContain('Un roi en voyage');
+    expect(Array.from(lignes[0].querySelectorAll('button')).some(b => b.textContent?.trim() === 'Ouvrir la fiche')).toBe(true);
+
     expect(lignes[0].querySelector('img')!.style.transform).toBe('scale(2)');
     expect(lignes[0].querySelector('img')!.style.objectPosition).toBe('25% 75%');
     const augmenter = lignes[0].querySelector<HTMLButtonElement>('app-ponderation button[aria-label^="Augmenter"]')!;
@@ -275,6 +285,9 @@ describe('Personnages', () => {
     await fixture.whenStable();
     expect(details.getAttribute('aria-expanded')).toBe('true');
     expect(lignes[0].querySelector('article')!.textContent).toContain('Ouvrir la fiche');
+    expect(lignes[0].querySelector('article .character-title-row button')?.textContent).toContain('Ouvrir la fiche');
+    expect(Array.from(lignes[0].querySelectorAll('button')).filter(b => b.textContent?.trim() === 'Ouvrir la fiche')).toHaveLength(1);
+
     expect(lignes[0].querySelector('article')!.textContent).toContain('Modifier l’image');
     expect(lignes[0].querySelector('article input[type="checkbox"]')).not.toBeNull();
     expect(lignes[0].querySelectorAll('app-ponderation').length).toBe(1);

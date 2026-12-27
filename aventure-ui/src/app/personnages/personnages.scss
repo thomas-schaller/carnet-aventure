@@ -65,3 +65,46 @@
   background: var(--mat-sys-secondary-container);
   outline: 1px solid var(--mat-sys-outline);
 }
+
+.character-section-heading,
+.character-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.character-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.character-portrait {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 1px solid var(--character-border);
+}
+
+.character-header-content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.character-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.character-sheet-action {
+  flex-shrink: 0;
+  max-width: 100%;
+  white-space: normal;
+}
