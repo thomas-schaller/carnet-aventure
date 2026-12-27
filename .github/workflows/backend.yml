@@ -1,5 +1,6 @@
 name: Carnet backend
 on:
+  workflow_call:
   push:
     paths:
       - 'pom.xml'
