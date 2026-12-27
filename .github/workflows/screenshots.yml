@@ -1,0 +1,77 @@
+name: Documentation screenshots
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'aventure-ui/**'
+      - 'documentation/screenshots-tools/**'
+      - '.github/workflows/screenshots.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'aventure-ui/**'
+      - 'documentation/screenshots-tools/**'
+      - '.github/workflows/screenshots.yml'
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci
+        working-directory: aventure-ui
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+      - run: npm ci
+        working-directory: documentation/screenshots-tools
+      - run: npx playwright install --with-deps chromium
+        working-directory: documentation/screenshots-tools
+      - run: npm run screenshots
+        working-directory: documentation/screenshots-tools
+      - uses: actions/upload-artifact@v7
+        with:
+          name: documentation-screenshots
+          path: documentation/screenshots/*.png
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screenshot-diagnostics
+          path: documentation/screenshots-tools/test-results/
+          if-no-files-found: ignore
+
+  publish:
+    needs: capture
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: documentation-screenshots
+          path: documentation/screenshots/
+      - name: Versionner les captures si elles ont changé
+        run: |
+          git add -- documentation/screenshots/*.png
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: actualiser les captures Playwright"
+          git push origin HEAD:main

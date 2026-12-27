@@ -6,6 +6,65 @@ Elle gère l’oracle et le carnet d’aventure. Les fiches de personnage et les
 sont fournis par le service indépendant `gestion-personnage`, situé dans le dépôt voisin.
 Le backend du carnet relaie les appels au gestionnaire de personnages. Le lanceur de dés utilise le moteur indépendant `dice-roller` via un proxy de même origine.
 
+
+## Aperçu de l’application
+
+Captures de l’interface réelle générées par Playwright avec des données fictives et des réponses API déterministes.
+
+### Aventures
+
+![Aventures](documentation/screenshots/aventures.png)
+
+### Scènes
+
+![Scènes](documentation/screenshots/scenes.png)
+
+### Détail d’une scène
+
+![Détail d’une scène](documentation/screenshots/scene-detail.png)
+
+### Journal
+
+![Journal](documentation/screenshots/journal.png)
+
+### Oracle Mythic
+
+![Oracle Mythic](documentation/screenshots/oracle.png)
+
+### Intrigues
+
+![Intrigues](documentation/screenshots/intrigues.png)
+
+### Personnages joueurs
+
+![Personnages joueurs](documentation/screenshots/personnages-joueurs.png)
+
+### Personnages non-joueurs
+
+![Personnages non-joueurs](documentation/screenshots/personnages-non-joueurs.png)
+
+### Communautés
+
+![Communautés](documentation/screenshots/communautes.png)
+
+### Fiche D&D 2024
+
+![Fiche D&D 2024](documentation/screenshots/fiche-dnd.png)
+
+### Fiche L’Anneau Unique v2
+
+![Fiche L’Anneau Unique v2](documentation/screenshots/fiche-anneau-unique.png)
+
+### Lanceur de dés intégré
+
+![Lanceur de dés intégré](documentation/screenshots/lanceur-des.png)
+
+### Configuration
+
+![Configuration](documentation/screenshots/configuration.png)
+
+[Regénérer les captures](documentation/screenshots-tools/README.md).
+
 ## Décisions d’architecture
 
 Les décisions d’architecture sont conservées dans `documentation/adr` :
