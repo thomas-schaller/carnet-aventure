@@ -44,3 +44,14 @@ l’environnement, puis exécuter `npm ci`. Aucun clone ni build du frontend
 En CI, autoriser le dépôt consommateur à lire les six packages dans leurs
 paramètres GitHub Actions, ou définir le secret `PACKAGES_READ_TOKEN` avec
 un jeton de lecture autorisé.
+
+## Fiches de personnages partagées
+
+Le carnet utilise `@thomas-schaller/personnage-core` et
+`@thomas-schaller/personnage-ui` 0.1.0 depuis GitHub Packages. Le composant
+`FicheExterneCarnet` adapte le contexte d'aventure et le thème Material aux ports
+publics. Les appels traversent toujours le backend du carnet, y compris les
+rattachements et les tirages de caractéristiques. En cas d'échec du rattachement
+après création, une nouvelle tentative réutilise le brouillon de la session.
+Les règles de création et les composants de fiche sont maintenus dans
+`gestion-personnage`, sans copie locale.

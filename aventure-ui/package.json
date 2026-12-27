@@ -22,16 +22,18 @@
     "@angular/material": "^22.2.6",
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
-    "ngx-quill": "^31.0.1",
-    "quill": "^2.0.3",
-    "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
     "@thomas-schaller/dice-adapter-http": "0.1.0",
     "@thomas-schaller/dice-angular": "0.1.0",
     "@thomas-schaller/dice-animation": "0.1.0",
     "@thomas-schaller/dice-application": "0.1.0",
     "@thomas-schaller/dice-contracts": "0.1.0",
-    "@thomas-schaller/dice-ui": "0.1.0"
+    "@thomas-schaller/dice-ui": "0.1.0",
+    "@thomas-schaller/personnage-core": "0.1.0",
+    "@thomas-schaller/personnage-ui": "0.1.0",
+    "ngx-quill": "^31.0.1",
+    "quill": "^2.0.3",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "22.3.2",

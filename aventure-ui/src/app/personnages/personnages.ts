@@ -12,7 +12,7 @@ import { CadrageImage, Personnage } from '../common/personnage.model';
 import { DefinitionSysteme } from '../common/systeme-jeu.model';
 import { PersonnageInformations } from './personnage-informations';
 import { Communautes } from './communautes';
-import { FicheExterne } from './fiche-externe';
+import { FicheExterneCarnet } from './fiche-externe';
 import { PonderationControl } from '../common/ponderation-control';
 import { MatDialog } from '@angular/material/dialog';
 import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
@@ -20,7 +20,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
 @Component({
   selector: 'app-personnages',
   styleUrl: './personnages.scss',
-  imports: [FicheExterne, PersonnageInformations, KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PonderationControl],
+  imports: [FicheExterneCarnet, PersonnageInformations, KeyValuePipe, NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule, MatTabsModule, Communautes, PonderationControl],
   template: `
     <ng-template #cartePersonnage let-personnage let-depuisListe="depuisListe">
       <article class="character-card flex flex-col gap-3 rounded-xl p-4 sm:p-5"
@@ -103,7 +103,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (editing(); as personnage) {
           @if (aventure.systemeJeu; as systeme) {
-            <app-fiche-externe [aventureId]="aventure.id" [personnage]="personnage" [systeme]="systeme"
+            <app-fiche-externe-carnet [aventureId]="aventure.id" [personnage]="personnage" [systeme]="systeme"
               (saved)="rafraichir()" (cancelled)="editing.set(null); store.loadAll()" />
           }
         } @else {
