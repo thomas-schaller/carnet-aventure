@@ -1384,6 +1384,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     ]);
     await fixture.whenStable();
     const fiche = composant(fixture);
+    await vi.waitFor(() => expect(fiche.busy()).toBe(false));
     const premiere = fiche.creer();
     const creationReq = http.expectOne(base + '/gestion-personnage/appeler');
     expect(creationReq.request.body.method).toBe('POST');
@@ -1426,6 +1427,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     http.expectOne(base + '/gestion-personnage/appeler').flush([guide]);
     await fixture.whenStable();
     const fiche = composant(fixture);
+    await vi.waitFor(() => expect(fiche.busy()).toBe(false));
     const operation = fiche.ouvrirExistante('c');
     http.expectNone(base + '/gestion-personnage/appeler');
     const liaison = http.expectOne(base + '/fiche');
