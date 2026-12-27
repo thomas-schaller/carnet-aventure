@@ -5,12 +5,47 @@ import aventure.solo.value.TailleCommunaute;
 import aventure.solo.moteur.oracle.persistence.entity.*;
 import aventure.solo.moteur.oracle.persistence.mapper.AventureMapper;
 import org.hibernate.cfg.Configuration;
+import aventure.solo.moteur.oracle.persistence.repository.SpringDataAventureRepository;
+import aventure.solo.moteur.oracle.persistence.repository.JpaAventureRepository;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PersonnagePersistenceTest {
+    @Test
+    void returnsTheGeneratedIdForNewCharactersEvenWithTheSameName() {
+        var configuration = new Configuration()
+                .addAnnotatedClass(EntreeJournalEntity.class)
+                .addAnnotatedClass(AventureEntity.class).addAnnotatedClass(SceneEntity.class)
+                .addAnnotatedClass(ObjectifEntity.class).addAnnotatedClass(PersonnageEntity.class)
+                .addAnnotatedClass(CommunauteEntity.class)
+                .setProperty("hibernate.connection.url", "jdbc:h2:mem:personnage-id-" + UUID.randomUUID())
+                .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
+                .setProperty("hibernate.hbm2ddl.auto", "create-drop");
+        try (var factory = configuration.buildSessionFactory()) {
+            var aventure = new Aventure("Voyage", 5);
+            var initial = new Personnage("Arthur", "");
+            aventure.ajouterGroupe(initial);
+            var entity = AventureMapper.toEntity(aventure);
+            factory.inTransaction(session -> session.persist(entity));
+            factory.inTransaction(session -> {
+                var restored = AventureMapper.toDomain(session.find(AventureEntity.class, entity.getId()));
+                var springData = org.mockito.Mockito.mock(SpringDataAventureRepository.class);
+                org.mockito.Mockito.when(springData.save(org.mockito.ArgumentMatchers.any(AventureEntity.class)))
+                        .thenAnswer(invocation -> session.merge(invocation.getArgument(0, AventureEntity.class)));
+                var repo = new JpaAventureRepository(springData);
+                var nouveau = new Personnage("Arthur", "");
+                restored.ajouterGroupe(nouveau);
+                repo.save(restored);
+                assertNotNull(nouveau.getId());
+                assertNotEquals(restored.getPersonnages().getFirst().getId(), nouveau.getId());
+                session.flush();
+                assertEquals(nouveau.getId(), session.find(PersonnageEntity.class, nouveau.getId()).getId());
+            });
+        }
+    }
+
     @Test
     void savesInventoryAndInheritedDescriptionsIncludingCommunityMembers() {
         var configuration = new Configuration()
@@ -65,3 +100,4 @@ class PersonnagePersistenceTest {
         }
     }
 }
+

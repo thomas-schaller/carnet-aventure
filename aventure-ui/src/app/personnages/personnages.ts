@@ -89,7 +89,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
           </details>
           }
         @if (aventureSysteme() && personnage.id) {
-          <button matButton [disabled]="saving()" (click)="editing.set(personnage)">{{ personnage.referenceFiche ? 'Ouvrir la fiche' : 'Ajouter une fiche' }}</button>
+          <button matButton [disabled]="saving()" (click)="creationJoueur.set(false); editing.set(personnage)">{{ personnage.referenceFiche ? 'Ouvrir la fiche' : 'Ajouter une fiche' }}</button>
           @if (personnage.referenceFiche) {
             <button matButton [disabled]="saving() || !!personnage.estJoueur" (click)="supprimer(personnage)">Détacher la fiche</button>
             @if (personnage.estJoueur) { <p class="text-sm text-muted">Décochez « Personnage joueur » avant de détacher sa fiche.</p> }
@@ -103,8 +103,8 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (editing(); as personnage) {
           @if (aventure.systemeJeu; as systeme) {
-            <app-fiche-externe-carnet [aventureId]="aventure.id" [personnage]="personnage" [systeme]="systeme"
-              (saved)="rafraichir()" (cancelled)="editing.set(null); store.loadAll()" />
+            <app-fiche-externe-carnet [aventureId]="aventure.id" [personnage]="personnage" [systeme]="systeme" [creationJoueur]="creationJoueur()"
+              (saved)="rafraichir()" (cancelled)="rafraichir()" />
           }
         } @else {
           <mat-tab-group [selectedIndex]="ongletActif()" (selectedIndexChange)="ongletActif.set($event)" animationDuration="0ms" dynamicHeight>
@@ -113,6 +113,13 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                 <ng-template matTabContent>
                   <section class="flex flex-col gap-3 py-4" [attr.aria-labelledby]="'personnages-' + groupe.id">
                     <h3 class="text-xl font-semibold" [id]="'personnages-' + groupe.id">{{ groupe.titre }} <span class="text-muted">({{ groupe.personnages.length }})</span></h3>
+                    @if (groupe.id === 'joueurs') {
+                      <form aria-label="Créer un personnage joueur" (submit)="$event.preventDefault(); ajouterJoueur()" class="flex flex-wrap gap-3">
+                        <mat-form-field><mat-label>Nom du personnage joueur</mat-label><input matInput [formControl]="nomJoueur" /></mat-form-field>
+                        <button type="submit" matButton="filled" [disabled]="saving() || !nomJoueur.value.trim() || !aventure.systemeJeu">Créer un personnage joueur</button>
+                      </form>
+                      @if (!aventure.systemeJeu) { <p>Choisissez d'abord le système de jeu de l'aventure.</p> }
+                    }
                     @if (groupe.id === 'non-joueurs') {
                       <h3 class="text-xl">Ajouter un personnage</h3>
                       <p>Indiquez son nom et, si vous le souhaitez, une description. Le personnage commence non-joueur : ajoutez-lui une fiche pour activer ensuite la case « Personnage joueur ».</p>
@@ -210,6 +217,8 @@ export class Personnages {
   pnjDetailOuvert = signal<string | null>(null);
   ongletActif = signal(1);
   editing = signal<Personnage | null>(null);
+  creationJoueur = signal(false);
+  nomJoueur = new FormControl('', { nonNullable: true });
   reprendreCreation = signal(false);
   saving = signal(false);
   error = signal('');
@@ -233,7 +242,7 @@ export class Personnages {
       .find(choix => choix.id === id)?.libelle ?? id;
   }
 
-  rafraichir() { this.editing.set(null); this.store.loadAll(); }
+  rafraichir() { this.editing.set(null); this.creationJoueur.set(false); this.store.loadAll(); }
 
   async modifierImage(personnage: Personnage, event: Event) {
     const input = event.target as HTMLInputElement;
@@ -317,6 +326,18 @@ export class Personnages {
     }
     this.executer(this.service.modifierTypePersonnage(aventure.id, personnage.id, estJoueur),
       () => {}, () => { if (changement) changement.source.checked = !!personnage.estJoueur; });
+  }
+
+  ajouterJoueur() {
+    const aventure = this.store.selectedAventure();
+    const name = this.nomJoueur.value.trim();
+    if (!aventure?.systemeJeu || !name || this.saving()) return;
+    this.error.set('');
+    this.nomJoueur.reset();
+    this.ongletActif.set(0);
+    this.creationJoueur.set(true);
+    // Le personnage n'est persisté qu'au moment où la fiche est rattachée.
+    this.editing.set({ name, description: '', historique: '', inventaire: [], estJoueur: false });
   }
 
   ajouter() {

@@ -44,6 +44,7 @@ export class FicheExterneCarnet {
   readonly aventureId = input.required<string>();
   readonly personnage = input.required<Personnage>();
   readonly systeme = input.required<SystemeJeu>();
+  readonly creationJoueur = input(false);
   readonly saved = output<void>();
   readonly cancelled = output<void>();
   readonly systemeGestionnaire = computed(() =>
@@ -55,10 +56,11 @@ export class FicheExterneCarnet {
     inject(DesApi),
     () => {
       const personnage = this.personnage();
-      if (!personnage.id) throw new Error('Personnage non enregistré dans le carnet.');
+      if (!personnage.id && !this.creationJoueur()) throw new Error('Personnage non enregistré dans le carnet.');
       return {
         aventure: this.aventureId(),
-        personnage: personnage.id,
+        personnage: personnage.id ?? null,
+        nom: personnage.name,
         reference: personnage.referenceFiche?.id ?? null,
       };
     },
