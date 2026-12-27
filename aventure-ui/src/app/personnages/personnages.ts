@@ -27,50 +27,60 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
         [class.character-card--player]="!!personnage.estJoueur"
         [class.character-card--npc]="!personnage.estJoueur && !!personnage.fiche"
         [class.character-card--npc-without-sheet]="!personnage.estJoueur && !personnage.fiche">
-        <div class="flex flex-wrap items-start gap-4">
-          @if (personnage.image) {
-            <div class="h-28 w-28 shrink-0 overflow-hidden rounded-xl">
+        <div class="character-header">
+          <div class="character-portrait overflow-hidden rounded-xl bg-surface">
+            @if (personnage.image) {
               <img [src]="personnage.image" [alt]="'Portrait de ' + personnage.name"
                 class="h-full w-full object-cover" loading="lazy"
                 [style.object-position]="positionImage(personnage)" [style.transform-origin]="positionImage(personnage)"
                 [style.transform]="'scale(' + (personnage.imageCadrage?.zoom ?? 1) + ')'" />
-            </div>
+            } @else {
+              <span class="material-symbols-outlined text-muted" aria-hidden="true">person_outline</span>
             }
-          <div class="flex flex-col gap-2">
-            <input #imageInput type="file" accept="image/png,image/jpeg,image/webp" class="hidden"
-              [attr.aria-label]="'Image de ' + personnage.name" (change)="modifierImage(personnage, $event)" />
-            <button matButton type="button" [disabled]="saving() || !personnage.id" (click)="imageInput.click()">
-              {{ personnage.image ? 'Modifier l’image' : 'Ajouter une image' }}
-            </button>
-            @if (personnage.image) {
-              <button matButton type="button" [disabled]="saving()" (click)="recadrerImage(personnage)">Recadrer l’image</button>
-              <button matButton type="button" [disabled]="saving()" (click)="supprimerImage(personnage)">Supprimer l’image</button>
+          </div>
+          <div class="character-header-content">
+            <div class="character-title-row">
+              <h4 class="character-name flex items-center gap-2 text-xl font-semibold">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ personnage.estJoueur ? 'star' : (personnage.fiche ? 'badge' : 'person_outline') }}</span>
+                {{ personnage.name }}
+              </h4>
+              @if (aventureSysteme() && personnage.id) {
+                <button class="character-sheet-action" matButton="outlined" [disabled]="saving()" (click)="creationJoueur.set(false); editing.set(personnage)">{{ personnage.referenceFiche ? 'Ouvrir la fiche' : 'Ajouter une fiche' }}</button>
               }
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="character-kind">{{ personnage.estJoueur ? 'Joueur' : (personnage.fiche ? 'PNJ avec fiche' : 'PNJ sans fiche') }}</span>
+              @if (personnage.fiche?.creation?.identite?.['classe']; as classe) { <span>Classe : {{ libelleChoix(classe) }}</span> }
+              @if (!personnage.fiche?.creationValidee) {
+                <span class="character-sheet-status text-sm">{{ personnage.fiche ? 'Brouillon de fiche' : 'Sans fiche de personnage' }}</span>
+              }
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              @if (!personnage.estJoueur && !depuisListe) {
+                <app-ponderation [value]="personnage.ponderation ?? 1" [label]="personnage.name"
+                  [disabled]="saving() || !personnage.id" (valueChange)="modifierPonderation(personnage, $event)" />
+              }
+              <mat-checkbox [checked]="!!personnage.estJoueur" [disabled]="saving() || !personnage.id || (!personnage.fiche && !personnage.estJoueur)"
+                (change)="modifierType(personnage, $event)">Personnage joueur</mat-checkbox>
+            </div>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <h4 class="character-name flex items-center gap-2 text-xl font-semibold">
-            <span class="material-symbols-outlined" aria-hidden="true">{{ personnage.estJoueur ? 'star' : (personnage.fiche ? 'badge' : 'person_outline') }}</span>
-            {{ personnage.name }}
-          </h4>
-          @if (!personnage.estJoueur && !depuisListe) {
-            <app-ponderation [value]="personnage.ponderation ?? 1" [label]="personnage.name"
-              [disabled]="saving() || !personnage.id" (valueChange)="modifierPonderation(personnage, $event)" />
-            }
-          <mat-checkbox [checked]="!!personnage.estJoueur" [disabled]="saving() || !personnage.id || (!personnage.fiche && !personnage.estJoueur)"
-            (change)="modifierType(personnage, $event)">Personnage joueur</mat-checkbox>
-          <span class="character-kind">{{ personnage.estJoueur ? 'Joueur' : (personnage.fiche ? 'PNJ avec fiche' : 'PNJ sans fiche') }}</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <input #imageInput type="file" accept="image/png,image/jpeg,image/webp" class="hidden"
+            [attr.aria-label]="'Image de ' + personnage.name" (change)="modifierImage(personnage, $event)" />
+          <button matButton type="button" [disabled]="saving() || !personnage.id" (click)="imageInput.click()">
+            {{ personnage.image ? 'Modifier l’image' : 'Ajouter une image' }}
+          </button>
+          @if (personnage.image) {
+            <button matButton type="button" [disabled]="saving()" (click)="recadrerImage(personnage)">Recadrer l’image</button>
+            <button matButton type="button" [disabled]="saving()" (click)="supprimerImage(personnage)">Supprimer l’image</button>
+          }
         </div>
         @if (!personnage.fiche) { <p class="text-sm text-muted">Ajoutez une fiche pour pouvoir marquer ce personnage comme joueur.</p> }
         <app-personnage-informations [personnage]="personnage" [aventureId]="store.selectedAventure()!.id"
           [disabled]="saving()" [afficherInventaire]="!(personnage.referenceFiche && personnage.fiche?.creationValidee)" (busyChange)="saving.set($event)" (saved)="rafraichir()" />
         @if (personnage.erreurFiche) { <p role="alert">{{ personnage.erreurFiche }}</p> }
-        @if (!personnage.fiche?.creationValidee) {
-          <p class="character-sheet-status text-sm">{{ personnage.fiche ? 'Brouillon de fiche' : 'Sans fiche de personnage' }}</p>
-          }
-        @if (personnage.fiche?.creation?.identite?.['classe']; as classe) { <p>Classe : {{ libelleChoix(classe) }}</p> }
         @if (aventureSysteme() && personnage.id) {
-          <button matButton [disabled]="saving()" (click)="creationJoueur.set(false); editing.set(personnage)">{{ personnage.referenceFiche ? 'Ouvrir la fiche' : 'Ajouter une fiche' }}</button>
           @if (personnage.referenceFiche) {
             <button matButton [disabled]="saving() || !!personnage.estJoueur" (click)="supprimer(personnage)">Détacher la fiche</button>
             @if (personnage.estJoueur) { <p class="text-sm text-muted">Décochez « Personnage joueur » avant de détacher sa fiche.</p> }
@@ -93,11 +103,13 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
               <mat-tab [label]="groupe.onglet + ' (' + groupe.personnages.length + ')'">
                 <ng-template matTabContent>
                   <section class="flex flex-col gap-3 py-4" [attr.aria-labelledby]="'personnages-' + groupe.id">
-                    <h3 class="text-xl font-semibold" [id]="'personnages-' + groupe.id">{{ groupe.titre }} <span class="text-muted">({{ groupe.personnages.length }})</span></h3>
-                    @if (groupe.id === 'joueurs') {
-                      <button type="button" matButton="filled" [disabled]="saving() || !aventure.systemeJeu" (click)="ajouterJoueur()">Créer un personnage joueur</button>
-                      @if (!aventure.systemeJeu) { <p>Choisissez d'abord le système de jeu de l'aventure.</p> }
-                    }
+                    <div class="character-section-heading">
+                      <h3 class="text-xl font-semibold" [id]="'personnages-' + groupe.id">{{ groupe.titre }} <span class="text-muted">({{ groupe.personnages.length }})</span></h3>
+                      @if (groupe.id === 'joueurs') {
+                        <button type="button" matButton="filled" [disabled]="saving() || !aventure.systemeJeu" (click)="ajouterJoueur()">Créer un personnage joueur</button>
+                      }
+                    </div>
+                    @if (groupe.id === 'joueurs' && !aventure.systemeJeu) { <p>Choisissez d'abord le système de jeu de l'aventure.</p> }
                     @if (groupe.id === 'non-joueurs') {
                       <h3 class="text-xl">Ajouter un personnage</h3>
                       <p>Indiquez son nom et, si vous le souhaitez, une description. Le personnage commence non-joueur : ajoutez-lui une fiche pour activer ensuite la case « Personnage joueur ».</p>
@@ -141,6 +153,9 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                                 <h4 class="truncate text-sm font-semibold text-on-surface" [title]="personnage.name">{{ personnage.name }}</h4>
                                 <p class="truncate text-xs text-muted" [title]="personnage.description">{{ personnage.description }}</p>
                               </div>
+                              @if (aventureSysteme() && personnage.id && personnage.referenceFiche && pnjDetailOuvert() !== cle) {
+                                <button matButton="outlined" type="button" [disabled]="saving()" (click)="creationJoueur.set(false); editing.set(personnage)">Ouvrir la fiche</button>
+                              }
                               <span class="text-xs text-muted">{{ personnage.fiche ? 'Avec fiche' : 'Sans fiche' }}</span>
                               <app-ponderation [value]="personnage.ponderation ?? 1" [label]="personnage.name"
                                 [disabled]="saving() || !personnage.id" (valueChange)="modifierPonderation(personnage, $event)" />
