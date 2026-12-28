@@ -91,6 +91,16 @@ class GestionPersonnageClientTest {
     }
 
     @Test
+    void distinguishesRemoteCatalogueVersionConflictsFromInvalidOptions() throws Exception {
+        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        var demande = new aventure.solo.port.TestsPersonnages.Demande(12, "opaque", java.util.Map.of());
+        when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
+                reponse(409, "{}"), reponse(400, "{}"));
+        assertThrows(aventure.solo.port.TestsPersonnages.CataloguePerime.class, () -> client.preparer(reference, demande));
+        assertThrows(IllegalArgumentException.class, () -> client.preparer(reference, demande));
+    }
+
+    @Test
     void preservesRemoteErrorsAndSignalsNetworkFailures() throws Exception {
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(reponse(409, "{\"detail\":\"Version périmée\"}"));
         var erreur = assertThrows(ErreurGestionPersonnage.class, () -> client.appeler("http://fiches", "PUT", "/api/v1/character-creations/123/identity", null));

@@ -13,6 +13,9 @@ public class JournalController {
     @ExceptionHandler(IllegalStateException.class)
     @ResponseStatus(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)
     public String indisponible(IllegalStateException erreur) { return erreur.getMessage(); }
+    @ExceptionHandler(TestsPersonnages.CataloguePerime.class)
+    @ResponseStatus(org.springframework.http.HttpStatus.CONFLICT)
+    public String cataloguePerime(TestsPersonnages.CataloguePerime erreur) { return erreur.getMessage(); }
     @GetMapping
     public JournalUseCase.Vue lire(@PathVariable("id") UUID id) { return useCase.lire(id); }
     @PostMapping

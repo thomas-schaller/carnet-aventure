@@ -181,6 +181,20 @@ class JournalControllerTest {
         assertEquals(Map.of("formule", "2d100-2", "des", "[0, 99]", "modificateur", "-2", "total", "97"), entree.donnees());
     }
 
+    @Test
+    void reportsCatalogueVersionConflictsToTheFrontend() throws Exception {
+        var useCase = mock(JournalUseCase.class);
+        when(useCase.preparerTest(eq(aventureId), eq(pjId), any()))
+                .thenThrow(new aventure.solo.port.TestsPersonnages.CataloguePerime());
+        var controller = MockMvcBuilders.standaloneSetup(new JournalController(useCase)).build();
+        var response = controller.perform(post(url + "/personnages/" + pjId + "/tests/prepare")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"version":12,"test":"opaque","options":{}}
+                        """)).andReturn().getResponse();
+        assertEquals(409, response.getStatus());
+    }
+
     private void posterDes(String jet, int statut) throws Exception {
         var response = mvc.perform(post(url + "/des").contentType(MediaType.APPLICATION_JSON).content(jet))
                 .andReturn().getResponse();

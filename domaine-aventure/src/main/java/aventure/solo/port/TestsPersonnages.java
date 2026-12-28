@@ -6,6 +6,12 @@ import java.util.Map;
 
 /** Contrat de délégation : aucune règle de jeu ne réside dans le carnet. */
 public interface TestsPersonnages {
+    class CataloguePerime extends RuntimeException {
+        public CataloguePerime() {
+            super("Le catalogue de tests a changé.");
+        }
+    }
+
     record Choix(String valeur, String libelle) {}
     record Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix, boolean avancee) {
         public Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix) {
