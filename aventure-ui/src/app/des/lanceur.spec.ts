@@ -69,8 +69,7 @@ describe('Panneau de dés', () => {
     fixture.detectChanges();
     await Promise.resolve();
     http.expectOne(moteur).flush(resultat);
-    await fixture.whenStable();
-    expect(enregistrer).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(enregistrer).toHaveBeenCalledOnce());
     fixture.detectChanges();
     http.expectNone(moteur); http.expectNone(journal);
   });

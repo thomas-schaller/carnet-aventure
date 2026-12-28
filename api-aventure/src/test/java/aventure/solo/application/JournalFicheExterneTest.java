@@ -15,7 +15,7 @@ class JournalFicheExterneTest {
     void delegatesBothCharacterTypesAndKeepsHistoricalResultsWithoutRerolling() {
         var repository = mock(AventureRepository.class);
         var tests = mock(TestsPersonnages.class);
-        var aventure = new Aventure("Voyage", 5);
+        var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
         var joueur = new Personnage("Arthur", "Roi"); joueur.setId(UUID.randomUUID());
         var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
         joueur.setReferenceFiche(reference); joueur.setEstJoueur(true); aventure.ajouterGroupe(joueur);

@@ -36,36 +36,38 @@ class GestionPersonnageClientTest {
         verifyNoMoreInteractions(http);
     }
     @Test
-    void readsFinalDndValuesWithoutRecalculatingCreationRules() throws Exception {
+    void readsOnlyPresentationMetadataOfExternalSheets() throws Exception {
         var id = UUID.randomUUID();
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
-                reponse(200, "{\"system\":\"DND_2024\",\"status\":\"FINALIZED\",\"links\":{\"sheet\":{\"href\":\"/api/v1/dnd/character-sheets/" + id + "\"}}}")).thenReturn(
+                reponse(200, "{\"system\":\"DND_2024\",\"status\":\"FINALIZED\",\"version\":12,\"links\":{\"sheet\":{\"href\":\"/api/v1/sheets/" + id + "\"}}}")).thenReturn(
                 reponse(200, "{\"niveau\":4,\"caracteristiques\":{\"FORCE\":18},\"bonusCompetences\":{\"Athlétisme\":7}}"));
         var fiche = client.consulter(new ReferenceFiche(id, SystemeJeu.DND_5E_2024, "http://fiches"));
         assertTrue(fiche.isCreationValidee()); assertEquals(4, fiche.getNiveau());
-        assertEquals(18, fiche.getCaracteristiques().get("FORCE")); assertEquals(7, fiche.getCompetences().get("ATHLETISME"));
-        assertNull(fiche.getCreation()); assertTrue(fiche.getErreursCreation().isEmpty());
+        assertEquals(12L, fiche.getVersionExterne());
+        assertTrue(fiche.getCaracteristiques().isEmpty()); assertTrue(fiche.getCompetences().isEmpty());
+        assertTrue(fiche.getValeursDerivees().isEmpty());
     }
+
     @Test
-    void preservesExternalOneRingThresholdsAndTranslatesSkillRanks() throws Exception {
+    void delegatesCataloguePreparationAndResolutionToTheReferencedService() throws Exception {
         var id = UUID.randomUUID();
+        var reference = new ReferenceFiche(id, SystemeJeu.ANNEAU_UNIQUE_V2, "http://fiches");
+        var demande = new aventure.solo.port.TestsPersonnages.Demande(12, "opaque", java.util.Map.of());
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
-                reponse(200, "{\"system\":\"THE_ONE_RING_2E\",\"status\":\"FINALIZED\",\"links\":{\"sheet\":{\"href\":\"/api/v1/one-ring/character-sheets/" + id + "\"}}}")).thenReturn(
-                reponse(200, "{\"attributs\":{\"corps\":6,\"coeur\":5,\"esprit\":3},\"seuilsReussite\":{\"corps\":13,\"coeur\":15,\"esprit\":17},\"competences\":{\"ART_GUERRE\":\"ADEPTE\",\"CHANT\":\"AUCUNE\"}}"));
-        var fiche = client.consulter(new ReferenceFiche(id, SystemeJeu.ANNEAU_UNIQUE_V2, "http://fiches"));
-        assertEquals(3, fiche.getCompetences().get("ART_DE_LA_GUERRE")); assertEquals(0, fiche.getCompetences().get("CHANT"));
-        assertEquals(13, fiche.getValeursDerivees().get("SR_CORPS"));
+                reponse(200, "{\"version\":12,\"tests\":[{\"id\":\"opaque\",\"libelle\":\"Test\",\"categorie\":\"Compétence\",\"options\":[]}]}"),
+                reponse(200, "{\"version\":12,\"test\":\"opaque\",\"groupes\":[{\"faces\":12,\"quantity\":2},{\"faces\":6,\"quantity\":3}]}"),
+                reponse(200, "{\"total\":18,\"reussite\":true,\"description\":\"Résultat externe\",\"details\":{\"succes\":\"2\"}}"));
+        assertEquals("opaque", client.catalogue(reference).tests().getFirst().id());
+        assertEquals(3, client.preparer(reference, demande).groupes().getLast().quantity());
+        var resultat = client.resoudre(reference, new aventure.solo.port.TestsPersonnages.Resolution(demande,
+                java.util.List.of(java.util.List.of(1, 2), java.util.List.of(3, 4, 5))));
+        assertTrue(resultat.reussite()); assertEquals("Résultat externe", resultat.description());
+        var chemin = "http://fiches/api/v1/character-creations/" + id + "/tests";
+        verify(http).send(argThat((HttpRequest r) -> r.uri().toString().equals(chemin) && r.method().equals("GET")), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
+        verify(http).send(argThat((HttpRequest r) -> r.uri().toString().equals(chemin + "/prepare") && r.method().equals("POST")), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
+        verify(http).send(argThat((HttpRequest r) -> r.uri().toString().equals(chemin + "/resolve") && r.method().equals("POST")), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     }
-    @Test
-    void rejectsUnknownExternalRanksWithAnExplicitServiceError() throws Exception {
-        var id = UUID.randomUUID();
-        when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
-                reponse(200, "{\"system\":\"THE_ONE_RING_2E\",\"status\":\"FINALIZED\",\"links\":{\"sheet\":{\"href\":\"/api/v1/one-ring/character-sheets/" + id + "\"}}}")).thenReturn(
-                reponse(200, "{\"attributs\":{\"corps\":6},\"competences\":{\"CHANT\":\"INCONNU\"}}"));
-        var erreur = assertThrows(IllegalStateException.class, () -> client.consulter(
-                new ReferenceFiche(id, SystemeJeu.ANNEAU_UNIQUE_V2, "http://fiches")));
-        assertEquals("Rang de compétence externe invalide.", erreur.getMessage());
-    }
+
     @Test
     void preservesRemoteErrorsAndSignalsNetworkFailures() throws Exception {
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(reponse(409, "{\"detail\":\"Version périmée\"}"));
@@ -75,3 +77,4 @@ class GestionPersonnageClientTest {
         assertThrows(IllegalStateException.class, () -> client.accueil("http://fiches"));
     }
 }
+

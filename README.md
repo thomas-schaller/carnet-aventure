@@ -197,17 +197,9 @@ Les commandes proposées sont :
   existant respecte les pondérations des PNJ, communautés et intrigues actives ; les PJ
   sont exclus des tirages de PNJ. Les conséquences narratives restent à interpréter.
 
-La résolution d’une action couvre les tests de caractéristique, de compétence et de sauvegarde D&D :
-
-- **D&D 5e (2024)** : d20 avec avantage/désavantage, bonus total de compétence renseigné
-  dans la fiche (sans ajouter une seconde fois la caractéristique), ou modificateur de
-  caractéristique `floor((score - 10) / 2)`, ou le bonus de sauvegarde de la fiche. Le total, avec le modificateur de situation,
-  est comparé au DD saisi. Un 1 ou un 20 naturel ne donne pas de résultat automatique
-  sur ces tests de caractéristique/compétence ;
-- **L’Anneau Unique v2** : dé d’exploit et dés de maîtrise selon le rang de compétence,
-  jets favorisés/défavorisés, Gandalf, Œil de Sauron, états fatigué et mélancolique,
-  dés supplémentaires/retirés et tengwars. Le SR est proposé depuis l’attribut choisi
-  (valeur dérivée de la fiche, sinon `20 - attribut`) et reste modifiable.
+Les tests de caractéristique, de compétence et de sauvegarde D&D ainsi que les tests
+de l’Anneau Unique sont définis et résolus par Gestion-personnage. Le journal affiche
+les options du catalogue distant sans interpréter les règles.
 
 À la création d’une scène, le **degré de maîtrise par les PJ** est obligatoire :
 
@@ -566,7 +558,7 @@ Le service est à démarrer séparément. Chaque appel est limité à cinq secon
 
 La création d’une aventure choisit un système parmi ceux annoncés par le service.
 Le carnet traduit `DND_2024` en `DND_5E_2024`, et `THE_ONE_RING_2E` en `ANNEAU_UNIQUE_V2`
-pour conserver ses identifiants de système et son moteur de résolution local.
+pour conserver ses identifiants historiques de système.
 
 **Ajouter une fiche** permet de commencer une création dans le carnet ou de rattacher
 une création/fiche existante, avec pagination. **Ouvrir la fiche** permet de reprendre les

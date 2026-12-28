@@ -38,3 +38,11 @@ conserve un seul événement d'action. Le type historique `ACTION_PJ` est conser
 2. Adapter et publier les contrats et composants Angular de Gestion-personnage.
 3. Adapter cette PR Carnet #43 au nouveau contrat, retirer les anciennes règles et vérifier les tests
    des deux systèmes ainsi que la rétrocompatibilité. Garder la PR en brouillon jusqu'à la validation.
+
+
+### État de la migration dans la PR #43
+
+- Packages 0.1.6 intégrés avec les métadonnées exactes publiées sur GitHub Packages.
+- Catalogue, préparation et résolution délégués par le backend ; le formulaire partagé utilise le catalogue.
+- Suppression du moteur de résolution des tests et des traductions mécaniques des fiches externes.
+- Migration des anciens objets de création et des anciens tirages libres encore à auditer : ils restent distincts des tests de personnage délégués.
