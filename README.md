@@ -536,9 +536,8 @@ son API par `GET /api/v1`, puis suit les liens `systems`, `creations`, `guide`, 
 et les actions publiées. Les formulaires utilisent les schémas fournis par les guides.
 Aucun appel du navigateur n’est adressé directement au service externe.
 
-Le lancer des dés reste dans le carnet, y compris pendant la création D&D.
-« Tirage aux dés → Lancer les dés » appelle le moteur local pour produire six jets
-de quatre d6. Le bouton ne contacte pas `gestion-personnage`. Les résultats et leur
+Les tirages sont effectués par Dice Roller, y compris pendant la création D&D.
+« Tirage aux dés → Lancer les dés » utilise son API générique. Les résultats et leur
 répartition sont ensuite transmis ensemble au gestionnaire pour validation et
 persistance, via « Enregistrer et continuer ». Avant cet enregistrement, le tirage
 reste dans le formulaire et se perd si l’utilisateur quitte ou recharge la page.
@@ -661,9 +660,6 @@ pour la compatibilité des données, mais leur affichage utilise toujours l’im
 ### API
 
 - `GET /configuration/gestion-personnage` : URL active et test de connexion.
-- `POST /aventure/{id}/personnage/{personnageId}/tirages-caracteristiques` : six jets
-  de quatre d6 générés par le carnet pour un personnage d’une aventure D&D ; réponse
-  sous forme de six listes de quatre entiers. Aucun appel au gestionnaire.
 - `POST /configuration/gestion-personnage/tester` avec `{ "url": "http://localhost:8082" }` :
   enregistrement de l’adresse et découverte des systèmes, même si le service est indisponible.
 - `GET /aventure/systemes-jeu` : systèmes annoncés par le service, adaptés aux identifiants du carnet.
