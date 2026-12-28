@@ -72,6 +72,7 @@ Les décisions d’architecture sont conservées dans `documentation/adr` :
 - [ADR 0001 — Séparer le personnage dans l’aventure de sa fiche de jeu](documentation/adr/0001-separer-personnage-aventure-et-fiche-de-jeu.md).
 - [ADR 0002 — Intégrer gestion-personnage via le backend](documentation/adr/0002-integrer-gestion-personnage-par-le-backend.md).
 - [ADR 0003 — Panneau partagé de lancer de dés](documentation/adr/0003-integrer-lanceur-des-panneau-lateral.md).
+- [ADR 0004 — Déléguer la résolution des tests de personnage](documentation/adr/0004-deleguer-resolution-tests-personnage.md) (migration en cours).
 
 ## Projet
 
