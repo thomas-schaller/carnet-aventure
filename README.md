@@ -118,6 +118,21 @@ résultat restent disponibles entre ces vues pour la même aventure.
   la vue Scènes. En cas d’échec de sauvegarde, le panneau conserve le résultat et
   signale l’erreur. Le serveur refuse une scène qui a été clôturée entre-temps.
 
+### Jets depuis une fiche de personnage
+
+Dans **Personnages**, ouvrez une fiche finalisée. Cliquez sur un bouton de
+modificateur ou de compétence pour choisir les paramètres du jet, puis sur
+**Lancer les dés**. Les packages `personnage-core` et `personnage-ui` (0.1.5)
+calculent et présentent les résultats :
+
+- D&D 2024 : caractéristiques, compétences et sauvegardes, avec avantage ou
+  désavantage et degré de difficulté facultatif.
+- Anneau Unique V2 : compétences communes (dé du Destin, dés de maîtrise,
+  seuil, favorisé/défavorisé et états du jet).
+
+Les jets utilisent le même moteur Dice Roller que le panneau latéral, mais
+restent des **lancers libres** : ils ne modifient pas la fiche et ne sont pas
+ajoutés automatiquement au journal.
 
 ## Modèle
 
