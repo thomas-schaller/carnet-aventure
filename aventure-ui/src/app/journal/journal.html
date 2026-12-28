@@ -40,7 +40,12 @@
                 [disabled]="saving() || actionPreparee()" (click)="onglet.set(outil.type)">{{ outil.label }}</button>
             }
           </nav>
-          @if (actionPreparee()) { <p role="status">Action préparée : utilisez le lanceur de dés pour terminer le test.</p> }
+          @if (actionPreparee()) {
+            <p role="status">Action préparée : utilisez le lanceur de dés pour terminer le test.</p>
+            @if (contexteDes.annulationPossible()) {
+              <button type="button" class="bouton" (click)="contexteDes.annulerAction(contexteDes.action()!.id)">Annuler la préparation</button>
+            }
+          }
           <fieldset [disabled]="saving() || chargement() || actionPreparee()" class="min-w-0">
             @switch (onglet()) {
               @case ('NOTE') {

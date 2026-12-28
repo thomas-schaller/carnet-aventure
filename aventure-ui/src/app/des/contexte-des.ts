@@ -29,9 +29,21 @@ export class ContexteDes {
   private readonly preparation = signal<ActionPreparee | null>(null);
   readonly action = this.preparation.asReadonly();
 
+  readonly jetActionEnCours = signal(false);
+  readonly dernierResultat = signal<RollResult | null>(null);
+  readonly annulationPossible = computed(() => {
+    const action = this.action();
+    return !!action && !action.automatique && !action.resultat && !action.enCours() && !this.jetActionEnCours();
+  });
+
+  annulerAction(id: string) {
+    if (this.action()?.id === id && this.annulationPossible()) this.terminerAction(id);
+  }
+
   preparerAction(action: ActionPreparee): boolean {
     const cible = this.cible();
     if (this.action() || !cible || cible.aventure !== action.aventure || cible.numeroScene !== action.numeroScene) return false;
+    this.dernierResultat.set(null);
     this.preparation.set(action);
     return true;
   }
@@ -45,6 +57,7 @@ export class ContexteDes {
     const cible = this.cible();
     if (!action || action.id !== id || action.resultat || cible?.aventure !== action.aventure ||
         cible.numeroScene !== action.numeroScene) return;
+    this.dernierResultat.set(resultat);
     this.preparation.set({ ...action, resultat });
     action.enregistrer(resultat);
   }

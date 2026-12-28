@@ -46,13 +46,19 @@
         </div>
         <button type="button" class="rounded border border-theme p-2" [disabled]="preparation.enCours()"
           (click)="contexte.reessayerAction()">Réessayer l’enregistrement</button>
-        <button type="button" class="rounded border border-theme p-2" [disabled]="preparation.enCours()"
-          (click)="annulerAction(preparation.id)">Quitter la préparation (recharger le journal en cas de doute)</button>
       } @else {
         <button type="button" class="rounded border border-theme p-2" [disabled]="lancer.jetActionEnCours()"
           (click)="lancer.lancerAction()">{{ lancer.jetActionEnCours() ? 'Lancer en cours…' : 'Lancer les dés' }}</button>
-        <button type="button" class="rounded border border-theme p-2" [disabled]="lancer.jetActionEnCours()"
+        <button type="button" class="rounded border border-theme p-2" [disabled]="!contexte.annulationPossible()"
           (click)="annulerAction(preparation.id)">Annuler la préparation</button>
+      }
+    </section>
+  }
+  @if (!action() && contexte.dernierResultat(); as resultat) {
+    <section aria-label="Dernier test de personnage" role="status">
+      <strong>Dernier test de personnage</strong>
+      @for (groupe of resultat.groups; track $index) {
+        <p>d{{ groupe.faces }} : {{ groupe.values.join(', ') }}</p>
       }
     </section>
   }
