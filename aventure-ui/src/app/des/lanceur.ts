@@ -15,7 +15,7 @@ export class LancerCarnet implements DiceRollerPort {
   private readonly service = inject(AventureService);
   private destination: ReturnType<ContexteDes['cible']> = null;
   readonly erreur = signal('');
-  readonly jetActionEnCours = signal(false);
+  readonly jetActionEnCours = this.contexte.jetActionEnCours;
   private automatiqueLance: string | null = null;
   private controleAction: AbortController | null = null;
 
@@ -53,6 +53,7 @@ export class LancerCarnet implements DiceRollerPort {
 
   roll(request: RollRequest, signal: AbortSignal) {
     // Une navigation peut intervenir entre le départ HTTP et la sortie rolled.
+    this.contexte.dernierResultat.set(null);
     this.destination = this.contexte.cible();
     this.erreur.set('');
     return this.moteur.roll(request, signal);
@@ -109,10 +110,11 @@ export class Lanceur {
   }
 
   annulerAction(id: string) {
-    if (!this.lancer.jetActionEnCours() && !this.action()?.enCours()) this.contexte.terminerAction(id);
+    this.contexte.annulerAction(id);
   }
 
   afficher(ouvert: boolean, focus: HTMLButtonElement) {
+    if (!ouvert) this.contexte.dernierResultat.set(null);
     this.ouvert.set(ouvert);
     this.vue.detectChanges();
     focus.focus();

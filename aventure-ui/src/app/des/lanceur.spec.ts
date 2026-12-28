@@ -46,6 +46,8 @@ describe('Panneau de dés', () => {
     expect(host.textContent).toContain('Bilbo');
     http.expectNone(moteur);
     const operation = fixture.componentInstance.lancer.lancerAction();
+    contexte.annulerAction('action');
+    expect(contexte.action()?.id).toBe('action');
     const appel = http.expectOne(moteur);
     expect(appel.request.body.groups).toEqual([{faces: 12, quantity: 2, modifier: 0}, {faces: 6, quantity: 2, modifier: 0}]);
     const tirage = {groups: [{faces: 12, values: [11, 12], modifier: 0, total: 23},
@@ -56,7 +58,25 @@ describe('Panneau de dés', () => {
     expect(enregistrer).toHaveBeenCalledWith(tirage);
     await fixture.componentInstance.lancer.lancerAction();
     http.expectNone(moteur); http.expectNone(journal);
+    contexte.annulerAction('action');
+    expect(contexte.action()?.resultat).toEqual(tirage);
     contexte.terminerAction('action');
+    fixture.detectChanges();
+    expect(host.textContent).toContain('d12 : 11, 12');
+  });
+
+  it('annule une préparation avant le tirage sans enregistrer', () => {
+    const { http, contexte, page } = ouvrir();
+    contexte.ouvrir(page);
+    const enregistrer = vi.fn();
+    contexte.preparerAction({ id: 'action', aventure: 'a', numeroScene: 3, libelle: 'PJ',
+      request: { groups: [{ faces: 6, quantity: 1, modifier: 0 }] },
+      enCours: signal(false), enregistrer });
+    contexte.annulerAction('action');
+    expect(contexte.action()).toBeNull();
+    expect(enregistrer).not.toHaveBeenCalled();
+    http.expectNone(moteur);
+    http.expectNone(journal);
   });
 
   it('lance automatiquement une action PNJ une seule fois', async () => {
