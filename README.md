@@ -185,7 +185,7 @@ Les commandes proposées sont :
 - **Mots de l’oracle** : génération d’une paire de mots depuis les tables sélectionnées,
   sans tirage de focus ou de cible d’événement ;
 - **Dés** : le panneau partagé remplace l’ancien formulaire. Les événements historiques restent lisibles.
-  La formule compacte et ses bornes restent disponibles pour le jet facultatif d’un PJ ;
+  La formule compacte et ses bornes restent disponibles pour le jet facultatif d’un personnage, délégué à Dice Roller ;
 - **Action d’un personnage** : sélection d’un PJ ou PNJ de l’aventure puis récit de son action.
   Le mode libre accepte un jet facultatif. Le mode résolution utilise la fiche du personnage ;
 - **Tester le début de scène** : écrire le début attendu puis lancer un d10. Au-dessus du chaos,
@@ -754,6 +754,7 @@ générateur soient sains avant de démarrer. Elle attend aussi sa propre base `
 Le front attend ensuite l’API du carnet. Compose compile les bibliothèques de dés
 depuis le contexte supplémentaire `dice_frontend`, sans préparation locale.
 Nginx transmet uniquement `/des/api/v1/rolls` au moteur interne `dice-roller:8080`.
+Le backend utilise également `DICE_ROLLER_URL` (par défaut `http://localhost:18080`) pour les anciennes commandes de jets libres par formule.
 Une panne du moteur ne bloque pas le démarrage du carnet.
 
 Le navigateur utilise `/api` sur la même origine. Nginx transmet ces requêtes à `api:8081` ;

@@ -44,7 +44,7 @@ class JournalControllerTest {
                 new SignificationEvenement("Trouver", "Danger"), new CibleVide()));
         mvc = MockMvcBuilders.standaloneSetup(new JournalController(new JournalUseCase(repository, oracle, evenements,
                 new GenerateurMotsUseCase(mock(ConfigurationGenerateurMotsRepository.class), mots, "http://localhost:8080"),
-                faces -> 2, Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC))))
+                faces -> 2, Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC)).avecLanceurDes((faces, quantite, mod) -> java.util.Collections.nCopies(quantite, 2))))
                 .setControllerAdvice(new ErreurModeleHandler()).build();
     }
     private String commande(String type, String champs) {

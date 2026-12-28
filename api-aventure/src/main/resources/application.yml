@@ -14,3 +14,8 @@ generateur:
 gestion:
   personnage:
     url: ${GESTION_PERSONNAGE_URL:http://localhost:8082}
+
+
+dice:
+  roller:
+    url: ${DICE_ROLLER_URL:http://localhost:18080}

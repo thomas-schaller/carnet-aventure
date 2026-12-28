@@ -46,4 +46,4 @@ conserve un seul événement d'action. Le type historique `ACTION_PJ` est conser
 - Catalogue, préparation et résolution délégués par le backend ; le formulaire partagé utilise le catalogue.
 - Suppression du moteur de résolution des tests et des traductions mécaniques des fiches externes.
 - Suppression du catalogue et du calcul de création historiques, des listes mécaniques locales et de la route de tirage de caractéristiques redondante. Les anciens objets de transfert sont conservés sans règles pour la compatibilité.
-- Les anciens tirages libres par formule restent à migrer vers Dice Roller, distinctement des tests de personnage délégués.
+- Les anciens tirages libres par formule sont également délégués à Dice Roller. Le Carnet ne conserve que la notation et le contrôle de cohérence des valeurs. Mythic conserve ses tirages propres.

@@ -65,6 +65,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
       GENERATEUR_MOTS_URL: http://generateur-mots:8080
       GESTION_PERSONNAGE_URL: http://gestion-personnage:8080
+      DICE_ROLLER_URL: http://dice-roller:8080
     depends_on:
       aventure-db:
         condition: service_healthy
@@ -108,3 +109,4 @@ volumes:
 secrets:
   npm_token:
     environment: NODE_AUTH_TOKEN
+

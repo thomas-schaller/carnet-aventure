@@ -7,6 +7,7 @@ import aventure.solo.moteur.oracle.model.value.Odds;
 import aventure.solo.moteur.oracle.port.*;
 import aventure.solo.port.AventureRepository;
 import aventure.solo.port.TestsPersonnages;
+import aventure.solo.port.LanceurDes;
 import aventure.solo.value.MaitriseScene;
 import java.time.*;
 import java.util.*;
@@ -35,6 +36,8 @@ public class JournalUseCase {
     private final Clock horloge;
     private final GenerateurMotsUseCase mots;
     private TestsPersonnages tests;
+    private LanceurDes des;
+    public JournalUseCase avecLanceurDes(LanceurDes des) { this.des = des; return this; }
     public JournalUseCase avecTestsPersonnages(TestsPersonnages tests) {
         this.tests = tests; return this;
     }
@@ -82,7 +85,7 @@ public class JournalUseCase {
             }
             case NOTE -> contenu = texte(commande.contenu());
             case DES -> {
-                var jet = JetDes.lancer(commande.formule(), de);
+                var jet = JetDes.lancer(commande.formule(), des);
                 contenu = jet.decrire();
                 details.put("formule", jet.expression()); details.put("des", jet.resultats().toString());
                 details.put("modificateur", "" + jet.modificateur()); details.put("total", "" + jet.total());
@@ -123,7 +126,7 @@ public class JournalUseCase {
                     if (resultat.reussite() != null) details.put("reussite", resultat.reussite().toString());
                     contenu += "\n" + resultat.description();
                 } else if (commande.formule() != null && !commande.formule().isBlank()) {
-                    var jet = JetDes.lancer(commande.formule(), de);
+                    var jet = JetDes.lancer(commande.formule(), des);
                     details.put("formule", jet.expression()); details.put("des", jet.resultats().toString());
                     details.put("total", "" + jet.total()); contenu += "\n" + jet.decrire();
                 }
