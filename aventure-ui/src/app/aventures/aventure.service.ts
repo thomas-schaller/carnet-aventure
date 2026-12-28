@@ -1,3 +1,4 @@
+import type { CatalogueTestsPersonnage, DemandeTestPersonnage, PreparationTestPersonnage } from '@thomas-schaller/personnage-core';
 import { API_BASE_URL } from '../common/api-base-url';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
@@ -135,6 +136,14 @@ export class AventureService {
     return this.httpClient.get<VueJournal>(`${this.baseUrl}/aventure/${id}/journal`);
   }
 
+  catalogueTests(id: string, personnageId: string) {
+    return this.httpClient.get<CatalogueTestsPersonnage>(`${this.baseUrl}/aventure/${id}/journal/personnages/${personnageId}/tests`);
+  }
+
+  preparerTest(id: string, personnageId: string, demande: DemandeTestPersonnage) {
+    return this.httpClient.post<PreparationTestPersonnage>(`${this.baseUrl}/aventure/${id}/journal/personnages/${personnageId}/tests/prepare`, demande);
+  }
+
   ajouterJournal(id: string, commande: CommandeJournal) {
     return this.httpClient.post<VueJournal>(`${this.baseUrl}/aventure/${id}/journal`, commande);
   }
@@ -172,3 +181,4 @@ export class AventureService {
   }
 
 }
+

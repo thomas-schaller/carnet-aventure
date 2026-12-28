@@ -11,6 +11,9 @@ import { AventureStore } from '../aventures/aventure.store';
 import { Aventure } from '../common/aventure.model';
 import { EntreeJournal, VueJournal } from '../common/journal.model';
 
+const referenceFiche = { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' };
+const catalogue = { version: 12, tests: [{ id: 'test-opaque', libelle: 'Athlétisme', categorie: 'Compétence', options: [] }] };
+const demande = { version: 12, test: 'test-opaque', options: {} };
 const base = 'http://localhost:8081/aventure/a1/journal';
 const entree = (type: EntreeJournal['type'], contenu: string, numeroScene = 1): EntreeJournal =>
   ({ id: crypto.randomUUID(), date: '2026-12-10T10:00:00Z', numeroScene, type, contenu, donnees: {} });
@@ -28,7 +31,7 @@ describe('Journal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     selectedAventure.set({ id: 'a1', titre: 'Voyage', notes: '', personnages: [
-      { id: 'pj', name: 'Arthur', description: '', historique: '', inventaire: [], estJoueur: true, fiche: { systemeJeu: 'DND_5E_2024', niveau: 1,
+      { id: 'pj', name: 'Arthur', description: '', historique: '', inventaire: [], estJoueur: true, referenceFiche, fiche: { systemeJeu: 'DND_5E_2024', niveau: 1,
         caracteristiques: { FORCE: 16 }, competences: { ATHLETISME: 5 } } },
       { id: 'pnj', name: 'Merlin', description: '', historique: '', inventaire: [], estJoueur: false },
     ] });
@@ -77,15 +80,20 @@ describe('Journal', () => {
     expect(options).toContain('Arthur'); expect(options).toContain('Merlin');
     c.personnageId = 'pj'; c.choisirPersonnage(); c.action = 'Observe le pont'; c.formuleAction = '1d20'; c.enregistrer('ACTION_PJ');
     const recit = http.expectOne(base); expect(recit.request.body).toMatchObject({ personnageId: 'pj', resolution: false, formule: '1d20' }); recit.flush(vue());
-    c.action = 'Escalade'; c.resolution = true; c.choix.competence = 'ATHLETISME'; c.enregistrer('ACTION_PJ');
+    c.action = 'Escalade'; c.choisirResolution(true);
+    http.expectOne(base + '/personnages/pj/tests').flush(catalogue);
+    c.preparerJet(demande);
+    const appel = http.expectOne(base + '/personnages/pj/tests/prepare');
+    expect(appel.request.body).toEqual(demande);
+    appel.flush({ version: 12, test: 'test-opaque', groupes: [{ faces: 20, quantity: 1 }] });
     const contexte = TestBed.inject(ContexteDes);
     const preparation = contexte.action()!;
     expect(preparation.request.groups).toEqual([{ faces: 20, quantity: 1, modifier: 0 }]);
     http.expectNone(base);
     contexte.recevoirAction(preparation.id, {groups: [{faces: 20, values: [10], modifier: 0, total: 10}], total: 10});
     const test = http.expectOne(base);
-    expect(test.request.body).toMatchObject({ personnageId: 'pj', resolution: true, choix: { competence: 'ATHLETISME', mode: 'NORMAL' },
-      desJoueur: [{faces: 20, valeurs: [10]}] });
+    expect(test.request.body).toMatchObject({ personnageId: 'pj', resolution: true, choix: demande, ficheId: 'fiche-1',
+      desTest: [[10]] });
     expect(test.request.body.formule).toBeUndefined();
     const id = test.request.body.id;
     test.flush(null, {status: 503, statusText: 'Indisponible'});
@@ -93,35 +101,37 @@ describe('Journal', () => {
     contexte.reessayerAction();
     const retry = http.expectOne(base);
     expect(retry.request.body.id).toBe(id);
-    expect(retry.request.body.desJoueur).toEqual([{faces: 20, valeurs: [10]}]);
+    expect(retry.request.body.desTest).toEqual([[10]]);
     retry.flush(vue()); expect(contexte.action()).toBeNull();
-    c.personnageId = 'pnj'; c.choisirPersonnage(); c.action = 'Merlin parle'; c.resolution = false; c.formuleAction = '';
+    c.resolution = false; c.personnageId = 'pnj'; c.choisirPersonnage(); c.action = 'Merlin parle'; c.formuleAction = '';
     c.enregistrer('ACTION_PJ');
     const pnj = http.expectOne(base);
     expect(pnj.request.body).toMatchObject({personnageId: 'pnj', resolution: false});
     pnj.flush(vue());
   });
-  it('prépare les deux groupes de dés pour un PJ de l’Anneau Unique sans écrire avant le lancer', async () => {
-    selectedAventure.set({ id: 'a1', titre: 'Voyage', notes: '', personnages: [{ id: 'hobbit', name: 'Bilbo', description: '', historique: '', inventaire: [], estJoueur: true,
-      fiche: { systemeJeu: 'ANNEAU_UNIQUE_V2', niveau: 1, caracteristiques: { CORPS: 5 }, competences: { ATHLETISME: 2 },
-        valeursDerivees: { SR_CORPS: 14, FAVORI_ATHLETISME: 1 } } }] });
+  it('uses the remote plan verbatim for a non-player character', async () => {
+    selectedAventure.update(a => ({ ...a!, personnages: [{ id: 'pnj', name: 'Bilbo', description: '', historique: '', inventaire: [], estJoueur: false, referenceFiche }] }));
     const fixture = await ouvrir(); const c = fixture.componentInstance;
-    c.personnageId = 'hobbit'; c.choisirPersonnage(); c.resolution = true; c.action = 'Grimper';
-    c.enregistrer('ACTION_PJ');
-    expect(TestBed.inject(ContexteDes).action()?.request.groups).toEqual([
-      {faces: 12, quantity: 2, modifier: 0}, {faces: 6, quantity: 2, modifier: 0},
-    ]);
+    c.personnageId = 'pnj'; c.choisirPersonnage(); c.choisirResolution(true);
+    http.expectOne(base + '/personnages/pnj/tests').flush(catalogue);
+    c.action = 'Grimper'; c.preparerJet(demande);
+    http.expectOne(base + '/personnages/pnj/tests/prepare').flush({ version: 12, test: 'test-opaque',
+      groupes: [{ faces: 12, quantity: 2 }, { faces: 6, quantity: 2 }] });
+    const preparation = TestBed.inject(ContexteDes).action()!;
+    expect(preparation.automatique).toBe(true);
+    expect(preparation.request.groups).toEqual([{ faces: 12, quantity: 2, modifier: 0 }, { faces: 6, quantity: 2, modifier: 0 }]);
     http.expectNone(base);
   });
-  it('offers the One Ring parameters and suggests the attribute target from the sheet', async () => {
-    selectedAventure.set({ id: 'a1', titre: 'Voyage', notes: '', personnages: [{ id: 'hobbit', name: 'Bilbo', description: '', historique: '', inventaire: [], estJoueur: true,
-      fiche: { systemeJeu: 'ANNEAU_UNIQUE_V2', niveau: 1, caracteristiques: { CORPS: 5 }, competences: { ATHLETISME: 2 }, valeursDerivees: { SR_CORPS: 14 } } }] });
+  it('renders the shared form and disables mechanical actions without an external sheet', async () => {
     const fixture = await ouvrir(); const c = fixture.componentInstance;
-    c.personnageId = 'hobbit'; c.choisirPersonnage(); c.resolution = true; c.onglet.set('ACTION_PJ');
+    c.personnageId = 'pj'; c.choisirPersonnage(); c.choisirResolution(true); c.onglet.set('ACTION_PJ');
+    http.expectOne(base + '/personnages/pj/tests').flush(catalogue);
     await fixture.whenStable();
-    expect(c.choix.seuil).toBe(14); expect(c.choix.competence).toBe('ATHLETISME');
-    expect(fixture.nativeElement.querySelector('input[name="fatigue"]')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('input[name="melancolique"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-formulaire-test-personnage')).toBeTruthy();
+    c.personnageId = 'pnj'; c.choisirPersonnage();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('app-formulaire-test-personnage')).toBeNull();
+    http.expectNone(base + '/personnages/pnj/tests');
   });
   it('keeps edited summaries on failure, creates the scene and lets the user read its archived entries', async () => {
     const historique = [entree('NOTE', 'Le départ')];
@@ -235,26 +245,6 @@ describe('Journal', () => {
     const fixture = await ouvrir(vue([entree('DES', '2d6+3 : 10')]));
     expect(fixture.componentInstance.outils.some(o => o.type === 'DES')).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('2d6+3 : 10');
-  });
-
-  it('clears the other selection when choosing a skill or an ability', async () => {
-    const fixture = await ouvrir(); const c = fixture.componentInstance;
-    c.personnageId = 'pj'; c.choisirPersonnage(); c.resolution = true; c.onglet.set('ACTION_PJ');
-    await fixture.whenStable();
-    const type = fixture.nativeElement.querySelector('select[name="typeTest"]') as HTMLSelectElement;
-    type.value = 'COMPETENCE'; type.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    const competence = fixture.nativeElement.querySelector('select[name="competence"]') as HTMLSelectElement;
-    competence.value = 'ATHLETISME'; competence.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    expect(c.choix.competence).toBe('ATHLETISME'); expect(c.choix.caracteristique).toBe('');
-    type.value = 'CARACTERISTIQUE'; type.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    expect(c.choix.caracteristique).toBe('FORCE'); expect(c.choix.competence).toBe('');
-    type.value = 'SAUVEGARDE'; type.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    expect(c.choix.sauvegarde).toBe(true);
-    expect(c.choix.caracteristique).toBe('FORCE');
   });
 
 });

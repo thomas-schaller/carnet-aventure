@@ -73,11 +73,10 @@ class JournalControllerTest {
         assertEquals(aventure.getJournal().get(4).id().toString(), aventure.getJournal().get(5).donnees().get("origineId"));
         postCommande(commande("ACTION_PJ", ",\"contenu\":\"Observe le pont\",\"personnageId\":\"" + pjId + "\",\"formule\":\"1d20\""), 200);
         postCommande(commande("ACTION_PJ", ",\"contenu\":\"Escalade\",\"personnageId\":\"" + pjId
-                + "\",\"resolution\":true,\"choix\":{\"competence\":\"ATHLETISME\",\"seuil\":10,\"mode\":\"NORMAL\"}"), 200);
-        assertEquals("false", aventure.getJournal().getLast().donnees().get("reussite"));
+                + "\",\"resolution\":true"), 400);
         postCommande(commande("TEST_SCENE", ",\"contenu\":\"Recommencer\""), 400);
         postCommande(commande("EVENEMENT_ALEATOIRE", ""), 200);
-        assertEquals(9, aventure.getJournal().size());
+        assertEquals(8, aventure.getJournal().size());
     }
     @Test
     void createsAnEditedSceneWithoutDeletingHistoryAndRejectsLateEntriesForTheOldScene() throws Exception {
@@ -188,3 +187,4 @@ class JournalControllerTest {
         assertEquals(statut, response.getStatus(), response.getContentAsString());
     }
 }
+

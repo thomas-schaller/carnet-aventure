@@ -18,6 +18,7 @@ export interface ActionPreparee {
   request: RollRequest;
   enCours: Signal<boolean>;
   enregistrer: (resultat: RollResult) => void;
+  automatique?: boolean;
   resultat?: RollResult;
 }
 
@@ -84,3 +85,4 @@ export class ContexteDes {
     });
   }
 }
+

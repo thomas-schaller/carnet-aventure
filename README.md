@@ -624,13 +624,12 @@ fiches ne sont pas synchronisés automatiquement.
 repasser un PJ en PNJ avant de détacher sa fiche. Un brouillon rattaché suffit au statut
 PJ ; les tests avec résolution nécessitent une fiche finalisée.
 
-Le backend consulte la fiche au moment d’une résolution, traduit ses valeurs pour le
-moteur D&D ou Anneau Unique, puis conserve dans le journal la référence du service,
-les valeurs utilisées, les paramètres et le résultat. Les SR Anneau Unique proviennent
-de la fiche externe. Les notes libres, les jets libres et les anciennes entrées restent
-accessibles quand le gestionnaire est indisponible. Une fiche indisponible est signalée
-sans effacer le personnage ni son rôle ; une résolution qui nécessite sa lecture échoue
-explicitement sans enregistrer une entrée partielle.
+Les tests de personnage sont proposés dans le journal uniquement. Le Carnet demande le catalogue et
+la préparation à Gestion-personnage, puis transmet les résultats bruts de Dice Roller à son API de
+résolution. Un PJ lance explicitement ses dés dans le panneau ; le tirage d’un PNJ est automatique.
+Le résultat interprété, la version de fiche et les dés sont conservés dans un événement unique.
+Les actions narratives et l’historique restent accessibles lorsque le gestionnaire est indisponible ;
+aucun calcul de test local ne remplace le service.
 
 Les colonnes `fiche_externe_id`, `fiche_externe_systeme` et `fiche_externe_url` sont ajoutées
 à `personnage`, ainsi que la table `configuration_gestion_personnage`, par Hibernate.
@@ -828,3 +827,4 @@ Le générateur peut aussi être lancé seul depuis son propre projet avec `dock
 
 Références : [ordre de démarrage Compose](https://docs.docker.com/compose/how-tos/startup-order/),
 [JAR exécutables Spring Boot](https://docs.spring.io/spring-boot/maven-plugin/packaging.html).
+

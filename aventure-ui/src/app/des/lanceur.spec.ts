@@ -59,6 +59,22 @@ describe('Panneau de dés', () => {
     contexte.terminerAction('action');
   });
 
+  it('lance automatiquement une action PNJ une seule fois', async () => {
+    const { http, contexte, page, fixture } = ouvrir();
+    contexte.ouvrir(page);
+    const enregistrer = vi.fn();
+    contexte.preparerAction({ id: 'pnj', aventure: 'a', numeroScene: 3, libelle: 'PNJ',
+      request: { groups: [{ faces: 6, quantity: 1, modifier: 0 }] },
+      enCours: signal(false), enregistrer, automatique: true });
+    fixture.detectChanges();
+    await Promise.resolve();
+    http.expectOne(moteur).flush(resultat);
+    await fixture.whenStable();
+    expect(enregistrer).toHaveBeenCalledOnce();
+    fixture.detectChanges();
+    http.expectNone(moteur); http.expectNone(journal);
+  });
+
   it('bascule avec la languette et lui rend le focus après Échap', () => {
     const { host, fixture } = ouvrir();
     const languette = host.querySelector<HTMLButtonElement>('.languette')!;
@@ -150,3 +166,4 @@ describe('Panneau de dés', () => {
     http.expectNone(journal);
   });
 });
+

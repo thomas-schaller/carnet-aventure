@@ -2,6 +2,7 @@ package aventure.solo.personnage;
 
 import aventure.solo.model.*;
 import aventure.solo.port.ConsultationFiches;
+import aventure.solo.port.TestsPersonnages;
 import aventure.solo.value.SystemeJeu;
 import tools.jackson.databind.*;
 import org.springframework.stereotype.Component;
@@ -13,7 +14,7 @@ import java.util.*;
 
 /** Relais JSON et traduction de la fiche en vue de lecture pour le moteur du carnet. */
 @Component
-public class GestionPersonnageClient implements ConsultationFiches {
+public class GestionPersonnageClient implements ConsultationFiches, TestsPersonnages {
     private final ObjectMapper json;
     private final HttpClient http;
     @org.springframework.beans.factory.annotation.Autowired
@@ -22,6 +23,28 @@ public class GestionPersonnageClient implements ConsultationFiches {
     }
     public GestionPersonnageClient(ObjectMapper json, HttpClient http) { this.json = json; this.http = http; }
     public record Reponse(int statut, JsonNode corps) { }
+
+    private <T> T appelTest(ReferenceFiche reference, String methode, String suffixe, Object corps, Class<T> type) {
+        try {
+            return json.treeToValue(appeler(reference.urlService(), methode,
+                    "/api/v1/character-creations/" + reference.id() + "/tests" + suffixe,
+                    corps == null ? null : json.valueToTree(corps)).corps(), type);
+        } catch (ErreurGestionPersonnage ex) {
+            if (ex.getStatut() >= 400 && ex.getStatut() < 500)
+                throw new IllegalArgumentException("Le gestionnaire a refusé le test : vérifiez la fiche et les options, puis rechargez le catalogue.", ex);
+            throw new IllegalStateException("Le gestionnaire de personnages est indisponible.", ex);
+        }
+    }
+
+    @Override public Catalogue catalogue(ReferenceFiche reference) {
+        return appelTest(reference, "GET", "", null, Catalogue.class);
+    }
+    @Override public Preparation preparer(ReferenceFiche reference, Demande demande) {
+        return appelTest(reference, "POST", "/prepare", demande, Preparation.class);
+    }
+    @Override public Resultat resoudre(ReferenceFiche reference, Resolution resolution) {
+        return appelTest(reference, "POST", "/resolve", resolution, Resultat.class);
+    }
 
     public static String normaliserUrl(String valeur) {
         try {
@@ -125,3 +148,4 @@ public class GestionPersonnageClient implements ConsultationFiches {
         return cle.equals("ART_GUERRE") ? "ART_DE_LA_GUERRE" : cle;
     }
 }
+

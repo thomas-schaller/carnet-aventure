@@ -6,6 +6,7 @@ import aventure.solo.moteur.oracle.model.evenement.RandomEvent;
 import aventure.solo.moteur.oracle.model.value.Odds;
 import aventure.solo.moteur.oracle.port.*;
 import aventure.solo.port.AventureRepository;
+import aventure.solo.port.TestsPersonnages;
 import aventure.solo.value.MaitriseScene;
 import java.time.*;
 import java.util.*;
@@ -16,13 +17,13 @@ public class JournalUseCase {
     public record Vue(int numeroScene, int chaos, List<EntreeJournal> entrees, String resume) { }
     public record Commande(UUID id, int numeroScene, EntreeJournal.Type type, String contenu,
                            String formule, Odds probabilite, UUID personnageId, Boolean resolution,
-                           ResolutionAction.Choix choix, String tableMots, ContexteMots contexteMots, String secondeTableMots,
-                           List<ResolutionAction.GroupeJet> desJoueur) {
+                           TestsPersonnages.Demande choix, String tableMots, ContexteMots contexteMots, String secondeTableMots,
+                           List<List<Integer>> desTest, UUID ficheId) {
         public Commande(UUID id, int numeroScene, EntreeJournal.Type type, String contenu, String formule,
-                        Odds probabilite, UUID personnageId, Boolean resolution, ResolutionAction.Choix choix,
+                        Odds probabilite, UUID personnageId, Boolean resolution, TestsPersonnages.Demande choix,
                         String tableMots, ContexteMots contexteMots, String secondeTableMots) {
             this(id, numeroScene, type, contenu, formule, probabilite, personnageId, resolution, choix,
-                    tableMots, contexteMots, secondeTableMots, null);
+                    tableMots, contexteMots, secondeTableMots, null, null);
         }
         public Commande { resolution = Boolean.TRUE.equals(resolution); }
     }
@@ -33,9 +34,9 @@ public class JournalUseCase {
     private final IntUnaryOperator de;
     private final Clock horloge;
     private final GenerateurMotsUseCase mots;
-    private aventure.solo.port.ConsultationFiches fiches;
-    public JournalUseCase avecFichesExternes(aventure.solo.port.ConsultationFiches fiches) {
-        this.fiches = fiches; return this;
+    private TestsPersonnages tests;
+    public JournalUseCase avecTestsPersonnages(TestsPersonnages tests) {
+        this.tests = tests; return this;
     }
 
     public JournalUseCase(AventureRepository repository, FateOracle oracle, RandomEventGenerator evenements, GenerateurMotsUseCase mots) {
@@ -63,8 +64,8 @@ public class JournalUseCase {
                 && !(commande.type() == EntreeJournal.Type.MOTS && commande.contexteMots() == ContexteMots.INITIALISATION)) {
             verifierInitialisation(aventure);
         }
-        if (commande.desJoueur() != null && (commande.type() != EntreeJournal.Type.ACTION_PJ || !commande.resolution()))
-            throw new IllegalArgumentException("Dés du joueur réservés aux tests de personnage.");
+        if (commande.desTest() != null && (commande.type() != EntreeJournal.Type.ACTION_PJ || !commande.resolution()))
+            throw new IllegalArgumentException("Dés réservés aux tests de personnage.");
         var details = new LinkedHashMap<String, String>();
         String contenu;
         RandomEvent evenement = null;
@@ -106,26 +107,21 @@ public class JournalUseCase {
                 details.put("action", action); details.put("resolution", "" + commande.resolution());
                 contenu = personnage.getNom() + " : " + action;
                 if (commande.resolution()) {
-                    var reference = personnage.getReferenceFiche();
-                    if (reference != null) {
-                        if (fiches == null) throw new IllegalStateException("Le gestionnaire de personnages n’est pas configuré.");
-                        var fiche = fiches.consulter(reference);
-                        if (!fiche.isCreationValidee()) throw new IllegalArgumentException("Finalisez la création avant de résoudre une action.");
-                        personnage.setFiche(fiche);
-                        details.put("ficheId", reference.id().toString());
-                        if (fiche.getVersionExterne() != null) details.put("versionCreationFiche", fiche.getVersionExterne().toString());
-                        details.put("urlGestionPersonnage", reference.urlService());
-                        details.put("caracteristiquesFiche", fiche.getCaracteristiques().toString());
-                        details.put("competencesFiche", fiche.getCompetences().toString());
-                        details.put("valeursDeriveesFiche", fiche.getValeursDerivees().toString());
-                    }
-                    if (commande.desJoueur() != null && !personnage.estJoueur())
-                        throw new IllegalArgumentException("Les dés manuels sont réservés aux personnages joueurs.");
-                    var resultat = commande.desJoueur() == null
-                            ? ResolutionAction.resoudre(personnage, commande.choix(), de)
-                            : ResolutionAction.resoudreAvecDes(personnage, commande.choix(), commande.desJoueur());
-                    details.put("origineJet", commande.desJoueur() == null ? "AUTOMATIQUE" : "JOUEUR");
-                    details.putAll(resultat.donnees()); contenu += "\n" + resultat.description();
+                    var reference = referenceTest(personnage);
+                    if (!reference.id().equals(commande.ficheId()) || commande.choix() == null || commande.choix().options() == null || commande.desTest() == null)
+                        throw new IllegalArgumentException("La fiche, le test préparé et les dés sont obligatoires.");
+                    var resultat = tests.resoudre(reference, new TestsPersonnages.Resolution(commande.choix(), commande.desTest()));
+                    details.putAll(resultat.details());
+                    details.put("ficheId", reference.id().toString());
+                    details.put("versionCreationFiche", Long.toString(commande.choix().version()));
+                    details.put("urlGestionPersonnage", reference.urlService());
+                    details.put("test", commande.choix().test());
+                    details.put("options", commande.choix().options().toString());
+                    details.put("desBruts", commande.desTest().toString());
+                    details.put("origineJet", personnage.estJoueur() ? "JOUEUR" : "AUTOMATIQUE");
+                    if (resultat.total() != null) details.put("total", resultat.total().toString());
+                    if (resultat.reussite() != null) details.put("reussite", resultat.reussite().toString());
+                    contenu += "\n" + resultat.description();
                 } else if (commande.formule() != null && !commande.formule().isBlank()) {
                     var jet = JetDes.lancer(commande.formule(), de);
                     details.put("formule", jet.expression()); details.put("des", jet.resultats().toString());
@@ -163,6 +159,30 @@ public class JournalUseCase {
         entrees.forEach(aventure::ajouterEntreeJournal);
         repository.save(aventure);
         return vue(aventure);
+    }
+
+    private ReferenceFiche referenceTest(Personnage personnage) {
+        if (personnage.getReferenceFiche() == null)
+            throw new IllegalArgumentException("Une fiche externe finalisée est obligatoire.");
+        if (tests == null) throw new IllegalStateException("Le gestionnaire de personnages n’est pas configuré.");
+        return personnage.getReferenceFiche();
+    }
+
+    private ReferenceFiche referenceTest(UUID aventureId, UUID personnageId) {
+        var aventure = charger(aventureId);
+        return referenceTest(aventure.getPersonnages().stream()
+                .filter(p -> personnageId.equals(p.getId())).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Personnage introuvable dans cette aventure.")));
+    }
+
+    public TestsPersonnages.Catalogue catalogueTests(UUID aventureId, UUID personnageId) {
+        var reference = referenceTest(aventureId, personnageId);
+        return tests.catalogue(reference);
+    }
+
+    public TestsPersonnages.Preparation preparerTest(UUID aventureId, UUID personnageId, TestsPersonnages.Demande demande) {
+        var reference = referenceTest(aventureId, personnageId);
+        return tests.preparer(reference, demande);
     }
 
     public record ResultatDes(UUID id, int numeroScene, int faces, List<Integer> valeurs,
@@ -260,3 +280,4 @@ public class JournalUseCase {
         return texte.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
     }
 }
+

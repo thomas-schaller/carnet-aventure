@@ -16,11 +16,17 @@ export class LancerCarnet implements DiceRollerPort {
   private destination: ReturnType<ContexteDes['cible']> = null;
   readonly erreur = signal('');
   readonly jetActionEnCours = signal(false);
+  private automatiqueLance: string | null = null;
   private controleAction: AbortController | null = null;
 
   constructor() {
     effect(() => {
-      if (!this.contexte.action()) this.controleAction?.abort();
+      const action = this.contexte.action();
+      if (!action) { this.controleAction?.abort(); this.automatiqueLance = null; }
+      else if (action.automatique && this.automatiqueLance !== action.id) {
+        this.automatiqueLance = action.id;
+        void this.lancerAction();
+      }
     });
   }
 
@@ -112,3 +118,4 @@ export class Lanceur {
     focus.focus();
   }
 }
+

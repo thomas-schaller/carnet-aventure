@@ -27,8 +27,8 @@ public class UseCaseConfiguration {
         return new GenerateurMotsUseCase(configuration, provider, url);
     }
     @Bean
-    public JournalUseCase journalUseCase(AventureRepository repository, FateOracle oracle, RandomEventGenerator evenements, GenerateurMotsUseCase mots, aventure.solo.port.ConsultationFiches fiches) {
-        return new JournalUseCase(repository, oracle, evenements, mots).avecFichesExternes(fiches);
+    public JournalUseCase journalUseCase(AventureRepository repository, FateOracle oracle, RandomEventGenerator evenements, GenerateurMotsUseCase mots, aventure.solo.port.TestsPersonnages tests) {
+        return new JournalUseCase(repository, oracle, evenements, mots).avecTestsPersonnages(tests);
     }
 
 
@@ -124,3 +124,4 @@ public class UseCaseConfiguration {
     }
 
 }
+
