@@ -14,7 +14,9 @@
     <div>
       <h2 id="titre-des">Lanceur de dés</h2>
       <p role="status">
-        @if (cible(); as scene) {
+        @if (action(); as preparation) {
+          Action de personnage · Scène {{ preparation.numeroScene }}
+        } @else if (cible(); as scene) {
           Enregistrement · Scène {{ scene.numeroScene }}
         } @else {
           Lancer libre
@@ -26,5 +28,35 @@
   @if (lancer.erreur()) {
     <p role="alert" class="text-error">{{ lancer.erreur() }}</p>
   }
-  <dice-roller (rolled)="lancer.enregistrer($event)" />
+  @if (action(); as preparation) {
+    <section class="flex flex-col gap-3" aria-label="Jet du personnage">
+      <strong>{{ preparation.libelle }}</strong>
+      <p>Les dés sont configurés pour le test. Le résultat sera enregistré avec l’action.</p>
+      <ul>
+        @for (groupe of preparation.request.groups; track $index) {
+          <li>{{ groupe.quantity }}d{{ groupe.faces }}</li>
+        }
+      </ul>
+      @if (preparation.resultat; as resultat) {
+        <div role="status">
+          @for (groupe of resultat.groups; track $index) {
+            <p>d{{ groupe.faces }} : {{ groupe.values.join(', ') }}</p>
+          }
+          @if (preparation.enCours()) { <p>Enregistrement…</p> }
+        </div>
+        <button type="button" class="rounded border border-theme p-2" [disabled]="preparation.enCours()"
+          (click)="contexte.reessayerAction()">Réessayer l’enregistrement</button>
+        <button type="button" class="rounded border border-theme p-2" [disabled]="preparation.enCours()"
+          (click)="annulerAction(preparation.id)">Quitter la préparation (recharger le journal en cas de doute)</button>
+      } @else {
+        <button type="button" class="rounded border border-theme p-2" [disabled]="lancer.jetActionEnCours()"
+          (click)="lancer.lancerAction()">{{ lancer.jetActionEnCours() ? 'Lancer en cours…' : 'Lancer les dés' }}</button>
+        <button type="button" class="rounded border border-theme p-2" [disabled]="lancer.jetActionEnCours()"
+          (click)="annulerAction(preparation.id)">Annuler la préparation</button>
+      }
+    </section>
+  }
+  <div [hidden]="!!action()">
+    <dice-roller (rolled)="lancer.enregistrer($event)" />
+  </div>
 </aside>

@@ -28,10 +28,10 @@ public class FichePersonnageController {
     public List<DefinitionSysteme> systemesJeu() {
         var resultat = new ArrayList<DefinitionSysteme>();
         for (var definition : service.systemes()) {
-            // Les catalogues et parcours proviennent du service ; ces clés servent uniquement au moteur local.
+            // Champs historiques vides : aucune liste mécanique n’est maintenue dans le carnet.
             var systeme = GestionPersonnageClient.systeme(definition.path("system").asString());
             resultat.add(new DefinitionSysteme(systeme, definition.path("name").asString(),
-                    systeme.getCaracteristiques(), systeme.getCompetences()));
+                    List.of(), List.of()));
         }
         return resultat;
     }
@@ -46,3 +46,4 @@ public class FichePersonnageController {
     @DeleteMapping("/{id}/personnage/{personnageId}/fiche")
     public void detacher(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId) { service.detacher(id, personnageId); }
 }
+

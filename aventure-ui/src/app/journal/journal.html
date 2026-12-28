@@ -4,14 +4,14 @@
       @if (journal(); as vue) { <p class="mt-1 text-sm text-muted">Préparation de la scène {{ vue.numeroScene }} · Chaos {{ vue.chaos }}</p> }
       <p class="mt-1 text-sm text-muted">Chaque événement est sauvegardé et conservé avec son numéro de scène.</p>
     </div>
-    <button class="bouton" type="button" [disabled]="saving() || chargement()" (click)="charger()">Recharger le journal</button>
+    <button class="bouton" type="button" [disabled]="saving() || chargement() || actionPreparee()" (click)="charger()">Recharger le journal</button>
   </header>
   @if (erreur()) { <p role="alert" class="rounded-lg border border-error p-3 text-error">{{ erreur() }}</p> }
   @if (chargement()) { <p role="status">Chargement du journal…</p> }
   @if (journal(); as vue) {
     @if (scenesArchivees().length) {
     <label class="max-w-sm">Afficher
-      <select class="champ" [ngModel]="archive()" (ngModelChange)="archive.set($event)" [disabled]="saving() || apercu()">
+      <select class="champ" [ngModel]="archive()" (ngModelChange)="archive.set($event)" [disabled]="saving() || apercu() || actionPreparee()">
         <option [ngValue]="null">Scène {{ vue.numeroScene }} — en préparation</option>
         @for (numero of scenesArchivees(); track numero) { <option [ngValue]="numero">Scène {{ numero }} — historique</option> }
       </select>
@@ -22,10 +22,10 @@
         <section class="rounded-xl border border-theme bg-surface p-4" aria-labelledby="initialisation-titre">
           <h3 id="initialisation-titre" class="mb-3 text-xl font-semibold">Initialiser la scène {{ vue.numeroScene }}</h3>
           <p class="mb-4 text-sm text-muted">Commencez par tester le début de scène pour accéder aux outils du journal.</p>
-          <app-mots-oracle [disabled]="saving() || chargement()" [mots]="motsGeneres().INITIALISATION ?? ''"
+          <app-mots-oracle [disabled]="saving() || chargement() || actionPreparee()" [mots]="motsGeneres().INITIALISATION ?? ''"
             (generer)="genererMots($event, 'INITIALISATION')" />
           <form (ngSubmit)="enregistrer('TEST_SCENE')" class="flex flex-col gap-3">
-            <fieldset [disabled]="saving() || chargement()" class="flex min-w-0 flex-col gap-3">
+            <fieldset [disabled]="saving() || chargement() || actionPreparee()" class="flex min-w-0 flex-col gap-3">
               <label>Comment la scène devrait-elle commencer ?<textarea class="champ" name="scenePrevue" [(ngModel)]="scenePrevue" rows="4" maxlength="10000" required></textarea></label>
               <p class="text-sm text-muted">Le d10 et le chaos déterminent une scène prévue, altérée ou interrompue. Une interruption génère aussi un événement aléatoire.</p>
               <div><button class="bouton principal" [disabled]="!scenePrevue.trim()">Tester le début de scène</button></div>
@@ -37,10 +37,11 @@
           <nav class="mb-4 flex flex-wrap gap-2" aria-label="Choisir une action">
             @for (outil of outils; track outil.type) {
               <button type="button" class="bouton" [class.actif]="onglet() === outil.type" [attr.aria-pressed]="onglet() === outil.type"
-                [disabled]="saving()" (click)="onglet.set(outil.type)">{{ outil.label }}</button>
+                [disabled]="saving() || actionPreparee()" (click)="onglet.set(outil.type)">{{ outil.label }}</button>
             }
           </nav>
-          <fieldset [disabled]="saving() || chargement()" class="min-w-0">
+          @if (actionPreparee()) { <p role="status">Action préparée : utilisez le lanceur de dés pour terminer le test.</p> }
+          <fieldset [disabled]="saving() || chargement() || actionPreparee()" class="min-w-0">
             @switch (onglet()) {
               @case ('NOTE') {
                 <form (ngSubmit)="enregistrer('NOTE')" class="flex flex-col gap-3">
@@ -59,66 +60,53 @@
                 </form>
               }
               @case ('MOTS') {
-                <app-mots-oracle [disabled]="saving() || chargement()" [mots]="motsGeneres().JOURNAL ?? ''"
+                <app-mots-oracle [disabled]="saving() || chargement() || actionPreparee()" [mots]="motsGeneres().JOURNAL ?? ''"
                   (generer)="genererMots($event, 'JOURNAL')" />
               }
               @case ('ACTION_PJ') {
-                @if (joueurs().length) {
-                  <form (ngSubmit)="enregistrer('ACTION_PJ')" class="flex flex-col gap-3">
-                    <label class="max-w-md">Personnage joueur<select class="champ" name="personnage" [(ngModel)]="personnageId" (ngModelChange)="choisirPersonnage()" required>
-                      <option value="">Choisir un PJ</option>
-                      @for (pj of joueurs(); track pj.id) { <option [value]="pj.id">{{ pj.name }}</option> }
+                @if (personnages().length) {
+                  <div class="flex flex-col gap-3">
+                    <label class="max-w-md">Personnage<select class="champ" name="personnage" [(ngModel)]="personnageId" (ngModelChange)="choisirPersonnage()" [disabled]="catalogueEnCours()" required>
+                      <option value="">Choisir un personnage</option>
+                      @for (pj of personnages(); track pj.id) { <option [value]="pj.id">{{ pj.name }} — {{ pj.estJoueur ? 'PJ' : 'PNJ' }}</option> }
                     </select></label>
                     <label>Action du personnage<textarea class="champ" name="action" [(ngModel)]="action" rows="4" maxlength="10000" required></textarea></label>
-                    <label class="max-w-md">Mode de résolution<select class="champ" name="resolution" [(ngModel)]="resolution">
+                    <label class="max-w-md">Mode de résolution<select class="champ" name="resolution" [ngModel]="resolution" (ngModelChange)="choisirResolution($event)" [disabled]="catalogueEnCours()">
                       <option [ngValue]="false">Raconter l’action</option><option [ngValue]="true">Résoudre un test avec le système de jeu</option>
                     </select></label>
                     @if (!resolution) {
-                      <div class="flex flex-wrap items-end gap-4">
-                        <label class="w-36 max-w-full">Jet facultatif<input class="champ text-sm" name="formuleAction" [(ngModel)]="formuleAction" maxlength="40" placeholder="Ex. 1d20"></label>
-                        @if (bornesDes(formuleAction); as bornes) {
-                          <dl class="flex gap-4 pb-2 text-sm tabular-nums text-muted" aria-label="Valeurs possibles du jet facultatif" aria-live="polite">
-                            <div><dt>Minimum</dt><dd class="font-semibold text-on-surface">{{ bornes.minimum }}</dd></div>
-                            <div><dt>Maximum</dt><dd class="font-semibold text-on-surface">{{ bornes.maximum }}</dd></div>
-                          </dl>
-                        }
-                      </div>
-                    } @else if (personnage()?.fiche) {
-                      <p class="text-sm text-muted">Test de caractéristique ou de compétence à partir de la fiche. Choisissez le seuil adapté à la situation.</p>
-                      <div class="grid gap-3 sm:grid-cols-2">
-                        <label>{{ anneau() ? 'Attribut pour le SR proposé' : 'Caractéristique (si aucune compétence)' }}
-                          <select class="champ" name="caracteristique" [ngModel]="choix.caracteristique" (ngModelChange)="choisirCaracteristique($event)">
-                            <option value="">Aucune</option>
-                            @for (c of caracteristiques(); track c) { <option [value]="c">{{ libelle(c) }}</option> }
-                          </select>
-                        </label>
-                        <label>Compétence<select class="champ" name="competence" [ngModel]="choix.competence" (ngModelChange)="choisirCompetence($event)">
-                          <option value="">Aucune</option>
-                          @for (c of competences(); track c) { <option [value]="c">{{ libelle(c) }}</option> }
+                      <label class="w-36 max-w-full">Jet facultatif<input class="champ text-sm" name="formuleAction" [(ngModel)]="formuleAction" maxlength="40" placeholder="Ex. 1d20"></label>
+                      @if (bornesDes(formuleAction); as bornes) {
+                        <p class="text-sm">Minimum {{ bornes.minimum }} · Maximum {{ bornes.maximum }}</p>
+                      }
+                      <div><button type="button" class="bouton principal" [disabled]="!personnageId || !action.trim()" (click)="enregistrer('ACTION_PJ')">Enregistrer l’action</button></div>
+                    } @else if (catalogueEnCours()) {
+                      <p role="status">Chargement des tests…</p>
+                    } @else if (!personnage()?.referenceFiche) {
+                      <p>Rattachez une fiche finalisée pour résoudre un test.</p>
+                    } @else {
+                      <button type="button" class="bouton" (click)="chargerCatalogue()">Actualiser les tests</button>
+                      @if (catalogue(); as liste) {
+                        <label>Test<select class="champ" name="test" [ngModel]="testSelectionne()" (ngModelChange)="testSelectionne.set($event)">
+                          @for (test of liste.tests; track test.id) { <option [value]="test.id">{{ test.categorie }} — {{ test.libelle }}</option> }
                         </select></label>
-                        <label>{{ anneau() ? 'Seuil de réussite (SR)' : 'Degré de difficulté (DD)' }}<input class="champ" name="seuil" type="number" min="1" max="1000" required [(ngModel)]="choix.seuil"></label>
-                        <label>{{ anneau() ? 'Dé d’exploit' : 'Jet de d20' }}<select class="champ" name="mode" [(ngModel)]="choix.mode">
-                          <option value="NORMAL">Normal</option><option value="FAVORABLE">{{ anneau() ? 'Favorisé' : 'Avantage' }}</option>
-                          <option value="DEFAVORABLE">{{ anneau() ? 'Défavorisé' : 'Désavantage' }}</option>
-                        </select></label>
-                        <label>Modificateur de situation<input class="champ" name="modificateur" type="number" min="-1000" max="1000" required [(ngModel)]="choix.modificateur"></label>
-                        @if (anneau()) {
-                          <label>Dés de maîtrise supplémentaires ou retirés<input class="champ" name="desBonus" type="number" min="-6" max="6" required [(ngModel)]="choix.desBonus"></label>
-                          <label class="case"><input name="fatigue" type="checkbox" [(ngModel)]="choix.fatigue">Fatigué</label>
-                          <label class="case"><input name="melancolique" type="checkbox" [(ngModel)]="choix.melancolique">Mélancolique</label>
-                        }
-                      </div>
-                    } @else { <p>Ce personnage doit avoir une fiche pour résoudre un test.</p> }
-                    <div><button class="bouton principal" [disabled]="!personnageId || !action.trim() || (resolution && !personnage()?.fiche)">Enregistrer l’action{{ resolution ? ' et résoudre le test' : '' }}</button></div>
-                  </form>
-                } @else { <p>Aucun personnage joueur dans cette aventure. Ajoutez-en depuis la section Personnages.</p> }
+                        @if (definition(); as test) {
+                          <app-formulaire-test-personnage [definition]="test" [version]="liste.version"
+                            [disabled]="saving() || actionPreparee() || !action.trim()"
+                            [libelleBouton]="personnage()?.estJoueur ? 'Préparer le lancer de dés' : 'Résoudre et enregistrer l’action'"
+                            (demande)="preparerJet($event)" />
+                        } @else { <p>Aucun test disponible.</p> }
+                      } @else { <p>Les tests sont indisponibles. Vérifiez la fiche et la connexion.</p> }
+                    }
+                  </div>
+                } @else { <p>Aucun personnage dans cette aventure. Ajoutez-en depuis la section Personnages.</p> }
               }
             }
           </fieldset>
         </section>
         <div class="flex flex-wrap gap-3">
-          <button type="button" class="bouton" [disabled]="saving() || chargement()" (click)="enregistrer('EVENEMENT_ALEATOIRE')">Générer un événement aléatoire</button>
-          <button type="button" class="bouton principal" [disabled]="saving() || chargement()" (click)="preparerScene()">Préparer la création de la scène {{ vue.numeroScene }}</button>
+          <button type="button" class="bouton" [disabled]="saving() || chargement() || actionPreparee()" (click)="enregistrer('EVENEMENT_ALEATOIRE')">Générer un événement aléatoire</button>
+          <button type="button" class="bouton principal" [disabled]="saving() || chargement() || actionPreparee()" (click)="preparerScene()">Préparer la création de la scène {{ vue.numeroScene }}</button>
         </div>
       } @else {
         <section class="flex flex-col gap-4 rounded-xl border border-theme p-4" aria-labelledby="resume-titre">
@@ -162,3 +150,4 @@
     }
   }
 </section>
+

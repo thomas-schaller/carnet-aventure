@@ -38,7 +38,7 @@ class PersonnageMapperTest {
         assertEquals(dto.isEstJoueur(), restored.isEstJoueur());
         assertEquals(dto.getFiche().getCaracteristiques(), restored.getFiche().getCaracteristiques());
         assertEquals(dto.getFiche().getCompetences(), restored.getFiche().getCompetences());
-        assertFalse(restored.getFiche().getErreursCreation().isEmpty());
+        assertTrue(restored.getFiche().getErreursCreation().isEmpty(), "Aucune validation locale des règles");
         assertEquals(dto.getInventaire(), mapper.toDomain(restored).getInventaire());
     }
 
@@ -52,3 +52,4 @@ class PersonnageMapperTest {
         assertNull(mapper.toDomain((PersonnageDTO) null));
     }
 }
+

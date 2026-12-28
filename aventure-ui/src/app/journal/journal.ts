@@ -1,3 +1,5 @@
+import type { CatalogueTestsPersonnage, DemandeTestPersonnage } from '@thomas-schaller/personnage-core';
+import { FormulaireTestPersonnage } from '@thomas-schaller/personnage-ui';
 import { ContexteDes } from '../des/contexte-des';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -12,14 +14,26 @@ import { MotsOracle } from '../common/mots-oracle';
 import { MaitriseScene } from '../common/scene.model';
 import { AventureService } from '../aventures/aventure.service';
 import { AventureStore } from '../aventures/aventure.store';
-import { ChoixAction, CommandeJournal, ContexteMots, ChoixTablesMots, TypeEntreeJournal, VueJournal } from '../common/journal.model';
+import { CommandeJournal, ContexteMots, ChoixTablesMots, TypeEntreeJournal, VueJournal } from '../common/journal.model';
 
 @Component({
   selector: 'app-journal',
-  imports: [DatePipe, FormsModule, QuillModule, MotsOracle],
+  imports: [DatePipe, FormsModule, QuillModule, MotsOracle, FormulaireTestPersonnage],
   templateUrl: './journal.html',
   styles: [`
-    :host { display: block; min-width: 0; }
+        :host {
+      display: block; min-width: 0;
+      --personnage-text: var(--mat-sys-on-surface);
+      --personnage-surface: var(--mat-sys-surface-container-low);
+      --personnage-subtle: var(--mat-sys-surface-container);
+      --personnage-border: var(--mat-sys-outline-variant);
+      --personnage-muted: var(--mat-sys-on-surface-variant);
+      --personnage-primary: var(--mat-sys-primary);
+      --personnage-selected: var(--mat-sys-secondary-container);
+      --personnage-selected-text: var(--mat-sys-on-secondary-container);
+      --personnage-error: var(--mat-sys-error);
+      --personnage-error-bg: var(--mat-sys-error-container);
+    }
     .champ { display: block; width: 100%; padding: .65rem .8rem; border: 1px solid var(--mat-sys-outline-variant);
       border-radius: .6rem; background: var(--mat-sys-surface-container-lowest); color: var(--mat-sys-on-surface); margin-top: .35rem; }
     textarea.champ { resize: vertical; }
@@ -35,6 +49,8 @@ import { ChoixAction, CommandeJournal, ContexteMots, ChoixTablesMots, TypeEntree
 })
 export class Journal {
   private service = inject(AventureService);
+  readonly contexteDes = inject(ContexteDes);
+  readonly actionPreparee = computed(() => this.contexteDes.action()?.aventure === this.id);
   private configurationMots = inject(GenerateurMotsStore);
   readonly store = inject(AventureStore);
   private destroyRef = inject(DestroyRef);
@@ -56,23 +72,22 @@ export class Journal {
   readonly bornesDes = bornesDes;
   note = ''; question = ''; probabilite = 'EVEN';
   personnageId = ''; action = ''; resolution = false; formuleAction = ''; scenePrevue = '';
-  choix: ChoixAction = { caracteristique: '', competence: '', seuil: 15, mode: 'NORMAL',
-    modificateur: 0, desBonus: 0, fatigue: false, melancolique: false };
+  catalogue = signal<CatalogueTestsPersonnage | null>(null);
+  catalogueEnCours = signal(false);
+  testSelectionne = signal('');
+  definition = computed(() => this.catalogue()?.tests.find(t => t.id === this.testSelectionne()));
   readonly outils: { type: TypeEntreeJournal; label: string }[] = [
     { type: 'NOTE', label: 'Écrire un événement' }, { type: 'ORACLE', label: 'Question à l’oracle' },
     { type: 'MOTS', label: 'Mots de l’oracle' },
-    { type: 'ACTION_PJ', label: 'Action d’un PJ' },
+    { type: 'ACTION_PJ', label: 'Action d’un personnage' },
   ];
   readonly probabilites = [ ['IMPOSSIBLE', 'Impossible'], ['VERY_UNLIKELY', 'Très improbable'], ['UNLIKELY', 'Improbable'],
     ['EVEN', 'Une chance sur deux'], ['LIKELY', 'Probable'], ['VERY_LIKELY', 'Très probable'], ['CERTAIN', 'Certain'] ];
   readonly libelles: Record<TypeEntreeJournal, string> = { NOTE: 'Événement', ORACLE: 'Oracle', DES: 'Dés',
-    ACTION_PJ: 'Action de PJ', EVENEMENT_ALEATOIRE: 'Événement aléatoire', TEST_SCENE: 'Test de scène', CREATION_SCENE: 'Création de scène', MOTS: 'Mots de l’oracle' };
-  joueurs = computed(() => (this.store.selectedAventure()?.personnages ?? []).filter(p => p.estJoueur));
-  personnage = computed(() => this.joueurs().find(p => p.id === this.selectionJoueur()));
+    ACTION_PJ: 'Action de personnage', EVENEMENT_ALEATOIRE: 'Événement aléatoire', TEST_SCENE: 'Test de scène', CREATION_SCENE: 'Création de scène', MOTS: 'Mots de l’oracle' };
+  personnages = computed(() => (this.store.selectedAventure()?.personnages ?? []).filter(p => !!p.id));
+  personnage = computed(() => this.personnages().find(p => p.id === this.selectionJoueur()));
   private selectionJoueur = signal('');
-  anneau = computed(() => this.personnage()?.fiche?.systemeJeu === 'ANNEAU_UNIQUE_V2');
-  caracteristiques = computed(() => Object.keys(this.personnage()?.fiche?.caracteristiques ?? {}));
-  competences = computed(() => Object.keys(this.personnage()?.fiche?.competences ?? {}));
   scenesArchivees = computed(() => [...new Set((this.journal()?.entrees ?? [])
     .map(e => e.numeroScene).filter(n => n !== this.journal()?.numeroScene))].sort((a, b) => b - a));
   entreesAffichees = computed(() => (this.journal()?.entrees ?? []).filter(e => e.numeroScene === (this.archive() ?? this.journal()?.numeroScene)));
@@ -80,13 +95,13 @@ export class Journal {
   private tentative: { empreinte: string; id: string } | null = null;
 
   constructor() {
-    this.destroyRef.onDestroy(inject(ContexteDes).ouvrir(this));
+    this.destroyRef.onDestroy(this.contexteDes.ouvrir(this));
     this.store.select(this.id);
     this.charger();
   }
 
   charger() {
-    if (this.saving()) return;
+    if (this.saving() || this.actionPreparee()) return;
     this.chargement.set(true); this.erreur.set('');
     this.service.getJournal(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: vue => { this.journal.set(vue); this.chargement.set(false); },
@@ -95,50 +110,98 @@ export class Journal {
   }
   choisirPersonnage() {
     this.selectionJoueur.set(this.personnageId);
-    this.choix = { caracteristique: this.caracteristiques()[0] ?? '', competence: '', seuil: 15,
-      mode: 'NORMAL', modificateur: 0, desBonus: 0, fatigue: false, melancolique: false };
-    this.ajusterSeuil();
-    if (this.anneau()) this.choisirCompetence(this.competences()[0] ?? '');
+    this.catalogue.set(null);
+    this.testSelectionne.set('');
+    if (this.resolution) this.chargerCatalogue();
   }
-  choisirCaracteristique(valeur: string) {
-    this.choix.caracteristique = valeur;
-    if (valeur) this.choix.competence = '';
-    this.ajusterSeuil();
+
+  choisirResolution(resolution: boolean) {
+    this.resolution = resolution;
+    if (resolution) this.chargerCatalogue();
   }
-  choisirCompetence(valeur: string) {
-    this.choix.competence = valeur;
-    if (valeur) this.choix.caracteristique = '';
+
+  chargerCatalogue() {
+    const personnage = this.personnage();
+    this.catalogue.set(null);
+    this.testSelectionne.set('');
+    if (!personnage?.referenceFiche || !personnage.id) return;
+    this.catalogueEnCours.set(true); this.erreur.set('');
+    this.service.catalogueTests(this.id, personnage.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: catalogue => {
+        if (this.personnageId !== personnage.id) return;
+        this.catalogue.set(catalogue);
+        this.testSelectionne.set(catalogue.tests[0]?.id ?? '');
+        this.catalogueEnCours.set(false);
+      },
+      error: error => {
+        if (this.personnageId !== personnage.id) return;
+        this.catalogueEnCours.set(false);
+        this.echec(error);
+      },
+    });
   }
-  ajusterSeuil() {
-    if (!this.anneau() || !this.choix.caracteristique) return;
-    const fiche = this.personnage()?.fiche;
-    this.choix.seuil = fiche?.valeursDerivees?.['SR_' + this.choix.caracteristique]
-      ?? (20 - (fiche?.caracteristiques[this.choix.caracteristique] ?? 4));
-  }
-  libelle(nom: string) { return nom.replaceAll('_', ' ').toLocaleLowerCase('fr-FR'); }
 
   enregistrer(type: TypeEntreeJournal) {
+    if (this.actionPreparee() || this.archive() !== null) return;
     const base: Partial<CommandeJournal> = { type };
     if (type === 'NOTE') base.contenu = this.note;
     if (type === 'ORACLE') { base.contenu = this.question; base.probabilite = this.probabilite; }
     if (type === 'TEST_SCENE') base.contenu = this.scenePrevue;
-    if (type === 'ACTION_PJ') Object.assign(base, { contenu: this.action, personnageId: this.personnageId,
-      resolution: this.resolution, formule: this.resolution ? undefined : this.formuleAction,
-      choix: this.resolution ? { ...this.choix } : undefined });
+    if (type === 'ACTION_PJ') {
+      if (this.resolution) return;
+      Object.assign(base, { contenu: this.action, personnageId: this.personnageId,
+        resolution: false, formule: this.formuleAction });
+    }
     this.envoyer(base as Omit<CommandeJournal, 'id' | 'numeroScene'>);
   }
+
+  preparerJet(demande: DemandeTestPersonnage) {
+    const vue = this.journal();
+    const personnage = this.personnage();
+    const definition = this.definition();
+    if (!vue || !this.testEffectue() || this.apercu() || this.saving() || this.chargement() ||
+        this.actionPreparee() || this.archive() !== null || !personnage?.id || !personnage.referenceFiche ||
+        !definition || definition.id !== demande.test || !this.action.trim()) return;
+    const commande: Omit<CommandeJournal, 'id' | 'numeroScene'> = {
+      type: 'ACTION_PJ', contenu: this.action, personnageId: personnage.id, resolution: true,
+      choix: demande, ficheId: personnage.referenceFiche.id,
+    };
+    this.saving.set(true); this.erreur.set('');
+    this.service.preparerTest(this.id, personnage.id, demande).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: preparation => {
+        this.saving.set(false);
+        if (preparation.version !== demande.version || preparation.test !== demande.test) {
+          this.erreur.set('Préparation incompatible. Rechargez le catalogue.'); return;
+        }
+        const id = crypto.randomUUID();
+        this.contexteDes.preparerAction({
+          id, aventure: this.id, numeroScene: vue.numeroScene,
+          request: { groups: preparation.groupes.map(g => ({ ...g, modifier: 0 })) },
+          enCours: this.saving, automatique: !personnage.estJoueur,
+          libelle: personnage.name + ' — ' + definition.libelle,
+          enregistrer: resultat => {
+            if (this.journal()?.numeroScene !== vue.numeroScene || this.archive() !== null) return;
+            this.envoyer({ ...commande, desTest: resultat.groups.map(g => [...g.values]) }, id);
+          },
+        });
+      },
+      error: error => this.echec(error),
+    });
+  }
+
   private identifiant(empreinte: string) {
     if (this.tentative?.empreinte !== empreinte) this.tentative = { empreinte, id: crypto.randomUUID() };
     return this.tentative!.id;
   }
-  private envoyer(commande: Omit<CommandeJournal, 'id' | 'numeroScene'>) {
+  private envoyer(commande: Omit<CommandeJournal, 'id' | 'numeroScene'>, preparationId?: string) {
     const vue = this.journal();
     const mots = commande.type === 'MOTS';
-    if (!vue || this.saving() || this.chargement() || (this.apercu() && !mots)) return;
+    if (!vue || this.saving() || this.chargement() || this.archive() !== null || (this.apercu() && !mots) ||
+        (this.actionPreparee() && !preparationId)) return;
     if (commande.type === 'TEST_SCENE' ? this.testEffectue()
         : !this.testEffectue() && !(mots && commande.contexteMots === 'INITIALISATION')) return;
     const corps = { ...commande, numeroScene: vue.numeroScene };
-    const id = this.identifiant(JSON.stringify(corps));
+    const id = preparationId ?? this.identifiant(JSON.stringify(corps));
     this.saving.set(true); this.erreur.set('');
     this.service.ajouterJournal(this.id, { ...corps, id }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: resultat => {
@@ -146,6 +209,7 @@ export class Journal {
         if (commande.type === 'NOTE') this.note = '';
         if (commande.type === 'ORACLE') this.question = '';
         if (commande.type === 'ACTION_PJ') this.action = '';
+        if (preparationId) this.contexteDes.terminerAction(preparationId);
         if (mots && commande.contexteMots) {
           const entree = resultat.entrees.find(e => e.id === id);
           if (entree) {
@@ -167,7 +231,7 @@ export class Journal {
     this.envoyer({ type: 'MOTS', ...tables, contexteMots: contexte });
   }
   preparerScene() {
-    if (!this.journal() || this.saving() || !this.testEffectue()) return;
+    if (!this.journal() || this.saving() || this.actionPreparee() || !this.testEffectue() || this.archive() !== null) return;
     this.maitrise = null;
     this.titreScene = 'Scène ' + this.journal()!.numeroScene;
     this.resumeScene = this.journal()!.resume;
@@ -175,7 +239,7 @@ export class Journal {
   }
   creerScene() {
     const vue = this.journal();
-    if (!vue || this.saving() || !this.testEffectue() || !this.titreScene.trim() || !this.maitrise) return;
+    if (!vue || this.saving() || this.actionPreparee() || this.archive() !== null || !this.testEffectue() || !this.titreScene.trim() || !this.maitrise) return;
     const corps = { numeroScene: vue.numeroScene, titre: this.titreScene.trim(), description: this.resumeScene ?? '', maitrise: this.maitrise };
     const id = this.identifiant('scene:' + JSON.stringify(corps));
     this.saving.set(true); this.erreur.set('');
@@ -192,3 +256,4 @@ export class Journal {
     this.erreur.set(typeof error.error === 'string' ? error.error : 'Enregistrement impossible. Vos saisies sont conservées ; réessayez ou rechargez le journal.');
   }
 }
+

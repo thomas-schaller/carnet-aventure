@@ -1,6 +1,7 @@
 package aventure.solo.controller;
 
 import aventure.solo.application.JournalUseCase;
+import aventure.solo.port.TestsPersonnages;
 import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
@@ -18,6 +19,15 @@ public class JournalController {
     public JournalUseCase.Vue enregistrer(@PathVariable("id") UUID id, @RequestBody JournalUseCase.Commande commande) {
         return useCase.enregistrer(id, commande);
     }
+    @GetMapping("/personnages/{personnageId}/tests")
+    public TestsPersonnages.Catalogue catalogue(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId) {
+        return useCase.catalogueTests(id, personnageId);
+    }
+    @PostMapping("/personnages/{personnageId}/tests/prepare")
+    public TestsPersonnages.Preparation preparer(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId,
+                                                 @RequestBody TestsPersonnages.Demande demande) {
+        return useCase.preparerTest(id, personnageId, demande);
+    }
     @PostMapping("/des")
     public JournalUseCase.Vue enregistrerDes(@PathVariable("id") UUID id, @RequestBody JournalUseCase.ResultatDes jet) {
         return useCase.enregistrerDes(id, jet);
@@ -27,3 +37,4 @@ public class JournalController {
         return useCase.creerScene(id, scene);
     }
 }
+

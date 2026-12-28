@@ -12,37 +12,57 @@ import static org.mockito.Mockito.*;
 
 class JournalFicheExterneTest {
     @Test
-    void readsFreshValuesOnceAndKeepsHistoricalResultsWhenTheServiceChangesOrFails() {
-        var repository = mock(AventureRepository.class); var fiches = mock(ConsultationFiches.class);
+    void delegatesBothCharacterTypesAndKeepsHistoricalResultsWithoutRerolling() {
+        var repository = mock(AventureRepository.class);
+        var tests = mock(TestsPersonnages.class);
         var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
         var joueur = new Personnage("Arthur", "Roi"); joueur.setId(UUID.randomUUID());
         var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
         joueur.setReferenceFiche(reference); joueur.setEstJoueur(true); aventure.ajouterGroupe(joueur);
+        var pnj = new Personnage("Merlin", "Mage"); pnj.setId(UUID.randomUUID());
+        var refPnj = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        pnj.setReferenceFiche(refPnj); aventure.ajouterGroupe(pnj);
         var id = UUID.randomUUID(); when(repository.findById(id)).thenReturn(Optional.of(aventure));
         var journal = new JournalUseCase(repository, mock(FateOracle.class), mock(RandomEventGenerator.class), null,
-                faces -> faces == 10 ? 10 : 12, Clock.systemUTC()).avecFichesExternes(fiches);
+                faces -> { if (faces == 10) return 10; return fail("Pas de lancer local"); }, Clock.systemUTC()).avecTestsPersonnages(tests);
         journal.enregistrer(id, new JournalUseCase.Commande(UUID.randomUUID(), 1, EntreeJournal.Type.TEST_SCENE,
-                "Traverser le pont", null, null, null, false, null, null, null, null));
-        clearInvocations(repository);
+                "Départ", null, null, null, false, null, null, null, null));
+        var demande = new TestsPersonnages.Demande(12, "test-opaque", Map.of("parametre", "valeur"));
+        var des = List.of(List.of(10), List.of(3, 5));
+        var resolution = new TestsPersonnages.Resolution(demande, des);
+        var catalogue = new TestsPersonnages.Catalogue(12, List.of());
+        when(tests.catalogue(reference)).thenReturn(catalogue);
+        assertSame(catalogue, journal.catalogueTests(id, joueur.getId()));
+        var preparation = new TestsPersonnages.Preparation(12, demande.test(), List.of(new TestsPersonnages.Groupe(20, 1)));
+        when(tests.preparer(reference, demande)).thenReturn(preparation);
+        assertSame(preparation, journal.preparerTest(id, joueur.getId(), demande));
         var commande = new JournalUseCase.Commande(UUID.randomUUID(), 1, EntreeJournal.Type.ACTION_PJ,
-                "Escalader", null, null, joueur.getId(), true,
-                new ResolutionAction.Choix(null, "ATHLETISME", 15, ResolutionAction.ModeJet.NORMAL, 0, 0, false, false), null, null, null);
-        when(fiches.consulter(reference)).thenThrow(new IllegalStateException("Indisponible"));
+                "Grimper", null, null, joueur.getId(), true, demande, null, null, null, des, reference.id());
+        clearInvocations(repository);
+        when(tests.resoudre(reference, resolution)).thenThrow(new IllegalStateException("Indisponible"));
         assertThrows(IllegalStateException.class, () -> journal.enregistrer(id, commande));
         assertEquals(1, aventure.getJournal().size()); verify(repository, never()).save(any());
-        doReturn(FichePersonnage.lectureExterne(SystemeJeu.DND_5E_2024, 4,
-                Map.of("FORCE", 18), Map.of("ATHLETISME", 7), Map.of(), true, 12L)).when(fiches).consulter(reference);
+        var resultat = new TestsPersonnages.Resultat(19, true, "Réussite externe", Map.of("bonus", "7"));
+        doReturn(resultat).when(tests).resoudre(reference, resolution);
         journal.enregistrer(id, commande);
         var historique = aventure.getJournal().getLast();
         assertEquals("19", historique.donnees().get("total"));
-        assertEquals(reference.id().toString(), historique.donnees().get("ficheId"));
+        assertEquals("JOUEUR", historique.donnees().get("origineJet"));
         assertEquals("12", historique.donnees().get("versionCreationFiche"));
-        assertTrue(historique.donnees().get("competencesFiche").contains("ATHLETISME=7"));
-        clearInvocations(fiches);
-        when(fiches.consulter(reference)).thenThrow(new IllegalStateException("Indisponible"));
-        journal.enregistrer(id, commande); verifyNoInteractions(fiches);
-        journal.enregistrer(id, new JournalUseCase.Commande(UUID.randomUUID(), 1, EntreeJournal.Type.NOTE,
-                "Continuer le récit", null, null, null, false, null, null, null, null));
-        assertEquals(historique, aventure.getJournal().get(1)); assertEquals(3, aventure.getJournal().size());
+        assertEquals(des.toString(), historique.donnees().get("desBruts"));
+        assertTrue(historique.contenu().contains("Réussite externe"));
+        clearInvocations(tests);
+        journal.enregistrer(id, commande); verifyNoInteractions(tests);
+        assertEquals(2, aventure.getJournal().size());
+        when(tests.resoudre(refPnj, resolution)).thenReturn(resultat);
+        journal.enregistrer(id, new JournalUseCase.Commande(UUID.randomUUID(), 1, EntreeJournal.Type.ACTION_PJ,
+                "Parler", null, null, pnj.getId(), true, demande, null, null, null, des, refPnj.id()));
+        assertEquals("AUTOMATIQUE", aventure.getJournal().getLast().donnees().get("origineJet"));
+        assertEquals(historique, aventure.getJournal().get(1));
+        assertEquals(3, aventure.getJournal().size());
+        assertThrows(IllegalArgumentException.class, () -> journal.enregistrer(id,
+                new JournalUseCase.Commande(UUID.randomUUID(), 1, EntreeJournal.Type.ACTION_PJ,
+                        "Erreur", null, null, pnj.getId(), true, demande, null, null, null, des, reference.id())));
+        assertEquals(3, aventure.getJournal().size());
     }
 }

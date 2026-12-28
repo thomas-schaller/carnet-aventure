@@ -1,4 +1,5 @@
 import { Injectable, computed, signal, type Signal, type WritableSignal } from '@angular/core';
+import type { RollRequest, RollResult } from '@thomas-schaller/dice-contracts';
 import type { VueJournal } from '../common/journal.model';
 
 interface JournalOuvert {
@@ -9,9 +10,51 @@ interface JournalOuvert {
   testEffectue: Signal<boolean>;
 }
 
+export interface ActionPreparee {
+  id: string;
+  aventure: string;
+  numeroScene: number;
+  libelle: string;
+  request: RollRequest;
+  enCours: Signal<boolean>;
+  enregistrer: (resultat: RollResult) => void;
+  automatique?: boolean;
+  resultat?: RollResult;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ContexteDes {
   private readonly courant = signal<JournalOuvert | null>(null);
+
+  private readonly preparation = signal<ActionPreparee | null>(null);
+  readonly action = this.preparation.asReadonly();
+
+  preparerAction(action: ActionPreparee): boolean {
+    const cible = this.cible();
+    if (this.action() || !cible || cible.aventure !== action.aventure || cible.numeroScene !== action.numeroScene) return false;
+    this.preparation.set(action);
+    return true;
+  }
+
+  terminerAction(id: string) {
+    if (this.action()?.id === id) this.preparation.set(null);
+  }
+
+  recevoirAction(id: string, resultat: RollResult) {
+    const action = this.action();
+    const cible = this.cible();
+    if (!action || action.id !== id || action.resultat || cible?.aventure !== action.aventure ||
+        cible.numeroScene !== action.numeroScene) return;
+    this.preparation.set({ ...action, resultat });
+    action.enregistrer(resultat);
+  }
+
+  reessayerAction() {
+    const action = this.action();
+    const cible = this.cible();
+    if (action?.resultat && !action.enCours() && cible?.aventure === action.aventure &&
+        cible.numeroScene === action.numeroScene) action.enregistrer(action.resultat);
+  }
 
   readonly cible = computed(() => {
     const page = this.courant();
@@ -21,9 +64,10 @@ export class ContexteDes {
   });
 
   ouvrir(page: JournalOuvert) {
+    if (this.courant() !== page) this.preparation.set(null);
     this.courant.set(page);
     return () => {
-      if (this.courant() === page) this.courant.set(null);
+      if (this.courant() === page) { this.courant.set(null); this.preparation.set(null); }
     };
   }
 
@@ -41,3 +85,4 @@ export class ContexteDes {
     });
   }
 }
+

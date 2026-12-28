@@ -12,10 +12,6 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class UseCaseConfiguration {
     @Bean
-    public TirerCaracteristiquesUseCase tirerCaracteristiquesUseCase(AventureRepository repository) {
-        return new TirerCaracteristiquesUseCase(repository);
-    }
-    @Bean
     public ModifierInformationsPersonnageUseCase modifierInformationsPersonnageUseCase(AventureRepository repository) {
         return new ModifierInformationsPersonnageUseCase(repository);
     }
@@ -27,8 +23,8 @@ public class UseCaseConfiguration {
         return new GenerateurMotsUseCase(configuration, provider, url);
     }
     @Bean
-    public JournalUseCase journalUseCase(AventureRepository repository, FateOracle oracle, RandomEventGenerator evenements, GenerateurMotsUseCase mots, aventure.solo.port.ConsultationFiches fiches) {
-        return new JournalUseCase(repository, oracle, evenements, mots).avecFichesExternes(fiches);
+    public JournalUseCase journalUseCase(AventureRepository repository, FateOracle oracle, RandomEventGenerator evenements, GenerateurMotsUseCase mots, aventure.solo.port.TestsPersonnages tests, aventure.solo.port.LanceurDes des) {
+        return new JournalUseCase(repository, oracle, evenements, mots).avecTestsPersonnages(tests).avecLanceurDes(des);
     }
 
 
@@ -124,3 +120,4 @@ public class UseCaseConfiguration {
     }
 
 }
+

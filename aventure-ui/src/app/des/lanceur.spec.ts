@@ -35,6 +35,45 @@ describe('Panneau de dés', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
+  it('lance les dés préconfigurés manuellement et ne crée pas un événement de dés libre', async () => {
+    const { http, contexte, page, fixture, host } = ouvrir();
+    contexte.ouvrir(page);
+    const enregistrer = vi.fn();
+    contexte.preparerAction({id: 'action', aventure: 'a', numeroScene: 3, libelle: 'Bilbo — Athlétisme',
+      request: {groups: [{faces: 12, quantity: 2, modifier: 0}, {faces: 6, quantity: 2, modifier: 0}]},
+      enCours: signal(false), enregistrer});
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Bilbo');
+    http.expectNone(moteur);
+    const operation = fixture.componentInstance.lancer.lancerAction();
+    const appel = http.expectOne(moteur);
+    expect(appel.request.body.groups).toEqual([{faces: 12, quantity: 2, modifier: 0}, {faces: 6, quantity: 2, modifier: 0}]);
+    const tirage = {groups: [{faces: 12, values: [11, 12], modifier: 0, total: 23},
+      {faces: 6, values: [2, 6], modifier: 0, total: 8}], total: 31};
+    appel.flush(tirage);
+    await operation;
+    expect(enregistrer).toHaveBeenCalledOnce();
+    expect(enregistrer).toHaveBeenCalledWith(tirage);
+    await fixture.componentInstance.lancer.lancerAction();
+    http.expectNone(moteur); http.expectNone(journal);
+    contexte.terminerAction('action');
+  });
+
+  it('lance automatiquement une action PNJ une seule fois', async () => {
+    const { http, contexte, page, fixture } = ouvrir();
+    contexte.ouvrir(page);
+    const enregistrer = vi.fn();
+    contexte.preparerAction({ id: 'pnj', aventure: 'a', numeroScene: 3, libelle: 'PNJ',
+      request: { groups: [{ faces: 6, quantity: 1, modifier: 0 }] },
+      enCours: signal(false), enregistrer, automatique: true });
+    fixture.detectChanges();
+    await Promise.resolve();
+    http.expectOne(moteur).flush(resultat);
+    await vi.waitFor(() => expect(enregistrer).toHaveBeenCalledOnce());
+    fixture.detectChanges();
+    http.expectNone(moteur); http.expectNone(journal);
+  });
+
   it('bascule avec la languette et lui rend le focus après Échap', () => {
     const { host, fixture } = ouvrir();
     const languette = host.querySelector<HTMLButtonElement>('.languette')!;
@@ -126,3 +165,4 @@ describe('Panneau de dés', () => {
     http.expectNone(journal);
   });
 });
+

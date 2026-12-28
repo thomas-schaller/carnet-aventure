@@ -72,6 +72,7 @@ Les décisions d’architecture sont conservées dans `documentation/adr` :
 - [ADR 0001 — Séparer le personnage dans l’aventure de sa fiche de jeu](documentation/adr/0001-separer-personnage-aventure-et-fiche-de-jeu.md).
 - [ADR 0002 — Intégrer gestion-personnage via le backend](documentation/adr/0002-integrer-gestion-personnage-par-le-backend.md).
 - [ADR 0003 — Panneau partagé de lancer de dés](documentation/adr/0003-integrer-lanceur-des-panneau-lateral.md).
+- [ADR 0004 — Déléguer la résolution des tests de personnage](documentation/adr/0004-deleguer-resolution-tests-personnage.md) (migration en cours).
 
 ## Projet
 
@@ -118,6 +119,20 @@ résultat restent disponibles entre ces vues pour la même aventure.
   la vue Scènes. En cas d’échec de sauvegarde, le panneau conserve le résultat et
   signale l’erreur. Le serveur refuse une scène qui a été clôturée entre-temps.
 
+### Jets de personnages
+
+Les fiches de la section Personnages restent consultables et éditables pour la
+création ; les tests de jeu sont effectués dans le **Journal**. L'onglet
+**Action d’un personnage** propose les PJ et les PNJ.
+
+Un PJ prépare son test (caractéristique, compétence ou sauvegarde D&D) puis lance
+les dés lui-même dans le panneau latéral, préconfiguré et non modifiable. Le
+moteur Dice Roller fournit les dés bruts ; le backend du carnet vérifie leur
+nombre et leurs faces et calcule le résultat avec la fiche consultée. L'action
+et le résultat sont conservés dans **un seul événement**. En cas d'échec
+d'enregistrement, les mêmes dés et identifiant sont réutilisés, sans relancer.
+Les PNJ utilisent la résolution automatique du journal. Un personnage sans
+fiche finalisée peut toujours participer à une action narrative.
 
 ## Modèle
 
@@ -170,8 +185,8 @@ Les commandes proposées sont :
 - **Mots de l’oracle** : génération d’une paire de mots depuis les tables sélectionnées,
   sans tirage de focus ou de cible d’événement ;
 - **Dés** : le panneau partagé remplace l’ancien formulaire. Les événements historiques restent lisibles.
-  La formule compacte et ses bornes restent disponibles pour le jet facultatif d’un PJ ;
-- **Action d’un PJ** : sélection d’un personnage joueur de l’aventure puis récit de son action.
+  La formule compacte et ses bornes restent disponibles pour le jet facultatif d’un personnage, délégué à Dice Roller ;
+- **Action d’un personnage** : sélection d’un PJ ou PNJ de l’aventure puis récit de son action.
   Le mode libre accepte un jet facultatif. Le mode résolution utilise la fiche du personnage ;
 - **Tester le début de scène** : écrire le début attendu puis lancer un d10. Au-dessus du chaos,
   la scène est prévue ; dans le chaos, un résultat impair donne une scène altérée, un résultat
@@ -182,17 +197,9 @@ Les commandes proposées sont :
   existant respecte les pondérations des PNJ, communautés et intrigues actives ; les PJ
   sont exclus des tirages de PNJ. Les conséquences narratives restent à interpréter.
 
-La résolution d’une action couvre les tests généraux de caractéristique ou de compétence :
-
-- **D&D 5e (2024)** : d20 avec avantage/désavantage, bonus total de compétence renseigné
-  dans la fiche (sans ajouter une seconde fois la caractéristique), ou modificateur de
-  caractéristique `floor((score - 10) / 2)`. Le total, avec le modificateur de situation,
-  est comparé au DD saisi. Un 1 ou un 20 naturel ne donne pas de résultat automatique
-  sur ces tests de caractéristique/compétence ;
-- **L’Anneau Unique v2** : dé d’exploit et dés de maîtrise selon le rang de compétence,
-  jets favorisés/défavorisés, Gandalf, Œil de Sauron, états fatigué et mélancolique,
-  dés supplémentaires/retirés et tengwars. Le SR est proposé depuis l’attribut choisi
-  (valeur dérivée de la fiche, sinon `20 - attribut`) et reste modifiable.
+Les tests de caractéristique, de compétence et de sauvegarde D&D ainsi que les tests
+de l’Anneau Unique sont définis et résolus par Gestion-personnage. Le journal affiche
+les options du catalogue distant sans interpréter les règles.
 
 À la création d’une scène, le **degré de maîtrise par les PJ** est obligatoire :
 
@@ -529,9 +536,8 @@ son API par `GET /api/v1`, puis suit les liens `systems`, `creations`, `guide`, 
 et les actions publiées. Les formulaires utilisent les schémas fournis par les guides.
 Aucun appel du navigateur n’est adressé directement au service externe.
 
-Le lancer des dés reste dans le carnet, y compris pendant la création D&D.
-« Tirage aux dés → Lancer les dés » appelle le moteur local pour produire six jets
-de quatre d6. Le bouton ne contacte pas `gestion-personnage`. Les résultats et leur
+Les tirages sont effectués par Dice Roller, y compris pendant la création D&D.
+« Tirage aux dés → Lancer les dés » utilise son API générique. Les résultats et leur
 répartition sont ensuite transmis ensemble au gestionnaire pour validation et
 persistance, via « Enregistrer et continuer ». Avant cet enregistrement, le tirage
 reste dans le formulaire et se perd si l’utilisateur quitte ou recharge la page.
@@ -551,7 +557,7 @@ Le service est à démarrer séparément. Chaque appel est limité à cinq secon
 
 La création d’une aventure choisit un système parmi ceux annoncés par le service.
 Le carnet traduit `DND_2024` en `DND_5E_2024`, et `THE_ONE_RING_2E` en `ANNEAU_UNIQUE_V2`
-pour conserver ses identifiants de système et son moteur de résolution local.
+pour conserver ses identifiants historiques de système.
 
 **Ajouter une fiche** permet de commencer une création dans le carnet ou de rattacher
 une création/fiche existante, avec pagination. **Ouvrir la fiche** permet de reprendre les
@@ -609,13 +615,12 @@ fiches ne sont pas synchronisés automatiquement.
 repasser un PJ en PNJ avant de détacher sa fiche. Un brouillon rattaché suffit au statut
 PJ ; les tests avec résolution nécessitent une fiche finalisée.
 
-Le backend consulte la fiche au moment d’une résolution, traduit ses valeurs pour le
-moteur D&D ou Anneau Unique, puis conserve dans le journal la référence du service,
-les valeurs utilisées, les paramètres et le résultat. Les SR Anneau Unique proviennent
-de la fiche externe. Les notes libres, les jets libres et les anciennes entrées restent
-accessibles quand le gestionnaire est indisponible. Une fiche indisponible est signalée
-sans effacer le personnage ni son rôle ; une résolution qui nécessite sa lecture échoue
-explicitement sans enregistrer une entrée partielle.
+Les tests de personnage sont proposés dans le journal uniquement. Le Carnet demande le catalogue et
+la préparation à Gestion-personnage, puis transmet les résultats bruts de Dice Roller à son API de
+résolution. Un PJ lance explicitement ses dés dans le panneau ; le tirage d’un PNJ est automatique.
+Le résultat interprété, la version de fiche et les dés sont conservés dans un événement unique.
+Les actions narratives et l’historique restent accessibles lorsque le gestionnaire est indisponible ;
+aucun calcul de test local ne remplace le service.
 
 Les colonnes `fiche_externe_id`, `fiche_externe_systeme` et `fiche_externe_url` sont ajoutées
 à `personnage`, ainsi que la table `configuration_gestion_personnage`, par Hibernate.
@@ -655,9 +660,6 @@ pour la compatibilité des données, mais leur affichage utilise toujours l’im
 ### API
 
 - `GET /configuration/gestion-personnage` : URL active et test de connexion.
-- `POST /aventure/{id}/personnage/{personnageId}/tirages-caracteristiques` : six jets
-  de quatre d6 générés par le carnet pour un personnage d’une aventure D&D ; réponse
-  sous forme de six listes de quatre entiers. Aucun appel au gestionnaire.
 - `POST /configuration/gestion-personnage/tester` avec `{ "url": "http://localhost:8082" }` :
   enregistrement de l’adresse et découverte des systèmes, même si le service est indisponible.
 - `GET /aventure/systemes-jeu` : systèmes annoncés par le service, adaptés aux identifiants du carnet.
@@ -752,6 +754,7 @@ générateur soient sains avant de démarrer. Elle attend aussi sa propre base `
 Le front attend ensuite l’API du carnet. Compose compile les bibliothèques de dés
 depuis le contexte supplémentaire `dice_frontend`, sans préparation locale.
 Nginx transmet uniquement `/des/api/v1/rolls` au moteur interne `dice-roller:8080`.
+Le backend utilise également `DICE_ROLLER_URL` (par défaut `http://localhost:18080`) pour les anciennes commandes de jets libres par formule.
 Une panne du moteur ne bloque pas le démarrage du carnet.
 
 Le navigateur utilise `/api` sur la même origine. Nginx transmet ces requêtes à `api:8081` ;
@@ -813,3 +816,4 @@ Le générateur peut aussi être lancé seul depuis son propre projet avec `dock
 
 Références : [ordre de démarrage Compose](https://docs.docker.com/compose/how-tos/startup-order/),
 [JAR exécutables Spring Boot](https://docs.spring.io/spring-boot/maven-plugin/packaging.html).
+

@@ -26,15 +26,14 @@ class FichePersonnageTest {
     }
 
     @Test
-    void validatesSystemSpecificFieldsAndRangesWithoutRejectingNegativeDndBonuses() {
-        assertEquals(-1, new FichePersonnage(SystemeJeu.DND_5E_2024, 20,
-                Map.of("FORCE", 30), Map.of("ATHLETISME", -1)).getCompetences().get("ATHLETISME"));
+    void preservesOpaqueValuesWithoutLocalGameRules() {
+        var fiche = new FichePersonnage(SystemeJeu.DND_5E_2024, 25,
+                Map.of("FUTURE_ATTRIBUTE", 42), Map.of("FUTURE_SKILL", -1));
+        assertEquals(42, fiche.getCaracteristiques().get("FUTURE_ATTRIBUTE"));
+        assertEquals(-1, fiche.getCompetences().get("FUTURE_SKILL"));
+        assertTrue(fiche.getValeursDerivees().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(null, 1, Map.of(), Map.of()));
-        assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.DND_5E_2024, 21, Map.of(), Map.of()));
         assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.ANNEAU_UNIQUE_V2, 0, Map.of(), Map.of()));
-        assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.ANNEAU_UNIQUE_V2, 1, Map.of("DEXTERITE", 3), Map.of()));
-        assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.ANNEAU_UNIQUE_V2, 1, Map.of(), Map.of("ATHLETISME", 7)));
-        assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of("CHANT", 2)));
         assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.DND_5E_2024, 1, null, Map.of()));
     }
 
@@ -68,3 +67,4 @@ class FichePersonnageTest {
         assertThrows(IllegalArgumentException.class, aventure::validerFiches);
     }
 }
+

@@ -2,18 +2,18 @@ package aventure.solo.personnage;
 
 import aventure.solo.model.*;
 import aventure.solo.port.ConsultationFiches;
+import aventure.solo.port.TestsPersonnages;
 import aventure.solo.value.SystemeJeu;
 import tools.jackson.databind.*;
 import org.springframework.stereotype.Component;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
-import java.text.Normalizer;
 import java.util.*;
 
-/** Relais JSON et traduction de la fiche en vue de lecture pour le moteur du carnet. */
+/** Relais JSON, métadonnées de fiche et délégation des tests au gestionnaire. */
 @Component
-public class GestionPersonnageClient implements ConsultationFiches {
+public class GestionPersonnageClient implements ConsultationFiches, TestsPersonnages {
     private final ObjectMapper json;
     private final HttpClient http;
     @org.springframework.beans.factory.annotation.Autowired
@@ -22,6 +22,28 @@ public class GestionPersonnageClient implements ConsultationFiches {
     }
     public GestionPersonnageClient(ObjectMapper json, HttpClient http) { this.json = json; this.http = http; }
     public record Reponse(int statut, JsonNode corps) { }
+
+    private <T> T appelTest(ReferenceFiche reference, String methode, String suffixe, Object corps, Class<T> type) {
+        try {
+            return json.treeToValue(appeler(reference.urlService(), methode,
+                    "/api/v1/character-creations/" + reference.id() + "/tests" + suffixe,
+                    corps == null ? null : json.valueToTree(corps)).corps(), type);
+        } catch (ErreurGestionPersonnage ex) {
+            if (ex.getStatut() >= 400 && ex.getStatut() < 500)
+                throw new IllegalArgumentException("Le gestionnaire a refusé le test : vérifiez la fiche et les options, puis rechargez le catalogue.", ex);
+            throw new IllegalStateException("Le gestionnaire de personnages est indisponible.", ex);
+        }
+    }
+
+    @Override public Catalogue catalogue(ReferenceFiche reference) {
+        return appelTest(reference, "GET", "", null, Catalogue.class);
+    }
+    @Override public Preparation preparer(ReferenceFiche reference, Demande demande) {
+        return appelTest(reference, "POST", "/prepare", demande, Preparation.class);
+    }
+    @Override public Resultat resoudre(ReferenceFiche reference, Resolution resolution) {
+        return appelTest(reference, "POST", "/resolve", resolution, Resultat.class);
+    }
 
     public static String normaliserUrl(String valeur) {
         try {
@@ -72,7 +94,7 @@ public class GestionPersonnageClient implements ConsultationFiches {
         return switch (identifiant) {
             case "DND_2024" -> SystemeJeu.DND_5E_2024;
             case "THE_ONE_RING_2E" -> SystemeJeu.ANNEAU_UNIQUE_V2;
-            default -> throw new IllegalArgumentException("Système de jeu non pris en charge par la résolution du carnet : " + identifiant);
+            default -> throw new IllegalArgumentException("Système de jeu non reconnu par le carnet : " + identifiant);
         };
     }
     public static String identifiant(SystemeJeu systeme) {
@@ -87,39 +109,9 @@ public class GestionPersonnageClient implements ConsultationFiches {
             return FichePersonnage.lectureExterne(reference.systemeJeu(), 1, Map.of(), Map.of(), Map.of(), false);
         var lien = creation.path("links").path("sheet").path("href").asString();
         var fiche = appeler(reference.urlService(), "GET", lien, null).corps();
-        var attributs = nombres(fiche.path(reference.systemeJeu() == SystemeJeu.DND_5E_2024 ? "caracteristiques" : "attributs"));
-        var competences = new LinkedHashMap<String, Integer>();
-        var derivees = new LinkedHashMap<String, Integer>();
-        if (reference.systemeJeu() == SystemeJeu.DND_5E_2024) {
-            competences.putAll(nombres(fiche.path("bonusCompetences")));
-        } else {
-            var rangs = Map.of("AUCUNE", 0, "NOVICE", 1, "APPRENTI", 2, "ADEPTE", 3, "EXPERT", 4, "MAITRE", 5, "LEGENDAIRE", 6);
-            fiche.path("competences").properties().forEach(e -> {
-                Integer rang;
-                if (e.getValue().isIntegralNumber()) {
-                    rang = e.getValue().intValue();
-                } else {
-                    rang = rangs.get(e.getValue().asString());
-                }
-                if (rang == null) throw new IllegalStateException("Rang de compétence externe invalide.");
-                competences.put(cle(e.getKey()), rang);
-            });
-            nombres(fiche.path("seuilsReussite")).forEach((nom, valeur) -> derivees.put("SR_" + nom, valeur));
-        }
-        if (attributs.isEmpty() || competences.isEmpty()) throw new IllegalStateException("Les valeurs de la fiche externe sont incomplètes.");
-        return FichePersonnage.lectureExterne(reference.systemeJeu(), fiche.path("niveau").asInt(1), attributs, competences, derivees, true, creation.has("version") ? creation.path("version").asLong() : null);
-    }
-    private static Map<String, Integer> nombres(JsonNode valeurs) {
-        var resultat = new LinkedHashMap<String, Integer>();
-        valeurs.properties().forEach(e -> {
-            if (!e.getValue().isIntegralNumber()) throw new IllegalStateException("Valeur numérique externe invalide.");
-            resultat.put(cle(e.getKey()), e.getValue().intValue());
-        });
-        return resultat;
-    }
-    private static String cle(String valeur) {
-        String cle = Normalizer.normalize(valeur, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
-        return cle.equals("ART_GUERRE") ? "ART_DE_LA_GUERRE" : cle;
+        // Seul le niveau affiché sur la carte du personnage est conservé.
+        // Les caractéristiques, compétences et seuils ne sont plus traduits ni consommés par le carnet.
+        return FichePersonnage.lectureExterne(reference.systemeJeu(), fiche.path("niveau").asInt(1),
+                Map.of(), Map.of(), Map.of(), true, creation.has("version") ? creation.path("version").asLong() : null);
     }
 }
