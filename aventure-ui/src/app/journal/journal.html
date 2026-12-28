@@ -90,7 +90,6 @@
                     } @else if (!personnage()?.referenceFiche) {
                       <p>Rattachez une fiche finalisée pour résoudre un test.</p>
                     } @else {
-                      <button type="button" class="bouton" (click)="chargerCatalogue()">Actualiser les tests</button>
                       @if (catalogue(); as liste) {
                         <label>Test<select class="champ" name="test" [ngModel]="testSelectionne()" (ngModelChange)="testSelectionne.set($event)">
                           @for (test of liste.tests; track test.id) { <option [value]="test.id">{{ test.categorie }} — {{ test.libelle }}</option> }
@@ -101,7 +100,10 @@
                             [libelleBouton]="personnage()?.estJoueur ? 'Préparer le lancer de dés' : 'Résoudre et enregistrer l’action'"
                             (demande)="preparerJet($event)" />
                         } @else { <p>Aucun test disponible.</p> }
-                      } @else { <p>Les tests sont indisponibles. Vérifiez la fiche et la connexion.</p> }
+                      } @else if (catalogueErreur()) {
+                        <p role="alert">Les tests sont indisponibles. Vérifiez la fiche et la connexion.</p>
+                        <div><button type="button" class="bouton" (click)="chargerCatalogue()">Réessayer</button></div>
+                      }
                     }
                   </div>
                 } @else { <p>Aucun personnage dans cette aventure. Ajoutez-en depuis la section Personnages.</p> }

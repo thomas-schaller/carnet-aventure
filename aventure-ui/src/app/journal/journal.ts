@@ -74,6 +74,7 @@ export class Journal {
   personnageId = ''; action = ''; resolution = false; formuleAction = ''; scenePrevue = '';
   catalogue = signal<CatalogueTestsPersonnage | null>(null);
   catalogueEnCours = signal(false);
+  catalogueErreur = signal(false);
   testSelectionne = signal('');
   definition = computed(() => this.catalogue()?.tests.find(t => t.id === this.testSelectionne()));
   readonly outils: { type: TypeEntreeJournal; label: string }[] = [
@@ -124,6 +125,8 @@ export class Journal {
     const personnage = this.personnage();
     this.catalogue.set(null);
     this.testSelectionne.set('');
+    this.catalogueErreur.set(false);
+    this.catalogueEnCours.set(false);
     if (!personnage?.referenceFiche || !personnage.id) return;
     this.catalogueEnCours.set(true); this.erreur.set('');
     this.service.catalogueTests(this.id, personnage.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -133,10 +136,10 @@ export class Journal {
         this.testSelectionne.set(catalogue.tests[0]?.id ?? '');
         this.catalogueEnCours.set(false);
       },
-      error: error => {
+      error: () => {
         if (this.personnageId !== personnage.id) return;
         this.catalogueEnCours.set(false);
-        this.echec(error);
+        this.catalogueErreur.set(true);
       },
     });
   }
@@ -171,7 +174,7 @@ export class Journal {
       next: preparation => {
         this.saving.set(false);
         if (preparation.version !== demande.version || preparation.test !== demande.test) {
-          this.erreur.set('Préparation incompatible. Rechargez le catalogue.'); return;
+          this.renouvelerCatalogue(); return;
         }
         const id = crypto.randomUUID();
         this.contexteDes.preparerAction({
@@ -185,8 +188,20 @@ export class Journal {
           },
         });
       },
-      error: error => this.echec(error),
+      error: error => {
+        if (error.status === 409) {
+          this.saving.set(false);
+          this.renouvelerCatalogue();
+        } else {
+          this.echec(error);
+        }
+      },
     });
+  }
+
+  private renouvelerCatalogue() {
+    this.chargerCatalogue();
+    this.erreur.set('Le catalogue a changé. Vérifiez les paramètres du test avant de préparer un nouveau lancer.');
   }
 
   private identifiant(empreinte: string) {

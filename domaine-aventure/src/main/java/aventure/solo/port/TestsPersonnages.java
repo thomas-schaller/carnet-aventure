@@ -7,7 +7,11 @@ import java.util.Map;
 /** Contrat de délégation : aucune règle de jeu ne réside dans le carnet. */
 public interface TestsPersonnages {
     record Choix(String valeur, String libelle) {}
-    record Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix) {}
+    record Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix, boolean avancee) {
+        public Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix) {
+            this(id, libelle, type, defaut, minimum, maximum, choix, false);
+        }
+    }
     record Definition(String id, String libelle, String categorie, List<Option> options) {}
     record Catalogue(long version, List<Definition> tests) {}
     record Demande(long version, String test, Map<String, String> options) {}
