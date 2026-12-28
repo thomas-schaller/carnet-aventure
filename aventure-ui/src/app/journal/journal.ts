@@ -21,7 +21,19 @@ import { CommandeJournal, ContexteMots, ChoixTablesMots, TypeEntreeJournal, VueJ
   imports: [DatePipe, FormsModule, QuillModule, MotsOracle, FormulaireTestPersonnage],
   templateUrl: './journal.html',
   styles: [`
-    :host { display: block; min-width: 0; }
+        :host {
+      display: block; min-width: 0;
+      --personnage-text: var(--mat-sys-on-surface);
+      --personnage-surface: var(--mat-sys-surface-container-low);
+      --personnage-subtle: var(--mat-sys-surface-container);
+      --personnage-border: var(--mat-sys-outline-variant);
+      --personnage-muted: var(--mat-sys-on-surface-variant);
+      --personnage-primary: var(--mat-sys-primary);
+      --personnage-selected: var(--mat-sys-secondary-container);
+      --personnage-selected-text: var(--mat-sys-on-secondary-container);
+      --personnage-error: var(--mat-sys-error);
+      --personnage-error-bg: var(--mat-sys-error-container);
+    }
     .champ { display: block; width: 100%; padding: .65rem .8rem; border: 1px solid var(--mat-sys-outline-variant);
       border-radius: .6rem; background: var(--mat-sys-surface-container-lowest); color: var(--mat-sys-on-surface); margin-top: .35rem; }
     textarea.champ { resize: vertical; }
