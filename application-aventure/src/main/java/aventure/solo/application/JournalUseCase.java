@@ -16,7 +16,14 @@ public class JournalUseCase {
     public record Vue(int numeroScene, int chaos, List<EntreeJournal> entrees, String resume) { }
     public record Commande(UUID id, int numeroScene, EntreeJournal.Type type, String contenu,
                            String formule, Odds probabilite, UUID personnageId, Boolean resolution,
-                           ResolutionAction.Choix choix, String tableMots, ContexteMots contexteMots, String secondeTableMots) {
+                           ResolutionAction.Choix choix, String tableMots, ContexteMots contexteMots, String secondeTableMots,
+                           List<ResolutionAction.GroupeJet> desJoueur) {
+        public Commande(UUID id, int numeroScene, EntreeJournal.Type type, String contenu, String formule,
+                        Odds probabilite, UUID personnageId, Boolean resolution, ResolutionAction.Choix choix,
+                        String tableMots, ContexteMots contexteMots, String secondeTableMots) {
+            this(id, numeroScene, type, contenu, formule, probabilite, personnageId, resolution, choix,
+                    tableMots, contexteMots, secondeTableMots, null);
+        }
         public Commande { resolution = Boolean.TRUE.equals(resolution); }
     }
     public record CreationScene(UUID id, int numeroScene, String titre, String description, MaitriseScene maitrise) { }
@@ -56,6 +63,8 @@ public class JournalUseCase {
                 && !(commande.type() == EntreeJournal.Type.MOTS && commande.contexteMots() == ContexteMots.INITIALISATION)) {
             verifierInitialisation(aventure);
         }
+        if (commande.desJoueur() != null && (commande.type() != EntreeJournal.Type.ACTION_PJ || !commande.resolution()))
+            throw new IllegalArgumentException("Dés du joueur réservés aux tests de personnage.");
         var details = new LinkedHashMap<String, String>();
         String contenu;
         RandomEvent evenement = null;
@@ -89,10 +98,11 @@ public class JournalUseCase {
             }
             case ACTION_PJ -> {
                 var action = texte(commande.contenu());
-                var personnage = aventure.getPersonnagesJoueurs().stream()
+                var personnage = aventure.getPersonnages().stream()
                         .filter(p -> p.getId() != null && p.getId().equals(commande.personnageId())).findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException("Sélectionnez un personnage joueur de cette aventure."));
+                        .orElseThrow(() -> new IllegalArgumentException("Sélectionnez un personnage de cette aventure."));
                 details.put("personnageId", personnage.getId().toString()); details.put("personnage", personnage.getNom());
+                details.put("estJoueur", "" + personnage.estJoueur());
                 details.put("action", action); details.put("resolution", "" + commande.resolution());
                 contenu = personnage.getNom() + " : " + action;
                 if (commande.resolution()) {
@@ -109,7 +119,12 @@ public class JournalUseCase {
                         details.put("competencesFiche", fiche.getCompetences().toString());
                         details.put("valeursDeriveesFiche", fiche.getValeursDerivees().toString());
                     }
-                    var resultat = ResolutionAction.resoudre(personnage, commande.choix(), de);
+                    if (commande.desJoueur() != null && !personnage.estJoueur())
+                        throw new IllegalArgumentException("Les dés manuels sont réservés aux personnages joueurs.");
+                    var resultat = commande.desJoueur() == null
+                            ? ResolutionAction.resoudre(personnage, commande.choix(), de)
+                            : ResolutionAction.resoudreAvecDes(personnage, commande.choix(), commande.desJoueur());
+                    details.put("origineJet", commande.desJoueur() == null ? "AUTOMATIQUE" : "JOUEUR");
                     details.putAll(resultat.donnees()); contenu += "\n" + resultat.description();
                 } else if (commande.formule() != null && !commande.formule().isBlank()) {
                     var jet = JetDes.lancer(commande.formule(), de);

@@ -92,6 +92,7 @@ public class GestionPersonnageClient implements ConsultationFiches {
         var derivees = new LinkedHashMap<String, Integer>();
         if (reference.systemeJeu() == SystemeJeu.DND_5E_2024) {
             competences.putAll(nombres(fiche.path("bonusCompetences")));
+            nombres(fiche.path("jetsSauvegarde")).forEach((nom, valeur) -> derivees.put("JS_" + nom, valeur));
         } else {
             var rangs = Map.of("AUCUNE", 0, "NOVICE", 1, "APPRENTI", 2, "ADEPTE", 3, "EXPERT", 4, "MAITRE", 5, "LEGENDAIRE", 6);
             fiche.path("competences").properties().forEach(e -> {
@@ -105,6 +106,7 @@ public class GestionPersonnageClient implements ConsultationFiches {
                 competences.put(cle(e.getKey()), rang);
             });
             nombres(fiche.path("seuilsReussite")).forEach((nom, valeur) -> derivees.put("SR_" + nom, valeur));
+            fiche.path("favorites").forEach(nom -> derivees.put("FAVORI_" + cle(nom.asString()), 1));
         }
         if (attributs.isEmpty() || competences.isEmpty()) throw new IllegalStateException("Les valeurs de la fiche externe sont incomplètes.");
         return FichePersonnage.lectureExterne(reference.systemeJeu(), fiche.path("niveau").asInt(1), attributs, competences, derivees, true, creation.has("version") ? creation.path("version").asLong() : null);

@@ -118,21 +118,20 @@ résultat restent disponibles entre ces vues pour la même aventure.
   la vue Scènes. En cas d’échec de sauvegarde, le panneau conserve le résultat et
   signale l’erreur. Le serveur refuse une scène qui a été clôturée entre-temps.
 
-### Jets depuis une fiche de personnage
+### Jets de personnages
 
-Dans **Personnages**, ouvrez une fiche finalisée. Cliquez sur un bouton de
-modificateur ou de compétence pour choisir les paramètres du jet, puis sur
-**Lancer les dés**. Les packages `personnage-core` et `personnage-ui` (0.1.5)
-calculent et présentent les résultats :
+Les fiches de la section Personnages restent consultables et éditables pour la
+création ; les tests de jeu sont effectués dans le **Journal**. L'onglet
+**Action d’un personnage** propose les PJ et les PNJ.
 
-- D&D 2024 : caractéristiques, compétences et sauvegardes, avec avantage ou
-  désavantage et degré de difficulté facultatif.
-- Anneau Unique V2 : compétences communes (dé du Destin, dés de maîtrise,
-  seuil, favorisé/défavorisé et états du jet).
-
-Les jets utilisent le même moteur Dice Roller que le panneau latéral, mais
-restent des **lancers libres** : ils ne modifient pas la fiche et ne sont pas
-ajoutés automatiquement au journal.
+Un PJ prépare son test (caractéristique, compétence ou sauvegarde D&D) puis lance
+les dés lui-même dans le panneau latéral, préconfiguré et non modifiable. Le
+moteur Dice Roller fournit les dés bruts ; le backend du carnet vérifie leur
+nombre et leurs faces et calcule le résultat avec la fiche consultée. L'action
+et le résultat sont conservés dans **un seul événement**. En cas d'échec
+d'enregistrement, les mêmes dés et identifiant sont réutilisés, sans relancer.
+Les PNJ utilisent la résolution automatique du journal. Un personnage sans
+fiche finalisée peut toujours participer à une action narrative.
 
 ## Modèle
 
@@ -186,7 +185,7 @@ Les commandes proposées sont :
   sans tirage de focus ou de cible d’événement ;
 - **Dés** : le panneau partagé remplace l’ancien formulaire. Les événements historiques restent lisibles.
   La formule compacte et ses bornes restent disponibles pour le jet facultatif d’un PJ ;
-- **Action d’un PJ** : sélection d’un personnage joueur de l’aventure puis récit de son action.
+- **Action d’un personnage** : sélection d’un PJ ou PNJ de l’aventure puis récit de son action.
   Le mode libre accepte un jet facultatif. Le mode résolution utilise la fiche du personnage ;
 - **Tester le début de scène** : écrire le début attendu puis lancer un d10. Au-dessus du chaos,
   la scène est prévue ; dans le chaos, un résultat impair donne une scène altérée, un résultat
@@ -197,11 +196,11 @@ Les commandes proposées sont :
   existant respecte les pondérations des PNJ, communautés et intrigues actives ; les PJ
   sont exclus des tirages de PNJ. Les conséquences narratives restent à interpréter.
 
-La résolution d’une action couvre les tests généraux de caractéristique ou de compétence :
+La résolution d’une action couvre les tests de caractéristique, de compétence et de sauvegarde D&D :
 
 - **D&D 5e (2024)** : d20 avec avantage/désavantage, bonus total de compétence renseigné
   dans la fiche (sans ajouter une seconde fois la caractéristique), ou modificateur de
-  caractéristique `floor((score - 10) / 2)`. Le total, avec le modificateur de situation,
+  caractéristique `floor((score - 10) / 2)`, ou le bonus de sauvegarde de la fiche. Le total, avec le modificateur de situation,
   est comparé au DD saisi. Un 1 ou un 20 naturel ne donne pas de résultat automatique
   sur ces tests de caractéristique/compétence ;
 - **L’Anneau Unique v2** : dé d’exploit et dés de maîtrise selon le rang de compétence,

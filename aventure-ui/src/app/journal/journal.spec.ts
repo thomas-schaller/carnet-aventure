@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ContexteDes } from '../des/contexte-des';
 import { Journal } from './journal';
 import { AventureStore } from '../aventures/aventure.store';
 import { Aventure } from '../common/aventure.model';
@@ -73,13 +74,44 @@ describe('Journal', () => {
     oracle.flush(vue([entree('ORACLE', 'Le pont est-il sûr ? → OUI')]));
     c.onglet.set('ACTION_PJ'); await fixture.whenStable();
     const options = fixture.nativeElement.querySelector('select[name="personnage"]').textContent;
-    expect(options).toContain('Arthur'); expect(options).not.toContain('Merlin');
+    expect(options).toContain('Arthur'); expect(options).toContain('Merlin');
     c.personnageId = 'pj'; c.choisirPersonnage(); c.action = 'Observe le pont'; c.formuleAction = '1d20'; c.enregistrer('ACTION_PJ');
     const recit = http.expectOne(base); expect(recit.request.body).toMatchObject({ personnageId: 'pj', resolution: false, formule: '1d20' }); recit.flush(vue());
     c.action = 'Escalade'; c.resolution = true; c.choix.competence = 'ATHLETISME'; c.enregistrer('ACTION_PJ');
+    const contexte = TestBed.inject(ContexteDes);
+    const preparation = contexte.action()!;
+    expect(preparation.request.groups).toEqual([{ faces: 20, quantity: 1, modifier: 0 }]);
+    http.expectNone(base);
+    contexte.recevoirAction(preparation.id, {groups: [{faces: 20, values: [10], modifier: 0, total: 10}], total: 10});
     const test = http.expectOne(base);
-    expect(test.request.body).toMatchObject({ personnageId: 'pj', resolution: true, choix: { competence: 'ATHLETISME', mode: 'NORMAL' } });
-    expect(test.request.body.formule).toBeUndefined(); test.flush(vue());
+    expect(test.request.body).toMatchObject({ personnageId: 'pj', resolution: true, choix: { competence: 'ATHLETISME', mode: 'NORMAL' },
+      desJoueur: [{faces: 20, valeurs: [10]}] });
+    expect(test.request.body.formule).toBeUndefined();
+    const id = test.request.body.id;
+    test.flush(null, {status: 503, statusText: 'Indisponible'});
+    expect(contexte.action()?.resultat?.total).toBe(10);
+    contexte.reessayerAction();
+    const retry = http.expectOne(base);
+    expect(retry.request.body.id).toBe(id);
+    expect(retry.request.body.desJoueur).toEqual([{faces: 20, valeurs: [10]}]);
+    retry.flush(vue()); expect(contexte.action()).toBeNull();
+    c.personnageId = 'pnj'; c.choisirPersonnage(); c.action = 'Merlin parle'; c.resolution = false; c.formuleAction = '';
+    c.enregistrer('ACTION_PJ');
+    const pnj = http.expectOne(base);
+    expect(pnj.request.body).toMatchObject({personnageId: 'pnj', resolution: false});
+    pnj.flush(vue());
+  });
+  it('prépare les deux groupes de dés pour un PJ de l’Anneau Unique sans écrire avant le lancer', async () => {
+    selectedAventure.set({ id: 'a1', titre: 'Voyage', notes: '', personnages: [{ id: 'hobbit', name: 'Bilbo', description: '', historique: '', inventaire: [], estJoueur: true,
+      fiche: { systemeJeu: 'ANNEAU_UNIQUE_V2', niveau: 1, caracteristiques: { CORPS: 5 }, competences: { ATHLETISME: 2 },
+        valeursDerivees: { SR_CORPS: 14, FAVORI_ATHLETISME: 1 } } }] });
+    const fixture = await ouvrir(); const c = fixture.componentInstance;
+    c.personnageId = 'hobbit'; c.choisirPersonnage(); c.resolution = true; c.action = 'Grimper';
+    c.enregistrer('ACTION_PJ');
+    expect(TestBed.inject(ContexteDes).action()?.request.groups).toEqual([
+      {faces: 12, quantity: 2, modifier: 0}, {faces: 6, quantity: 2, modifier: 0},
+    ]);
+    http.expectNone(base);
   });
   it('offers the One Ring parameters and suggests the attribute target from the sheet', async () => {
     selectedAventure.set({ id: 'a1', titre: 'Voyage', notes: '', personnages: [{ id: 'hobbit', name: 'Bilbo', description: '', historique: '', inventaire: [], estJoueur: true,
@@ -209,16 +241,20 @@ describe('Journal', () => {
     const fixture = await ouvrir(); const c = fixture.componentInstance;
     c.personnageId = 'pj'; c.choisirPersonnage(); c.resolution = true; c.onglet.set('ACTION_PJ');
     await fixture.whenStable();
+    const type = fixture.nativeElement.querySelector('select[name="typeTest"]') as HTMLSelectElement;
+    type.value = 'COMPETENCE'; type.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
     const competence = fixture.nativeElement.querySelector('select[name="competence"]') as HTMLSelectElement;
-    const caracteristique = fixture.nativeElement.querySelector('select[name="caracteristique"]') as HTMLSelectElement;
     competence.value = 'ATHLETISME'; competence.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(c.choix.competence).toBe('ATHLETISME'); expect(c.choix.caracteristique).toBe('');
-    expect(caracteristique.value).toBe('');
-    caracteristique.value = 'FORCE'; caracteristique.dispatchEvent(new Event('change'));
+    type.value = 'CARACTERISTIQUE'; type.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(c.choix.caracteristique).toBe('FORCE'); expect(c.choix.competence).toBe('');
-    expect(competence.value).toBe('');
+    type.value = 'SAUVEGARDE'; type.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(c.choix.sauvegarde).toBe(true);
+    expect(c.choix.caracteristique).toBe('FORCE');
   });
 
 });

@@ -8,14 +8,51 @@ import java.util.function.IntUnaryOperator;
 public final class ResolutionAction {
     public enum ModeJet { NORMAL, FAVORABLE, DEFAVORABLE }
     public record Choix(String caracteristique, String competence, int seuil, ModeJet mode,
-                        Integer modificateur, Integer desBonus, Boolean fatigue, Boolean melancolique) {
+                        Integer modificateur, Integer desBonus, Boolean fatigue, Boolean melancolique, Boolean sauvegarde) {
+        public Choix(String caracteristique, String competence, int seuil, ModeJet mode,
+                     Integer modificateur, Integer desBonus, Boolean fatigue, Boolean melancolique) {
+            this(caracteristique, competence, seuil, mode, modificateur, desBonus, fatigue, melancolique, false);
+        }
         public Choix {
             modificateur = modificateur == null ? 0 : modificateur;
             desBonus = desBonus == null ? 0 : desBonus;
+            sauvegarde = Boolean.TRUE.equals(sauvegarde);
             fatigue = Boolean.TRUE.equals(fatigue); melancolique = Boolean.TRUE.equals(melancolique);
         }
     }
     public record Resultat(boolean reussite, String description, Map<String, String> donnees) { }
+
+    /** Dés effectivement lancés par le joueur, jamais un total calculé par le navigateur. */
+    public record GroupeJet(int faces, List<Integer> valeurs) { }
+
+    public static Resultat resoudreAvecDes(Personnage personnage, Choix choix, List<GroupeJet> groupes) {
+        if (groupes == null || groupes.isEmpty() || groupes.size() > 2)
+            throw new IllegalArgumentException("Groupes de dés du test invalides.");
+        var faces = new ArrayList<Integer>();
+        var valeurs = new ArrayList<Integer>();
+        var types = new HashSet<Integer>();
+        for (var groupe : groupes) {
+            if (groupe == null || !Set.of(6, 12, 20).contains(groupe.faces())
+                    || !types.add(groupe.faces()) || groupe.valeurs() == null
+                    || groupe.valeurs().isEmpty() || groupe.valeurs().size() > 12)
+                throw new IllegalArgumentException("Groupe de dés du test invalide.");
+            for (Integer valeur : groupe.valeurs()) {
+                if (valeur == null || valeur < 1 || valeur > groupe.faces())
+                    throw new IllegalArgumentException("Valeur de dé hors limites.");
+                faces.add(groupe.faces()); valeurs.add(valeur);
+            }
+        }
+        var position = new java.util.concurrent.atomic.AtomicInteger();
+        var resultat = resoudre(personnage, choix, type -> {
+            int i = position.getAndIncrement();
+            if (i >= faces.size() || faces.get(i) != type)
+                throw new IllegalArgumentException("Les dés ne correspondent pas au test demandé.");
+            return valeurs.get(i);
+        });
+        if (position.get() != valeurs.size())
+            throw new IllegalArgumentException("Le test contient des dés supplémentaires.");
+        return resultat;
+    }
 
     public static Resultat resoudre(Personnage personnage, Choix choix, IntUnaryOperator de) {
         var fiche = personnage.getFiche();
@@ -29,16 +66,23 @@ public final class ResolutionAction {
                 : !fiche.getSystemeJeu().getCaracteristiques().contains(choix.caracteristique())) {
             throw new IllegalArgumentException("Choisissez une caractéristique ou compétence du système de jeu.");
         }
+        if (choix.sauvegarde() && (competence || fiche.getSystemeJeu() != SystemeJeu.DND_5E_2024))
+            throw new IllegalArgumentException("Choisissez une caractéristique pour un jet de sauvegarde D&D.");
         var donnees = new LinkedHashMap<String, String>();
         donnees.put("systemeJeu", fiche.getSystemeJeu().name());
         donnees.put("test", competence ? choix.competence() : choix.caracteristique());
+        donnees.put("typeTest", choix.sauvegarde() ? "SAUVEGARDE" : competence ? "COMPETENCE" : "CARACTERISTIQUE");
         donnees.put("seuil", "" + choix.seuil()); donnees.put("mode", choix.mode().name());
         donnees.put("modificateur", "" + choix.modificateur());
         boolean succes;
         String description;
         if (fiche.getSystemeJeu() == SystemeJeu.DND_5E_2024) {
             int bonus;
-            if (competence) {
+            if (choix.sauvegarde()) {
+                Integer sauvegarde = fiche.getValeursDerivees().get("JS_" + choix.caracteristique());
+                if (sauvegarde == null) throw new IllegalArgumentException("Le bonus de sauvegarde est absent de la fiche.");
+                bonus = sauvegarde;
+            } else if (competence) {
                 if (!fiche.getCompetences().containsKey(choix.competence())) {
                     throw new IllegalArgumentException("Le bonus de cette compétence doit être renseigné dans la fiche.");
                 }
@@ -54,7 +98,8 @@ public final class ResolutionAction {
             succes = total >= choix.seuil();
             donnees.put("des", jets.toString()); donnees.put("retenu", "" + retenu);
             donnees.put("bonusFiche", "" + bonus); donnees.put("total", "" + total);
-            description = "d20 " + jets + ", retenu " + retenu + " + bonus de fiche " + bonus
+            description = (choix.sauvegarde() ? "Sauvegarde de " : competence ? "Compétence " : "Caractéristique ") 
+                    + donnees.get("test") + " : d20 " + jets + ", retenu " + retenu + " + bonus de fiche " + bonus
                     + " + modificateur " + choix.modificateur() + " = " + total + " / DD " + choix.seuil();
         } else {
             if (!competence) throw new IllegalArgumentException("Choisissez une compétence pour L’Anneau Unique.");

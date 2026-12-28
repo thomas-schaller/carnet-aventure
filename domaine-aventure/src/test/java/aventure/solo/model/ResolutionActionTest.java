@@ -41,6 +41,22 @@ class ResolutionActionTest {
         assertTrue(favorise.reussite()); assertEquals("2", favorise.donnees().get("tengwars"));
     }
     @Test
+    void resolvesASavingThrowFromPlayerDiceWithoutRerollAndRejectsIncompatibleGroups() {
+        var p = joueur(SystemeJeu.DND_5E_2024, Map.of("FORCE", 16), Map.of("ATHLETISME", 5));
+        p.setFiche(FichePersonnage.lectureExterne(SystemeJeu.DND_5E_2024, 1, Map.of("FORCE", 16),
+                Map.of("ATHLETISME", 5), Map.of("JS_FORCE", 5), true));
+        var choix = new ResolutionAction.Choix("FORCE", "", 15, ResolutionAction.ModeJet.FAVORABLE, 0, 0, false, false, true);
+        var resultat = ResolutionAction.resoudreAvecDes(p, choix, List.of(new ResolutionAction.GroupeJet(20, List.of(3, 10))));
+        assertTrue(resultat.reussite()); assertEquals("15", resultat.donnees().get("total"));
+        assertEquals("SAUVEGARDE", resultat.donnees().get("typeTest"));
+        assertThrows(IllegalArgumentException.class, () -> ResolutionAction.resoudreAvecDes(p, choix,
+                List.of(new ResolutionAction.GroupeJet(6, List.of(3, 5)))));
+        assertThrows(IllegalArgumentException.class, () -> ResolutionAction.resoudreAvecDes(p, choix,
+                List.of(new ResolutionAction.GroupeJet(20, List.of(1, 2, 3)))));
+        assertThrows(IllegalArgumentException.class, () -> ResolutionAction.resoudreAvecDes(p, choix,
+                List.of(new ResolutionAction.GroupeJet(20, List.of(1, 21)))));
+    }
+    @Test
     void diceValidateNotationAndKeepIndividualResultsAndModifier() {
         var jet = JetDes.lancer(" 2d6 + 3 ", des(2, 6));
         assertEquals(List.of(2, 6), jet.resultats()); assertEquals(11, jet.total());
