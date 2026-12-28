@@ -6,6 +6,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ContexteDes } from '../des/contexte-des';
+import type { RollResult } from '@thomas-schaller/dice-contracts';
 import { Journal } from './journal';
 import { AventureStore } from '../aventures/aventure.store';
 import { Aventure } from '../common/aventure.model';
@@ -122,7 +123,7 @@ describe('Journal', () => {
     expect(preparation.request.groups).toEqual([{ faces: 12, quantity: 2, modifier: 0 }, { faces: 6, quantity: 2, modifier: 0 }]);
     http.expectNone(base);
     const contexte = TestBed.inject(ContexteDes);
-    const resultat = {groups: [{faces: 12, values: [5, 6], modifier: 0, total: 11},
+    const resultat: RollResult = {groups: [{faces: 12, values: [5, 6], modifier: 0, total: 11},
       {faces: 6, values: [2, 3], modifier: 0, total: 5}], total: 16};
     contexte.recevoirAction(preparation.id, resultat);
     const enregistrement = http.expectOne(base);

@@ -13,7 +13,10 @@ public interface TestsPersonnages {
     }
 
     record Choix(String valeur, String libelle) {}
-    record Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix, boolean avancee) {
+    record Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix, Boolean avancee) {
+        public Option {
+            avancee = Boolean.TRUE.equals(avancee);
+        }
         public Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix) {
             this(id, libelle, type, defaut, minimum, maximum, choix, false);
         }
