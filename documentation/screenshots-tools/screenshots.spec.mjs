@@ -75,6 +75,51 @@ test('journal, oracle et panneau de dés', async ({ page }) => {
   await capture(page, 'lanceur-des');
 });
 
+test('le résultat du test PJ affiche réellement la face du d20 après enregistrement', async ({ page }) => {
+  const tests = '/api/aventure/brume/journal/personnages/elise/tests';
+  let lancers = 0;
+  let ecritures = 0;
+  await page.route('**' + tests, route => route.fulfill({
+    json: { version: 1, tests: [{ id: 'opaque', libelle: 'Athlétisme', categorie: 'Compétence', options: [] }] },
+  }));
+  await page.route('**' + tests + '/prepare', route => route.fulfill({
+    json: { version: 1, test: 'opaque', groupes: [{ faces: 20, quantity: 1 }] },
+  }));
+  await page.route('**/des/api/v1/rolls', async route => {
+    lancers++;
+    expect(route.request().postDataJSON().groups).toEqual([{ faces: 20, quantity: 1, modifier: 0 }]);
+    await route.fulfill({ json: { groups: [{ faces: 20, values: [17], modifier: 0, total: 17 }], total: 17 } });
+  });
+  await page.route('**/api/aventure/brume/journal', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: journal });
+    ecritures++;
+    const commande = route.request().postDataJSON();
+    expect(commande).toMatchObject({ type: 'ACTION_PJ', personnageId: 'elise', desTest: [[17]] });
+    await route.fulfill({ json: { ...journal, entrees: [...journal.entrees, {
+      id: commande.id, date: '2026-12-15T10:00:00Z', numeroScene: 3, type: 'ACTION_PJ',
+      contenu: 'Élise franchit le mur.', donnees: {},
+    }] } });
+  });
+  await page.goto('/aventure/brume/journal');
+  await page.getByRole('button', { name: 'Action d’un personnage' }).click();
+  await page.locator('select[name="personnage"]').selectOption('elise');
+  await page.locator('textarea[name="action"]').fill('Franchir le mur');
+  await page.locator('select[name="resolution"]').selectOption({ label: 'Résoudre un test avec le système de jeu' });
+  await page.getByRole('button', { name: 'Préparer le lancer de dés' }).click();
+  const panneau = page.locator('#panneau-des');
+  await panneau.getByRole('button', { name: 'Lancer les dés', exact: true }).click();
+  await expect(page.getByText('Élise franchit le mur.', { exact: true })).toBeVisible();
+  const face = panneau.locator('.resultat-personnage dice-face svg');
+  await expect(face).toBeVisible();
+  await expect(face.locator('text')).toHaveText('17');
+  await panneau.getByRole('button', { name: 'Fermer le lanceur' }).click();
+  await page.getByRole('button', { name: 'Lanceur de dés' }).click();
+  await expect(face).toBeVisible();
+  await expect(face.locator('text')).toHaveText('17');
+  expect(lancers).toBe(1);
+  expect(ecritures).toBe(1);
+});
+
 test('personnages, communautés et fiches des deux systèmes', async ({ page }) => {
   await page.goto('/aventure/brume/personnages');
   await expect(page.getByRole('tab', { name: /Non-joueurs/ })).toBeVisible();
