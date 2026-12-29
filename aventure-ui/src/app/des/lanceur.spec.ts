@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { DiceRoller } from '@thomas-schaller/dice-ui';
+import { DiceFace, DiceRoller } from '@thomas-schaller/dice-ui';
 import type { VueJournal } from '../common/journal.model';
 import { ContexteDes } from './contexte-des';
 import { Lanceur } from './lanceur';
@@ -60,9 +60,53 @@ describe('Panneau de dés', () => {
     http.expectNone(moteur); http.expectNone(journal);
     contexte.annulerAction('action');
     expect(contexte.action()?.resultat).toEqual(tirage);
+    fixture.detectChanges();
+    const section = () => host.querySelector('[aria-label="Résultat du test de personnage"]')!;
+    const valeurs = () => fixture.debugElement.queryAll(By.directive(DiceFace))
+      .filter(de => section().contains(de.nativeElement))
+      .map(de => {
+        const face = de.componentInstance as DiceFace;
+        return [face.type(), face.value()];
+      });
+    expect(valeurs()).toEqual([[12, 11], [12, 12], [6, 2], [6, 6]]);
+    expect(section().querySelectorAll('dice-face svg')).toHaveLength(4);
     contexte.terminerAction('action');
     fixture.detectChanges();
     expect(host.textContent).toContain('d12 : 11, 12');
+    expect(valeurs()).toEqual([[12, 11], [12, 12], [6, 2], [6, 6]]);
+  });
+
+  it('affiche le d20 du PJ après la sauvegarde et à la réouverture, sans relancer', async () => {
+    const { http, contexte, page, fixture, host, dice } = ouvrir();
+    contexte.ouvrir(page);
+    const enregistrer = vi.fn(() => contexte.terminerAction('pj'));
+    contexte.preparerAction({ id: 'pj', aventure: 'a', numeroScene: 3, libelle: 'PJ',
+      request: { groups: [{ faces: 20, quantity: 1, modifier: 0 }] },
+      enCours: signal(false), enregistrer });
+    fixture.detectChanges();
+    const lancer = Array.from(host.querySelectorAll('button'))
+      .find(button => button.textContent?.trim() === 'Lancer les dés')!;
+    lancer.click();
+    http.expectOne(moteur).flush({groups: [{faces: 20, values: [17], modifier: 0, total: 17}], total: 17});
+    await vi.waitFor(() => expect(enregistrer).toHaveBeenCalledOnce());
+    fixture.detectChanges();
+    const face = () => host.querySelector('[aria-label="Résultat du test de personnage"] dice-face');
+    expect(face()?.querySelector('svg')?.textContent).toContain('17');
+    host.querySelector<HTMLButtonElement>('aside button')!.click();
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.languette')!.click();
+    fixture.detectChanges();
+    expect(face()?.querySelector('svg')?.textContent).toContain('17');
+    http.expectNone(moteur);
+    http.expectNone(journal);
+    const libre = dice.start();
+    await Promise.resolve();
+    http.expectOne(moteur).flush(resultat);
+    await libre;
+    http.expectOne(journal).flush(page.journal());
+    fixture.detectChanges();
+    expect(face()).toBeNull();
+    expect(enregistrer).toHaveBeenCalledOnce();
   });
 
   it('annule une préparation avant le tirage sans enregistrer', () => {

@@ -4,7 +4,7 @@ import { DICE_ANIMATION, DICE_ROLLER } from '@thomas-schaller/dice-angular';
 import { HttpDiceRollerAdapter } from '@thomas-schaller/dice-adapter-http';
 import { NoOpDiceAnimationAdapter } from '@thomas-schaller/dice-animation';
 import type { DiceRollerPort, RollRequest, RollResult } from '@thomas-schaller/dice-contracts';
-import { DiceRoller } from '@thomas-schaller/dice-ui';
+import { DiceFace, DiceRoller } from '@thomas-schaller/dice-ui';
 import { AventureService } from '../aventures/aventure.service';
 import { ContexteDes } from './contexte-des';
 
@@ -86,7 +86,7 @@ export class LancerCarnet implements DiceRollerPort {
 @Component({
   selector: 'app-lanceur',
   host: { '[class.ouvert]': 'ouvert()' },
-  imports: [DiceRoller],
+  imports: [DiceFace, DiceRoller],
   providers: [
     LancerCarnet,
     { provide: DICE_ROLLER, useExisting: LancerCarnet },
@@ -114,7 +114,6 @@ export class Lanceur {
   }
 
   afficher(ouvert: boolean, focus: HTMLButtonElement) {
-    if (!ouvert) this.contexte.dernierResultat.set(null);
     this.ouvert.set(ouvert);
     this.vue.detectChanges();
     focus.focus();

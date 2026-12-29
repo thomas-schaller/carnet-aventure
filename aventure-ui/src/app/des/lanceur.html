@@ -37,13 +37,8 @@
           <li>{{ groupe.quantity }}d{{ groupe.faces }}</li>
         }
       </ul>
-      @if (preparation.resultat; as resultat) {
-        <div role="status">
-          @for (groupe of resultat.groups; track $index) {
-            <p>d{{ groupe.faces }} : {{ groupe.values.join(', ') }}</p>
-          }
-          @if (preparation.enCours()) { <p>Enregistrement…</p> }
-        </div>
+      @if (preparation.resultat) {
+        @if (preparation.enCours()) { <p role="status">Enregistrement…</p> }
         <button type="button" class="rounded border border-theme p-2" [disabled]="preparation.enCours()"
           (click)="contexte.reessayerAction()">Réessayer l’enregistrement</button>
       } @else {
@@ -54,11 +49,18 @@
       }
     </section>
   }
-  @if (!action() && contexte.dernierResultat(); as resultat) {
-    <section aria-label="Dernier test de personnage" role="status">
-      <strong>Dernier test de personnage</strong>
+  @if (action()?.resultat ?? contexte.dernierResultat(); as resultat) {
+    <section class="resultat-personnage" aria-label="Résultat du test de personnage" role="status">
+      <strong>{{ action() ? 'Résultat du test' : 'Dernier test de personnage' }}</strong>
       @for (groupe of resultat.groups; track $index) {
         <p>d{{ groupe.faces }} : {{ groupe.values.join(', ') }}</p>
+        <ul class="des-personnage" aria-hidden="true">
+          @for (valeur of groupe.values; track $index) {
+            <li [class.percentile]="groupe.faces === 100">
+              <dice-face [type]="groupe.faces" [value]="valeur" [decorative]="true" />
+            </li>
+          }
+        </ul>
       }
     </section>
   }
