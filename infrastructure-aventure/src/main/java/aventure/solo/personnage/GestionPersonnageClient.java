@@ -29,6 +29,7 @@ public class GestionPersonnageClient implements ConsultationFiches, TestsPersonn
                     "/api/v1/character-creations/" + reference.id() + "/tests" + suffixe,
                     corps == null ? null : json.valueToTree(corps)).corps(), type);
         } catch (ErreurGestionPersonnage ex) {
+            if (ex.getStatut() == 409) throw new TestsPersonnages.CataloguePerime();
             if (ex.getStatut() >= 400 && ex.getStatut() < 500)
                 throw new IllegalArgumentException("Le gestionnaire a refusé le test : vérifiez la fiche et les options, puis rechargez le catalogue.", ex);
             throw new IllegalStateException("Le gestionnaire de personnages est indisponible.", ex);

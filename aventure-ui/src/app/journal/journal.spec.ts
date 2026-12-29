@@ -6,6 +6,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ContexteDes } from '../des/contexte-des';
+import type { RollResult } from '@thomas-schaller/dice-contracts';
 import { Journal } from './journal';
 import { AventureStore } from '../aventures/aventure.store';
 import { Aventure } from '../common/aventure.model';
@@ -121,6 +122,16 @@ describe('Journal', () => {
     expect(preparation.automatique).toBe(true);
     expect(preparation.request.groups).toEqual([{ faces: 12, quantity: 2, modifier: 0 }, { faces: 6, quantity: 2, modifier: 0 }]);
     http.expectNone(base);
+    const contexte = TestBed.inject(ContexteDes);
+    const resultat: RollResult = {groups: [{faces: 12, values: [5, 6], modifier: 0, total: 11},
+      {faces: 6, values: [2, 3], modifier: 0, total: 5}], total: 16};
+    contexte.recevoirAction(preparation.id, resultat);
+    const enregistrement = http.expectOne(base);
+    expect(enregistrement.request.body).toMatchObject({personnageId: 'pnj', choix: demande,
+      desTest: [[5, 6], [2, 3]], id: preparation.id});
+    enregistrement.flush(vue());
+    contexte.recevoirAction(preparation.id, resultat);
+    http.expectNone(base);
   });
   it('renders the shared form and disables mechanical actions without an external sheet', async () => {
     const fixture = await ouvrir(); const c = fixture.componentInstance;
@@ -133,6 +144,91 @@ describe('Journal', () => {
     expect(fixture.nativeElement.querySelector('app-formulaire-test-personnage')).toBeNull();
     http.expectNone(base + '/personnages/pnj/tests');
   });
+  it('loads the catalogue automatically and only offers retry after a load failure', async () => {
+    const fixture = await ouvrir();
+    const c = fixture.componentInstance;
+    const bouton = (libelle: string) => Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button')
+    ).find(b => b.textContent?.trim() === libelle);
+    c.onglet.set('ACTION_PJ');
+    c.personnageId = 'pj'; c.choisirPersonnage(); c.choisirResolution(true);
+    const chargement = http.expectOne(base + '/personnages/pj/tests');
+    fixture.detectChanges();
+    expect(bouton('Réessayer')).toBeUndefined();
+    expect(bouton('Actualiser les tests')).toBeUndefined();
+    chargement.flush(null, {status: 503, statusText: 'Indisponible'});
+    await fixture.whenStable();
+    expect(bouton('Réessayer')).toBeTruthy();
+    bouton('Réessayer')!.click();
+    http.expectOne(base + '/personnages/pj/tests').flush(catalogue);
+    await fixture.whenStable();
+    expect(bouton('Réessayer')).toBeUndefined();
+    expect(bouton('Actualiser les tests')).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('app-formulaire-test-personnage')).toBeTruthy();
+  });
+
+  it('reloads a stale test catalogue before a new preparation', async () => {
+    const fixture = await ouvrir();
+    const c = fixture.componentInstance;
+    c.personnageId = 'pj'; c.choisirPersonnage(); c.choisirResolution(true);
+    http.expectOne(base + '/personnages/pj/tests').flush(catalogue);
+    c.action = 'Grimper'; c.preparerJet(demande);
+    http.expectOne(base + '/personnages/pj/tests/prepare').flush(null, {status: 409, statusText: 'Conflict'});
+    http.expectOne(base + '/personnages/pj/tests').flush({...catalogue, version: 13});
+    expect(c.catalogue()?.version).toBe(13);
+    expect(c.action).toBe('Grimper');
+    expect(TestBed.inject(ContexteDes).action()).toBeNull();
+    http.expectNone(base);
+  });
+
+  it('uses the shared advanced options and preserves the form when a player cancels before rolling', async () => {
+    const fixture = await ouvrir();
+    const c = fixture.componentInstance;
+    c.onglet.set('ACTION_PJ');
+    c.personnageId = 'pj'; c.choisirPersonnage(); c.action = 'Grimper'; c.choisirResolution(true);
+    http.expectOne(base + '/personnages/pj/tests').flush({
+      version: 12, tests: [{...catalogue.tests[0], options: [
+        {id: 'difficulte', libelle: 'Difficulté', type: 'integer', defaut: '15', choix: [
+          {valeur: '15', libelle: 'Moyenne'}, {valeur: '20', libelle: 'Difficile'},
+        ]},
+        {id: 'modificateur', libelle: 'Bonus ou malus supplémentaire', type: 'integer', defaut: '0',
+          choix: [], avancee: true},
+      ]}],
+    });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const formulaire = element.querySelector<HTMLElement>('app-formulaire-test-personnage')!;
+    const select = formulaire.querySelector<HTMLSelectElement>('select')!;
+    const details = formulaire.querySelector<HTMLDetailsElement>('details')!;
+    expect(select.value).toBe('15');
+    expect(details.open).toBe(false);
+    select.value = '20'; select.dispatchEvent(new Event('change'));
+    details.open = true;
+    const bonus = details.querySelector<HTMLInputElement>('input')!;
+    bonus.value = '2'; bonus.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    const soumettre = () => formulaire.querySelector('form')!.dispatchEvent(new Event('submit', {cancelable: true}));
+    soumettre();
+    const preparation = http.expectOne(base + '/personnages/pj/tests/prepare');
+    expect(preparation.request.body.options).toEqual({difficulte: '20', modificateur: '2'});
+    preparation.flush({version: 12, test: 'test-opaque', groupes: [{faces: 20, quantity: 1}]});
+    await fixture.whenStable();
+    const annuler = Array.from(element.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Annuler la préparation');
+    expect(annuler).toBeTruthy();
+    annuler!.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(ContexteDes).action()).toBeNull();
+    expect(c.action).toBe('Grimper');
+    expect(element.querySelector('app-formulaire-test-personnage')).toBe(formulaire);
+    expect(select.value).toBe('20');
+    expect(bonus.value).toBe('2');
+    http.expectNone(base);
+    soumettre();
+    const nouvellePreparation = http.expectOne(base + '/personnages/pj/tests/prepare');
+    expect(nouvellePreparation.request.body).toEqual(preparation.request.body);
+    nouvellePreparation.flush({version: 12, test: 'test-opaque', groupes: [{faces: 20, quantity: 1}]});
+  });
+
   it('keeps edited summaries on failure, creates the scene and lets the user read its archived entries', async () => {
     const historique = [entree('NOTE', 'Le départ')];
     const fixture = await ouvrir(vue(historique)); const c = fixture.componentInstance;

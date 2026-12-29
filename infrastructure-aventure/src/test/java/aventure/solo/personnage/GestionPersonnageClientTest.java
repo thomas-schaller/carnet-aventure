@@ -69,6 +69,38 @@ class GestionPersonnageClientTest {
     }
 
     @Test
+    void preservesCatalogueOptionPresentationMetadata() throws Exception {
+        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
+                reponse(200, """
+                        {"version":12,"tests":[{"id":"opaque","libelle":"Test","categorie":"Compétence","options":[
+                          {"id":"difficulte","libelle":"Difficulté","type":"integer","defaut":"15","minimum":0,"maximum":null,
+                           "choix":[{"valeur":"15","libelle":"Moyenne"}]},
+                          {"id":"modificateur","libelle":"Bonus ou malus supplémentaire","type":"integer","defaut":"0",
+                           "minimum":null,"maximum":null,"choix":[],"avancee":true}
+                        ]}]}
+                        """));
+        var catalogue = client.catalogue(reference);
+        var options = catalogue.tests().getFirst().options();
+        assertFalse(options.getFirst().avancee());
+        assertEquals("15", options.getFirst().defaut());
+        assertEquals("15", options.getFirst().choix().getFirst().valeur());
+        assertTrue(options.getLast().avancee());
+        var json = JsonMapper.builder().build().readTree(JsonMapper.builder().build().writeValueAsString(catalogue));
+        assertTrue(json.path("tests").get(0).path("options").get(1).path("avancee").asBoolean());
+    }
+
+    @Test
+    void distinguishesRemoteCatalogueVersionConflictsFromInvalidOptions() throws Exception {
+        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        var demande = new aventure.solo.port.TestsPersonnages.Demande(12, "opaque", java.util.Map.of());
+        when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
+                reponse(409, "{}"), reponse(400, "{}"));
+        assertThrows(aventure.solo.port.TestsPersonnages.CataloguePerime.class, () -> client.preparer(reference, demande));
+        assertThrows(IllegalArgumentException.class, () -> client.preparer(reference, demande));
+    }
+
+    @Test
     void preservesRemoteErrorsAndSignalsNetworkFailures() throws Exception {
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(reponse(409, "{\"detail\":\"Version périmée\"}"));
         var erreur = assertThrows(ErreurGestionPersonnage.class, () -> client.appeler("http://fiches", "PUT", "/api/v1/character-creations/123/identity", null));
