@@ -77,6 +77,7 @@ test('journal, oracle et panneau de dés', async ({ page }) => {
 
 test('le résultat du test PJ affiche réellement la face du d20 après enregistrement', async ({ page }) => {
   const tests = '/api/aventure/brume/journal/personnages/elise/tests';
+  page.setDefaultTimeout(10000);
   let lancers = 0;
   let ecritures = 0;
   await page.route('**' + tests, route => route.fulfill({
@@ -101,13 +102,18 @@ test('le résultat du test PJ affiche réellement la face du d20 après enregist
     }] } });
   });
   await page.goto('/aventure/brume/journal');
+  console.log('Test PJ : journal chargé');
   await page.getByRole('button', { name: 'Action d’un personnage' }).click();
+  console.log('Test PJ : onglet action ouvert');
   await page.locator('select[name="personnage"]').selectOption('elise');
   await page.locator('textarea[name="action"]').fill('Franchir le mur');
   await page.locator('select[name="resolution"]').selectOption({ label: 'Résoudre un test avec le système de jeu' });
+  console.log('Test PJ : personnage et résolution sélectionnés');
   await page.getByRole('button', { name: 'Préparer le lancer de dés' }).click();
+  console.log('Test PJ : préparation demandée');
   const panneau = page.locator('#panneau-des');
   await panneau.getByRole('button', { name: 'Lancer les dés', exact: true }).click();
+  console.log('Test PJ : lancer demandé');
   await expect(page.getByText('Élise franchit le mur.', { exact: true })).toBeVisible();
   const face = panneau.locator('.resultat-personnage dice-face svg');
   await expect(face).toBeVisible();
