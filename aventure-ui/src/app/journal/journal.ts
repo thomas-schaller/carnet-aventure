@@ -1,5 +1,10 @@
 import type { CatalogueTestsPersonnage, DemandeTestPersonnage } from '@thomas-schaller/personnage-core';
 import { FormulaireTestPersonnage } from '@thomas-schaller/personnage-ui';
+import { PassagesEditor } from '../narration/passages-editor';
+import { PassageNarratif } from '../common/passage-narratif.model';
+import { resumesJournal } from '../narration/resumes-journal';
+import { PassageForm } from '../narration/passage-form';
+import { PassageVue } from '../narration/passage-vue';
 import { ContexteDes } from '../des/contexte-des';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -18,7 +23,7 @@ import { CommandeJournal, ContexteMots, ChoixTablesMots, TypeEntreeJournal, VueJ
 
 @Component({
   selector: 'app-journal',
-  imports: [DatePipe, FormsModule, QuillModule, MotsOracle, FormulaireTestPersonnage],
+  imports: [DatePipe, FormsModule, QuillModule, MotsOracle, FormulaireTestPersonnage, PassageForm, PassageVue, PassagesEditor],
   templateUrl: './journal.html',
   styles: [`
         :host {
@@ -62,6 +67,15 @@ export class Journal {
   onglet = signal<TypeEntreeJournal>('NOTE');
   archive = signal<number | null>(null);
   apercu = signal(false);
+  recitScene: PassageNarratif[] = [];
+  raisonCreation(): string {
+    if (this.saving()) return "Enregistrement en cours…";
+    if (this.actionPreparee()) return "Terminez ou annulez le lancer de dés préparé.";
+    if (!this.titreScene.trim()) return "Renseignez le titre de la scène.";
+    if (!this.maitrise) return "Choisissez le degré de maîtrise par les PJ ci-dessus pour créer la scène.";
+    if (this.recitScene.some(p => !p.texte.trim())) return "Un passage du récit est vide : complétez-le ou retirez-le.";
+    return "";
+  }
   titreScene = '';
   resumeScene = '';
   maitrise: MaitriseScene | null = null;
@@ -70,6 +84,8 @@ export class Journal {
       .map(e => [e.donnees['contexte'], e.contenu])));
   chaosApres = () => this.maitrise && this.journal() ? Math.max(1, Math.min(9, this.journal()!.chaos + (this.maitrise === 'MAITRISEE' ? -1 : 1))) : null;
   readonly bornesDes = bornesDes;
+  versionNarration = signal(0);
+  passagesScene = computed(() => (this.journal()?.entrees ?? []).filter(e => e.numeroScene === this.journal()?.numeroScene && e.passage).map(e => e.passage!));
   note = ''; question = ''; probabilite = 'EVEN';
   personnageId = ''; action = ''; resolution = false; formuleAction = ''; scenePrevue = '';
   catalogue = signal<CatalogueTestsPersonnage | null>(null);
@@ -80,11 +96,12 @@ export class Journal {
   readonly outils: { type: TypeEntreeJournal; label: string }[] = [
     { type: 'NOTE', label: 'Écrire un événement' }, { type: 'ORACLE', label: 'Question à l’oracle' },
     { type: 'MOTS', label: 'Mots de l’oracle' },
+    { type: 'DIALOGUE', label: 'Dialogue ou description' },
     { type: 'ACTION_PJ', label: 'Action d’un personnage' },
   ];
   readonly probabilites = [ ['IMPOSSIBLE', 'Impossible'], ['VERY_UNLIKELY', 'Très improbable'], ['UNLIKELY', 'Improbable'],
     ['EVEN', 'Une chance sur deux'], ['LIKELY', 'Probable'], ['VERY_LIKELY', 'Très probable'], ['CERTAIN', 'Certain'] ];
-  readonly libelles: Record<TypeEntreeJournal, string> = { NOTE: 'Événement', ORACLE: 'Oracle', DES: 'Dés',
+  readonly libelles: Record<TypeEntreeJournal, string> = { DIALOGUE: 'Dialogue', DESCRIPTION: 'Description', NOTE: 'Événement', ORACLE: 'Oracle', DES: 'Dés',
     ACTION_PJ: 'Action de personnage', EVENEMENT_ALEATOIRE: 'Événement aléatoire', TEST_SCENE: 'Test de scène', CREATION_SCENE: 'Création de scène', MOTS: 'Mots de l’oracle' };
   personnages = computed(() => (this.store.selectedAventure()?.personnages ?? []).filter(p => !!p.id));
   personnage = computed(() => this.personnages().find(p => p.id === this.selectionJoueur()));
@@ -158,6 +175,10 @@ export class Journal {
     this.envoyer(base as Omit<CommandeJournal, 'id' | 'numeroScene'>);
   }
 
+  enregistrerPassage(passage: import('../common/passage-narratif.model').PassageNarratif) {
+    this.envoyer({ type: passage.type, passage });
+  }
+
   preparerJet(demande: DemandeTestPersonnage) {
     const vue = this.journal();
     const personnage = this.personnage();
@@ -216,12 +237,17 @@ export class Journal {
     if (commande.type === 'TEST_SCENE' ? this.testEffectue()
         : !this.testEffectue() && !(mots && commande.contexteMots === 'INITIALISATION')) return;
     const corps = { ...commande, numeroScene: vue.numeroScene };
-    const id = preparationId ?? this.identifiant(JSON.stringify(corps));
+    // Le serveur fixe l’identité du passage et son nom ; ces champs ne créent pas une nouvelle tentative.
+    const empreinte = commande.passage
+      ? { ...corps, passage: { ...commande.passage, id: null, nom: null } }
+      : corps;
+    const id = preparationId ?? this.identifiant(JSON.stringify(empreinte));
     this.saving.set(true); this.erreur.set('');
     this.service.ajouterJournal(this.id, { ...corps, id }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: resultat => {
         this.journal.set(resultat); this.saving.set(false); this.tentative = null;
         if (commande.type === 'NOTE') this.note = '';
+        if (commande.passage) this.versionNarration.update(v => v + 1);
         if (commande.type === 'ORACLE') this.question = '';
         if (commande.type === 'ACTION_PJ') this.action = '';
         if (preparationId) this.contexteDes.terminerAction(preparationId);
@@ -231,7 +257,14 @@ export class Journal {
             if (commande.contexteMots === 'CREATION_SCENE') {
               const texte = entree.contenu.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
                 .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
-              this.resumeScene = (this.resumeScene ?? '') + '<p>' + texte + '</p>';
+              if (this.recitScene.length) {
+                const dernier = this.recitScene.at(-1)!;
+                this.recitScene = dernier.texteLibre
+                  ? this.recitScene.map((p, i) => i === this.recitScene.length - 1 ? { ...p, texte: p.texte + (p.texteRiche ? '<p>' + texte + '</p>' : '\n\n' + entree.contenu) } : p)
+                  : [...this.recitScene, { id: entree.id, type: 'DESCRIPTION', texteLibre: true, texte: entree.contenu }];
+              } else {
+                this.resumeScene = (this.resumeScene ?? '') + '<p>' + texte + '</p>';
+              }
             }
           }
         }
@@ -249,13 +282,15 @@ export class Journal {
     if (!this.journal() || this.saving() || this.actionPreparee() || !this.testEffectue() || this.archive() !== null) return;
     this.maitrise = null;
     this.titreScene = 'Scène ' + this.journal()!.numeroScene;
-    this.resumeScene = this.journal()!.resume;
+    const entrees = this.journal()!.entrees.filter(e => e.numeroScene === this.journal()!.numeroScene);
+    this.recitScene = entrees.some(e => e.passage) ? resumesJournal(entrees) : [];
+    this.resumeScene = this.recitScene.length ? '' : this.journal()!.resume;
     this.apercu.set(true); this.erreur.set('');
   }
   creerScene() {
     const vue = this.journal();
     if (!vue || this.saving() || this.actionPreparee() || this.archive() !== null || !this.testEffectue() || !this.titreScene.trim() || !this.maitrise) return;
-    const corps = { numeroScene: vue.numeroScene, titre: this.titreScene.trim(), description: this.resumeScene ?? '', maitrise: this.maitrise };
+    const corps = { numeroScene: vue.numeroScene, titre: this.titreScene.trim(), description: this.resumeScene ?? '', maitrise: this.maitrise, passages: this.recitScene };
     const id = this.identifiant('scene:' + JSON.stringify(corps));
     this.saving.set(true); this.erreur.set('');
     this.service.creerSceneJournal(this.id, { ...corps, id }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

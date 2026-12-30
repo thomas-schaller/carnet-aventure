@@ -7,6 +7,7 @@ export interface CadrageImage {
 }
 
 export interface Personnage {
+    couleur?: string | null;
     id?: string;
     ponderation?: number;
     image?: string | null;

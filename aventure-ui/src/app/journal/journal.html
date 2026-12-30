@@ -47,10 +47,13 @@
             }
           }
           <fieldset [disabled]="saving() || chargement() || actionPreparee()" class="min-w-0">
+            <app-passage-form [aventureId]="id" (personnageCree)="store.integrerPersonnage(id, $event)" [hidden]="onglet() !== 'DIALOGUE'" [personnages]="personnages()"
+              [disabled]="saving() || chargement() || actionPreparee()" [resetVersion]="versionNarration()"
+              (passageAjoute)="enregistrerPassage($event)" />
             @switch (onglet()) {
               @case ('NOTE') {
                 <form (ngSubmit)="enregistrer('NOTE')" class="flex flex-col gap-3">
-                  <label>Événement ou récit<textarea class="champ" name="note" [(ngModel)]="note" rows="5" maxlength="10000" required></textarea></label>
+                  <label>Événement ou récit<textarea class="champ" name="note" [(ngModel)]="note" rows="12" maxlength="10000" required></textarea></label>
                   <div><button class="bouton principal" [disabled]="!note.trim()">Enregistrer l’événement</button></div>
                 </form>
               }
@@ -118,24 +121,38 @@
       } @else {
         <section class="flex flex-col gap-4 rounded-xl border border-theme p-4" aria-labelledby="resume-titre">
           <h3 id="resume-titre" class="text-xl font-semibold">Relire et créer la scène {{ vue.numeroScene }}</h3>
-          <p>Le résumé reprend les événements de cette scène. Vous pouvez le réécrire ; l’historique original sera conservé.</p>
+          <p>Chaque groupe de textes consécutifs est regroupé en un résumé éditable. Les dialogues et descriptions restent à leur place ; l’historique original est conservé.</p>
           <label>Titre<input class="champ" [(ngModel)]="titreScene" maxlength="255" [disabled]="saving()"></label>
-          <label>Degré de maîtrise par les PJ
-            <select class="champ" [(ngModel)]="maitrise" [disabled]="saving()" required>
-              <option [ngValue]="null">Choisir le degré de maîtrise</option>
-              <option value="MAITRISEE">Situation plutôt maîtrisée — chaos −1</option>
-              <option value="HORS_CONTROLE">Situation plutôt hors contrôle — chaos +1</option>
-            </select>
-          </label>
-          @if (chaosApres() !== null) { <p role="status">Chaos : {{ vue.chaos }} → {{ chaosApres() }} (limites : 1 à 9). Appliqué à la création de la scène.</p> }
           <app-mots-oracle [disabled]="saving()" [mots]="motsGeneres().CREATION_SCENE ?? ''"
             (generer)="genererMots($event, 'CREATION_SCENE')" />
-          <label id="resume-label">Résumé de la scène</label>
-          <quill-editor [(ngModel)]="resumeScene" [readOnly]="saving()" aria-labelledby="resume-label" [styles]="{ minHeight: '240px' }" />
-          <div class="flex flex-wrap gap-3">
-            <button type="button" class="bouton principal" [disabled]="saving() || !titreScene.trim() || !maitrise" (click)="creerScene()">Créer la scène</button>
-            <button type="button" class="bouton" [disabled]="saving()" (click)="apercu.set(false)">Revenir au journal</button>
-          </div>
+          <details [open]="!recitScene.length">
+            <summary>{{ recitScene.length ? 'Introduction facultative' : 'Résumé de la scène' }}</summary>
+            <label id="resume-label">{{ recitScene.length ? 'Introduction' : 'Résumé' }}</label>
+            <quill-editor [(ngModel)]="resumeScene" [readOnly]="saving()" aria-labelledby="resume-label" [styles]="{ minHeight: '420px' }" />
+          </details>
+          <app-passages-editor [aventureId]="id" (personnageCree)="store.integrerPersonnage(id, $event)" [passages]="recitScene" (passagesChange)="recitScene = $event" [personnages]="personnages()" [disabled]="saving()" />
+          <section class="rounded-xl border border-theme bg-surface p-4" aria-label="Validation de la scène">
+            <h4 class="mb-3 font-semibold">Avant de créer la scène</h4>
+            @if (raisonCreation()) {
+              @if (saving()) {
+                <p id="creation-indisponible" role="status" class="mb-3">{{ raisonCreation() }}</p>
+              } @else {
+                <p id="creation-indisponible" role="alert" class="mb-3 rounded-lg border border-error bg-error p-3 font-semibold text-error">{{ raisonCreation() }}</p>
+              }
+            }
+            <div class="flex flex-wrap items-end gap-3">
+              <label class="min-w-0 flex-1 basis-72">Degré de maîtrise par les PJ — obligatoire
+                <select class="champ" [(ngModel)]="maitrise" [disabled]="saving()" required>
+                  <option [ngValue]="null">Choisir le degré de maîtrise</option>
+                  <option value="MAITRISEE">Situation plutôt maîtrisée — chaos −1</option>
+                  <option value="HORS_CONTROLE">Situation plutôt hors contrôle — chaos +1</option>
+                </select>
+              </label>
+              <button type="button" class="bouton principal" [disabled]="!!raisonCreation()" [attr.aria-describedby]="raisonCreation() ? 'creation-indisponible' : null" (click)="creerScene()">Créer la scène</button>
+              <button type="button" class="bouton" [disabled]="saving()" (click)="apercu.set(false)">Revenir au journal</button>
+            </div>
+            @if (chaosApres() !== null) { <p role="status" class="mt-3">Chaos : {{ vue.chaos }} → {{ chaosApres() }} (limites : 1 à 9). Appliqué à la création de la scène.</p> }
+          </section>
         </section>
       }
     }
@@ -149,7 +166,11 @@
               <time [attr.datetime]="entree.date">{{ entree.date | date:'dd/MM/yyyy HH:mm:ss' }}</time>
               <span>Scène {{ entree.numeroScene }}</span>
             </div>
-            <p class="whitespace-pre-wrap break-words text-on-surface">{{ entree.contenu }}</p>
+            @if (entree.passage; as passage) {
+              <app-passage-vue [passage]="passage" [personnages]="personnages()" />
+            } @else {
+              <p class="whitespace-pre-wrap break-words text-on-surface">{{ entree.contenu }}</p>
+            }
           </li>
         } @empty { <li class="py-6 text-muted">Aucun événement enregistré pour cette scène.</li> }
       </ol>

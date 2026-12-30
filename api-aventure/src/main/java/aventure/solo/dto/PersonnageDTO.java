@@ -10,6 +10,7 @@ import java.util.UUID;
 public class PersonnageDTO {
     private int ponderation = 1;
 
+    private String couleur;
     private UUID id;
     private String image;
     private aventure.solo.value.CadrageImage imageCadrage;

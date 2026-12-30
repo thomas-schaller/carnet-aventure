@@ -110,11 +110,11 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
                     @if (groupe.id === 'joueurs' && !aventure.systemeJeu) { <p>Choisissez d'abord le système de jeu de l'aventure.</p> }
                     @if (groupe.id === 'non-joueurs') {
                       <h3 class="text-xl">Ajouter un personnage</h3>
-                      <p>Indiquez son nom et, si vous le souhaitez, une description. Le personnage commence non-joueur : ajoutez-lui une fiche pour activer ensuite la case « Personnage joueur ».</p>
+                      <p>Le nom peut rester vide : le personnage sera « Inconnu ». Vous pourrez le nommer plus tard. Ajoutez une description pour le reconnaître. Le personnage commence non-joueur : ajoutez-lui une fiche pour activer ensuite la case « Personnage joueur ».</p>
                       <form aria-label="Créer un personnage" (submit)="$event.preventDefault(); ajouter()" class="flex flex-wrap gap-3">
                         <mat-form-field><mat-label>Nom du personnage</mat-label><input matInput [formControl]="nom" /></mat-form-field>
                         <mat-form-field><mat-label>Description</mat-label><textarea matInput [formControl]="description"></textarea></mat-form-field>
-                        <button type="submit" matButton="filled" [disabled]="saving() || !nom.value.trim()">Ajouter un personnage</button>
+                        <button type="submit" matButton="filled" [disabled]="saving()">Ajouter un personnage</button>
                       </form>
                     }
                     @if (groupe.id === 'non-joueurs') {
@@ -334,9 +334,9 @@ export class Personnages {
 
   ajouter() {
     const aventure = this.store.selectedAventure();
-    if (!aventure || !this.nom.value.trim() || this.saving()) return;
+    if (!aventure || this.saving()) return;
     this.executer(this.service.addPersonnage(aventure.id, {
-      name: this.nom.value.trim(), description: this.description.value, historique: '', inventaire: [], estJoueur: false,
+      name: this.nom.value.trim() || 'Inconnu', description: this.description.value, historique: '', inventaire: [], estJoueur: false,
     }), () => { this.nom.reset(); this.description.reset(); this.ongletActif.set(1); });
   }
 

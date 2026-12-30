@@ -19,16 +19,26 @@ public class JournalUseCase {
     public record Commande(UUID id, int numeroScene, EntreeJournal.Type type, String contenu,
                            String formule, Odds probabilite, UUID personnageId, Boolean resolution,
                            TestsPersonnages.Demande choix, String tableMots, ContexteMots contexteMots, String secondeTableMots,
-                           List<List<Integer>> desTest, UUID ficheId) {
+                           List<List<Integer>> desTest, UUID ficheId, PassageNarratif passage) {
+        public Commande(UUID id, int numeroScene, EntreeJournal.Type type, String contenu, String formule,
+                        Odds probabilite, UUID personnageId, Boolean resolution, TestsPersonnages.Demande choix,
+                        String tableMots, ContexteMots contexteMots, String secondeTableMots, List<List<Integer>> desTest, UUID ficheId) {
+            this(id, numeroScene, type, contenu, formule, probabilite, personnageId, resolution, choix,
+                    tableMots, contexteMots, secondeTableMots, desTest, ficheId, null);
+        }
         public Commande(UUID id, int numeroScene, EntreeJournal.Type type, String contenu, String formule,
                         Odds probabilite, UUID personnageId, Boolean resolution, TestsPersonnages.Demande choix,
                         String tableMots, ContexteMots contexteMots, String secondeTableMots) {
             this(id, numeroScene, type, contenu, formule, probabilite, personnageId, resolution, choix,
-                    tableMots, contexteMots, secondeTableMots, null, null);
+                    tableMots, contexteMots, secondeTableMots, null, null, null);
         }
         public Commande { resolution = Boolean.TRUE.equals(resolution); }
     }
-    public record CreationScene(UUID id, int numeroScene, String titre, String description, MaitriseScene maitrise) { }
+    public record CreationScene(UUID id, int numeroScene, String titre, String description, MaitriseScene maitrise, List<PassageNarratif> passages) {
+        public CreationScene(UUID id, int numeroScene, String titre, String description, MaitriseScene maitrise) {
+            this(id, numeroScene, titre, description, maitrise, null);
+        }
+    }
     private final AventureRepository repository;
     private final FateOracle oracle;
     private final RandomEventGenerator evenements;
@@ -71,6 +81,7 @@ public class JournalUseCase {
             throw new IllegalArgumentException("Dés réservés aux tests de personnage.");
         var details = new LinkedHashMap<String, String>();
         String contenu;
+        PassageNarratif passage = null;
         RandomEvent evenement = null;
         switch (commande.type()) {
             case MOTS -> {
@@ -82,6 +93,15 @@ public class JournalUseCase {
                 details.put("contexte", commande.contexteMots().name()); details.put("urlGenerateur", paire.url());
                 details.put("mot1", paire.mot1()); details.put("mot2", paire.mot2());
                 contenu = "Mots de l’oracle (" + paire.table1() + " / " + paire.table2() + ") : " + paire.mot1() + " — " + paire.mot2();
+            }
+            case DIALOGUE, DESCRIPTION -> {
+                var saisie = commande.passage();
+                if (saisie == null || !saisie.type().name().equals(commande.type().name()))
+                    throw new IllegalArgumentException("Le passage doit correspondre au type d’entrée.");
+                passage = new PassageNarratif(commande.id(), saisie.type(), saisie.texte(), saisie.personnageId(), null, saisie.image(), saisie.texteLibre(), saisie.texteRiche())
+                        .identifier(aventure.getPersonnages(), List.of());
+                contenu = passage.type() == PassageNarratif.Type.DIALOGUE
+                        ? passage.nom() + " : « - " + passage.texte() + " »" : passage.texte();
             }
             case NOTE -> contenu = texte(commande.contenu());
             case DES -> {
@@ -153,7 +173,7 @@ public class JournalUseCase {
         }
         // Préparer tous les résultats avant de modifier l’agrégat : une erreur de génération ne laisse pas de demi-opération.
         var entrees = new ArrayList<EntreeJournal>();
-        entrees.add(new EntreeJournal(commande.id(), horloge.instant(), commande.numeroScene(), commande.type(), contenu, details));
+        entrees.add(new EntreeJournal(commande.id(), horloge.instant(), commande.numeroScene(), commande.type(), contenu, details, passage));
         if (evenement != null) {
             var liees = new LinkedHashMap<>(detailsEvenement(evenement)); liees.put("origineId", commande.id().toString());
             entrees.add(new EntreeJournal(UUID.nameUUIDFromBytes((commande.id() + ":evenement").getBytes(java.nio.charset.StandardCharsets.UTF_8)),
@@ -239,6 +259,12 @@ public class JournalUseCase {
                 + " ; chaos " + chaosAvant + " → " + chaosApres,
                 Map.of("maitrise", creation.maitrise().name(), "chaosAvant", "" + chaosAvant, "chaosApres", "" + chaosApres)));
         var scene = new Scene(titre, creation.description()); scene.setMaitrise(creation.maitrise());
+        var originaux = aventure.getJournal().stream().filter(e -> e.numeroScene() == creation.numeroScene()
+                && e.type() != EntreeJournal.Type.CREATION_SCENE).map(e -> e.passage() != null ? e.passage()
+                : new PassageNarratif(e.id(), PassageNarratif.Type.DESCRIPTION, e.contenu(), null, null, null, true)).toList();
+        scene.setPassages(creation.passages() == null
+                ? aventure.getJournal().stream().filter(e -> e.numeroScene() == creation.numeroScene()).map(EntreeJournal::passage).filter(Objects::nonNull).toList()
+                : PassageNarratif.preparer(creation.passages(), aventure.getPersonnages(), originaux));
         aventure.creerScene(scene);
         repository.save(aventure);
         return vue(aventure);
@@ -274,7 +300,7 @@ public class JournalUseCase {
     }
     private static Vue vue(Aventure aventure) {
         int numero = aventure.getNumeroSceneEnPreparation();
-        String resume = aventure.getJournal().stream().filter(e -> e.numeroScene() == numero)
+        String resume = aventure.getJournal().stream().filter(e -> e.numeroScene() == numero && e.passage() == null)
                 .map(e -> "<p>" + echapper(e.contenu()).replace("\n", "<br>") + "</p>")
                 .collect(java.util.stream.Collectors.joining("\n"));
         return new Vue(numero, aventure.getChaosFactor(), aventure.getJournal(), resume);

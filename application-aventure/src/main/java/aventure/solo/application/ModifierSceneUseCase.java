@@ -2,6 +2,7 @@ package aventure.solo.application;
 
 import aventure.solo.model.Aventure;
 import aventure.solo.model.Scene;
+import aventure.solo.model.PassageNarratif;
 import aventure.solo.port.AventureRepository;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -24,6 +25,7 @@ public class ModifierSceneUseCase {
         if (scene.getMaitrise() != null && scene.getChaosAvant() != null && scene.getChaosApres() != null) {
             modification.setBilan(scene.getMaitrise(), scene.getChaosAvant(), scene.getChaosApres());
         }
+        modification.setPassages(PassageNarratif.preparer(modification.getPassages(), aventure.getPersonnages(), scene.getPassages()));
         modification.setId(sceneId);
         modification.setNumeroScene(scene.getNumeroScene());
         aventure.getScenes().set(aventure.getScenes().indexOf(scene), modification);

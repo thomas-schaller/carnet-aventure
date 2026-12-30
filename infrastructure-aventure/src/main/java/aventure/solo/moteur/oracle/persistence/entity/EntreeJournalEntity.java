@@ -19,6 +19,8 @@ public class EntreeJournalEntity {
     private EntreeJournal.Type type;
     @Column(length = 20000)
     private String contenu;
+    @Embedded
+    private PassageNarratifEmbeddable passage;
     @ElementCollection
     @CollectionTable(name = "journal_donnees", joinColumns = @JoinColumn(name = "entree_id"))
     @MapKeyColumn(name = "cle")
@@ -29,6 +31,7 @@ public class EntreeJournalEntity {
     public EntreeJournalEntity(EntreeJournal entree) {
         id = entree.id(); date = entree.date(); numeroScene = entree.numeroScene();
         type = entree.type(); contenu = entree.contenu(); donnees.putAll(entree.donnees());
+        passage = entree.passage() == null ? null : new PassageNarratifEmbeddable(entree.passage());
     }
-    public EntreeJournal toDomain() { return new EntreeJournal(id, date, numeroScene, type, contenu, donnees); }
+    public EntreeJournal toDomain() { return new EntreeJournal(id, date, numeroScene, type, contenu, donnees, passage == null ? null : passage.toDomain()); }
 }

@@ -89,6 +89,7 @@ public class AventureMapper {
             entity.setFicheExterneUrl(reference.urlService());
         }
         entity.setName(personnage.getNom());
+        entity.setCouleur(personnage.getCouleur());
         entity.setDescription(personnage.getDescription());
         entity.setHistorique(new ArrayList<>(personnage.getAllHistorique()));
         entity.setInventaire(new ArrayList<>(personnage.getInventaire()));
@@ -127,6 +128,7 @@ public class AventureMapper {
         entity.setId(scene.getId());
         entity.setAventure(aventureEntity);
         entity.setTitre(scene.getTitre());
+        entity.setPassages(new ArrayList<>(scene.getPassages().stream().map(PassageNarratifEmbeddable::new).toList()));
         entity.setDescription(scene.getDescription());
         entity.setNumero(scene.getNumeroScene());
         entity.setMaitrise(scene.getMaitrise());
@@ -174,6 +176,7 @@ public class AventureMapper {
         Scene scene = new Scene(entity.getTitre(),entity.getDescription());
         scene.setId(entity.getId());
         scene.setNumeroScene(entity.getNumero());
+        scene.setPassages(entity.getPassages().stream().map(PassageNarratifEmbeddable::toDomain).toList());
         scene.setMaitrise(entity.getMaitrise());
         if (entity.getMaitrise() != null && entity.getChaosAvant() != null && entity.getChaosApres() != null) {
             scene.setBilan(entity.getMaitrise(), entity.getChaosAvant(), entity.getChaosApres());
@@ -187,6 +190,7 @@ public class AventureMapper {
         personnage.setId(entity.getId());
         personnage.setPonderation(entity.getPonderation());
         personnage.setImage(entity.getImage());
+        personnage.setCouleur(entity.getCouleur());
         personnage.setImageCadrage(new aventure.solo.value.CadrageImage(
                 entity.getImageZoom() == null ? 1 : entity.getImageZoom(),
                 entity.getImageX() == null ? 50 : entity.getImageX(),

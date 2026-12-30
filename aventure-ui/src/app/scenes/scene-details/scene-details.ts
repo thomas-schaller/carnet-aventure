@@ -5,11 +5,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { AventureStore } from '../../aventures/aventure.store';
+import { PassagesVue } from '../../narration/passages-vue';
 import { SceneForm } from '../scene-form/scene-form';
 
 @Component({
   selector: 'app-scene-details',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatCardModule, SceneForm],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatCardModule, SceneForm, PassagesVue],
   templateUrl: './scene-details.html',
   changeDetection: ChangeDetectionStrategy.Eager,
 })

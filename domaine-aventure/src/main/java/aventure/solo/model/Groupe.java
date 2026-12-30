@@ -17,7 +17,9 @@ public class Groupe {
         return Objects.hashCode(getNom());
     }
 
-    private final String nom;
+    private String nom;
+
+    protected void renommer(String nom) { this.nom = nom; }
 
     private  String description;
 
@@ -31,6 +33,11 @@ public class Groupe {
 
     public String getImage() { return image; }
     public void setImage(String image) {
+        validerImage(image);
+        this.image = image;
+    }
+
+    public static void validerImage(String image) {
         if (image != null) {
             if (image.length() > TAILLE_MAX_IMAGE_ENCODEE || !image.matches("data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+")) {
                 throw new IllegalArgumentException("Choisissez une image PNG, JPEG ou WebP de 5 Mo maximum.");
@@ -51,7 +58,6 @@ public class Groupe {
                     && new String(contenu, 8, 4, java.nio.charset.StandardCharsets.US_ASCII).equals("WEBP");
             if (!png && !jpeg && !webp) throw new IllegalArgumentException("Le contenu de l’image est invalide.");
         }
-        this.image = image;
     }
 
     public Groupe(String nom) {

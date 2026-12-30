@@ -15,6 +15,21 @@ import static org.mockito.Mockito.*;
 
 class TypePersonnageControllerTest {
     @Test
+    void returnsTheIdentifierOfAnUnknownCharacterForImmediateDialogueSelection() throws Exception {
+        var ajout = mock(AjoutPersonnageUseCase.class);
+        var id = UUID.randomUUID();
+        when(ajout.execute(any(), any())).thenReturn(id);
+        var mvc = MockMvcBuilders.standaloneSetup(new PersonnageController(ajout, new PersonnageMapperImpl(), mock(ModifierTypePersonnageUseCase.class))).build();
+        var response = mvc.perform(post("/aventure/" + UUID.randomUUID() + "/personnage").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"\",\"description\":\"Un voyageur\",\"estJoueur\":false}")).andReturn().getResponse();
+        assertEquals(200, response.getStatus());
+        assertEquals("\"" + id + "\"", response.getContentAsString());
+        var capture = ArgumentCaptor.forClass(Personnage.class);
+        verify(ajout).execute(any(), capture.capture());
+        assertEquals("Inconnu", capture.getValue().getNom());
+    }
+
+    @Test
     void createsNarrativeCharactersWithoutLocalSheetsAndUpdatesPlayerStatus() throws Exception {
         var ajout = mock(AjoutPersonnageUseCase.class);
         var modification = mock(ModifierTypePersonnageUseCase.class);

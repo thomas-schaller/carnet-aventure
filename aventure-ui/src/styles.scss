@@ -117,3 +117,6 @@ input, select, textarea { accent-color: var(--mat-sys-primary); }
 .divide-y.border-theme > :not(:last-child) { border-color: var(--mat-sys-outline-variant); }
 
 .bg-primary { background-color: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+
+/* Un seul encadrement pour toutes les répliques consécutives. */
+.groupe-dialogues { border-inline-start: 4px solid var(--mat-sys-outline); border-radius: 1rem; padding: .5rem .75rem; background: var(--mat-sys-surface-container-low); }

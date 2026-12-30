@@ -42,7 +42,7 @@ describe('Scene creation', () => {
     form.submit();
     const creation = http.expectOne(`${base}/aventure/aventure-1/scene`);
     expect(creation.request.method).toBe('POST');
-    expect(creation.request.body).toEqual({ titre: 'Un départ', description: '<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>', numeroScene: 1, maitrise: 'MAITRISEE' });
+    expect(creation.request.body).toEqual({ titre: 'Un départ', description: '<p>La forêt</p><p><img src="data:image/png;base64,aW1hZ2U="></p>', numeroScene: 1, maitrise: 'MAITRISEE', passages: [] });
     expect(form.saving).toBe(true);
     creation.flush(null);
     http.expectOne(`${base}/aventure/all`).flush([{ ...aventure, scenes: [

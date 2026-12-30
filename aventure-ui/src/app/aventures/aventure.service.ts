@@ -84,6 +84,11 @@ export class AventureService {
     return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/communaute/${communauteId}/ponderation`, { ponderation });
   }
 
+  creerInconnu(idAventure: string, description: string) {
+    return this.httpClient.post<string>(`${this.baseUrl}/aventure/${idAventure}/personnage`,
+      { name: 'Inconnu', description, historique: '', inventaire: [], estJoueur: false });
+  }
+
   addPersonnage(idAventure: string, personnage: Personnage) {
     return this.httpClient.post(`${this.baseUrl}/aventure/${idAventure}/personnage`, personnage);
   }
@@ -122,6 +127,12 @@ export class AventureService {
     return this.httpClient.put<void>(`${this.baseUrl}/aventure/${idAventure}/scene/${scene.id}`, scene);
   }
 
+  modifierNomPersonnage(id: string, personnageId: string, texte: string) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/nom`, { texte });
+  }
+  modifierCouleurPersonnage(id: string, personnageId: string, texte: string) {
+    return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/couleur`, { texte });
+  }
   modifierDescriptionPersonnage(id: string, personnageId: string, texte: string) {
     return this.httpClient.put<void>(`${this.baseUrl}/aventure/${id}/personnage/${personnageId}/description`, { texte });
   }
@@ -154,7 +165,7 @@ export class AventureService {
     return this.httpClient.post<VueJournal>(`${this.baseUrl}/aventure/${id}/journal/des`, jet);
   }
 
-  creerSceneJournal(id: string, scene: { id: string; numeroScene: number; titre: string; description: string; maitrise: MaitriseScene }) {
+  creerSceneJournal(id: string, scene: { id: string; numeroScene: number; titre: string; description: string; maitrise: MaitriseScene; passages?: import('../common/passage-narratif.model').PassageNarratif[] }) {
     return this.httpClient.post<VueJournal>(`${this.baseUrl}/aventure/${id}/journal/scene`, scene);
   }
 

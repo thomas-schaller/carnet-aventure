@@ -19,6 +19,11 @@ public class Scene {
         this.maitrise = maitrise; chaosAvant = avant; chaosApres = apres;
     }
 
+    private java.util.List<PassageNarratif> passages = java.util.List.of();
+    public java.util.List<PassageNarratif> getPassages() { return passages; }
+    public void setPassages(java.util.List<PassageNarratif> passages) {
+        this.passages = passages == null ? java.util.List.of() : java.util.List.copyOf(passages);
+    }
     private UUID id;
 
     public UUID getId() { return id; }

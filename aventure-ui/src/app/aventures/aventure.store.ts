@@ -54,6 +54,11 @@ constructor(private service: AventureService) {
     });
   }
 
+  integrerPersonnage(aventureId: string, personnage: Personnage) {
+    this._aventures.update(aventures => aventures.map(a => a.id === aventureId
+      ? { ...a, personnages: [...(a.personnages ?? []).filter(p => p.id !== personnage.id), personnage] } : a));
+  }
+
   resetSelected() {
     this._selectedId.set(null);
   }
