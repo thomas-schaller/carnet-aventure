@@ -38,7 +38,7 @@ public class Aventure {
     }
 
     private void validerFiche(FichePersonnage fiche, SystemeJeu systeme) {
-        if (fiche != null && fiche.getSystemeJeu() != systeme) {
+        if (fiche != null && !java.util.Objects.equals(fiche.getSystemeJeu(), systeme)) {
             throw new IllegalArgumentException("La fiche doit utiliser le système de jeu de l’aventure.");
         }
     }
