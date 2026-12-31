@@ -6,19 +6,11 @@ import { PassagesEditor } from '../narration/passages-editor';
 import { PassagesVue } from '../narration/passages-vue';
 import { AventureStore } from '../aventures/aventure.store';
 import { PassageNarratif } from '../common/passage-narratif.model';
-import { BlocPresentation, Univers } from '../common/univers.model';
+import { Univers } from '../common/univers.model';
 import { UniversService } from './univers.service';
+import { versPassages, versBlocs, erreurDocument } from './document-univers';
 
-function versPassages(blocs: BlocPresentation[]): PassageNarratif[] {
-  return blocs.map(b => ({
-    id: b.id, type: 'DESCRIPTION', texte: b.texte, image: b.image,
-    texteLibre: b.type === 'TEXTE', texteRiche: b.type === 'TEXTE',
-  }));
-}
 
-function versBlocs(passages: PassageNarratif[]): BlocPresentation[] {
-  return passages.map(p => ({ id: p.id, type: p.texteLibre ? 'TEXTE' : 'IMAGE', texte: p.texte, image: p.image ?? null }));
-}
 
 @Component({
   selector: 'app-presentation-univers',
@@ -72,27 +64,8 @@ export class PresentationUnivers {
     if (!this.univers() || !this.edition() || this.sauvegarde() || this.lectureImage()) return;
     this.erreur.set('');
     const blocs = versBlocs(this.brouillon());
-    if (blocs.length > 100 || blocs.reduce((n, b) => n + b.texte.length + (b.image?.length ?? 0), 0) > 10_000_000) {
-      this.erreur.set('La présentation est trop volumineuse (100 blocs et 10 millions de caractères maximum).');
-      return;
-    }
-    for (const bloc of blocs) {
-      if (bloc.type === 'TEXTE') {
-        const fragment = document.createElement('template');
-        fragment.innerHTML = bloc.texte;
-        if (fragment.content.querySelector('img, video, audio, iframe, object, embed, svg, picture, source')) {
-          this.erreur.set('Ajoutez les illustrations dans des blocs image séparés.');
-          return;
-        }
-        if (!fragment.content.textContent?.trim() || bloc.texte.length > 1_000_000) {
-          this.erreur.set('Chaque bloc texte doit être non vide et contenir au maximum 1 000 000 caractères.');
-          return;
-        }
-      } else if (!bloc.image || bloc.texte.length > 10000) {
-        this.erreur.set('Chaque illustration doit contenir une image et une légende de 10 000 caractères maximum.');
-        return;
-      }
-    }
+    const erreur = erreurDocument(blocs);
+    if (erreur) { this.erreur.set(erreur); return; }
     this.sauvegarde.set(true);
     this.service.modifierPresentation(this.id, blocs).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: univers => { this.univers.set(univers); this.sauvegarde.set(false); this.annuler(); },

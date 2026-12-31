@@ -13,6 +13,7 @@
       @if (u.archive) { <p class="text-muted">Archivé</p> }
       @if (u.description) { <p class="whitespace-pre-wrap">{{ u.description }}</p> }
     </header>
+    <a matButton [routerLink]="['/univers', u.id, 'encyclopedie']">Encyclopédie</a>
     <h2 class="text-xl font-semibold">Présentation</h2>
     @if (edition()) {
       <app-passages-editor [presentation]="true" [passages]="brouillon()" (passagesChange)="brouillon.set($event)"

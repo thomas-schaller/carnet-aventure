@@ -40,5 +40,11 @@ Catalogue avec nom, description textuelle, création, modification et archivage 
 - Les images sont des blocs dédiés : PNG, JPEG ou WebP, 5 Mio maximum par image ; validation du format, contenu et taille comme pour les illustrations narratives. HTML nettoyé côté API ; pas d’images ni de contenu multimédia intégré au HTML. 100 blocs et 10 millions de caractères cumulés maximum.
 - Nouvelle collection `univers_presentation` ; aucun changement destructif sur les descriptions existantes. Le catalogue HTTP reste léger ; le détail et la modification de la présentation utilisent des routes dédiées.
 
+## Troisième livraison (#53)
+- Catégories personnalisables à plat et articles indépendants, identifiés et rattachés à un univers ; chaque article appartient à une seule catégorie de cet univers, modifiable. Création, consultation et édition ; aucun effacement physique dans ce périmètre.
+- Les articles réutilisent les blocs documentaires, leur validation, le nettoyage HTML et les composants d’édition/lecture de la présentation. Le catalogue des articles ne transporte que les titres et identifiants ; les images sont chargées dans le détail.
+- Les URL relatives stables des articles permettent de créer des liens documentaires dans le texte enrichi, sans moteur de relations ni synchronisation avec les aventures.
+- Tables distinctes pour catégories, articles et blocs ordonnés ; aucune migration destructive des univers existants.
+
 ## Étapes suivantes
-Encyclopédie, lieux, identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
+Lieux, identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
