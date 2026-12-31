@@ -30,7 +30,12 @@ public class Aventure {
     }
 
     private void validerGroupe(Groupe groupe, SystemeJeu systeme) {
-        if (groupe instanceof Personnage personnage) validerFiche(personnage.getFiche(), systeme);
+        if (groupe instanceof Personnage personnage) {
+            validerFiche(personnage.getFiche(), systeme);
+            if (personnage.getReferenceFiche() != null
+                    && !java.util.Objects.equals(personnage.getReferenceFiche().systemeJeu(), systeme))
+                throw new IllegalArgumentException("La fiche doit utiliser le système de jeu de l’aventure.");
+        }
         if (groupe instanceof Communaute communaute) {
             if (communaute.getDirigeant() != null) validerGroupe(communaute.getDirigeant(), systeme);
             communaute.getIndividusNotables().forEach(p -> validerGroupe(p, systeme));
@@ -38,7 +43,7 @@ public class Aventure {
     }
 
     private void validerFiche(FichePersonnage fiche, SystemeJeu systeme) {
-        if (fiche != null && fiche.getSystemeJeu() != systeme) {
+        if (fiche != null && !java.util.Objects.equals(fiche.getSystemeJeu(), systeme)) {
             throw new IllegalArgumentException("La fiche doit utiliser le système de jeu de l’aventure.");
         }
     }

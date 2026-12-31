@@ -4,23 +4,23 @@ import aventure.solo.model.*;
 import aventure.solo.port.*;
 import aventure.solo.moteur.oracle.port.*;
 import aventure.solo.value.SystemeJeu;
-import org.junit.jupiter.api.Test;
 import java.time.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class JournalFicheExterneTest {
-    @Test
-    void delegatesBothCharacterTypesAndKeepsHistoricalResultsWithoutRerolling() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"DND_2024", "THE_ONE_RING_2E", "BRUME_1"})
+    void delegatesBothCharacterTypesAndKeepsHistoricalResultsWithoutRerolling(String systemeId) {
         var repository = mock(AventureRepository.class);
         var tests = mock(TestsPersonnages.class);
-        var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(new SystemeJeu(systemeId));
         var joueur = new Personnage("Arthur", "Roi"); joueur.setId(UUID.randomUUID());
-        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        var reference = new ReferenceFiche(UUID.randomUUID(), new SystemeJeu(systemeId), "http://fiches");
         joueur.setReferenceFiche(reference); joueur.setEstJoueur(true); aventure.ajouterGroupe(joueur);
         var pnj = new Personnage("Merlin", "Mage"); pnj.setId(UUID.randomUUID());
-        var refPnj = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        var refPnj = new ReferenceFiche(UUID.randomUUID(), new SystemeJeu(systemeId), "http://fiches");
         pnj.setReferenceFiche(refPnj); aventure.ajouterGroupe(pnj);
         var id = UUID.randomUUID(); when(repository.findById(id)).thenReturn(Optional.of(aventure));
         var journal = new JournalUseCase(repository, mock(FateOracle.class), mock(RandomEventGenerator.class), null,

@@ -52,7 +52,7 @@ class AventureMapperTest {
         AventureDTO dto = new AventureDTO();
         dto.setId(UUID.randomUUID().toString());
         dto.setTitre("La quête du Graal");
-        dto.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        dto.setSystemeJeu("DND_2024");
         dto.setNotes("Notes de test");
 
         SceneDTO sceneDTO = new SceneDTO();
@@ -68,7 +68,7 @@ class AventureMapperTest {
 
         PersonnageDTO personnageDTO = new PersonnageDTO();
         var fiche = new aventure.solo.dto.FichePersonnageDTO();
-        fiche.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        fiche.setSystemeJeu("DND_2024");
         fiche.setCaracteristiques(java.util.Map.of("FORCE", 16));
         personnageDTO.setFiche(fiche);
         personnageDTO.setName("Arthur");
@@ -102,7 +102,7 @@ class AventureMapperTest {
         assertInstanceOf(Personnage.class, aventure.getGroupes().getFirst());
         Personnage pnj = (Personnage) aventure.getGroupes().getFirst();
         assertEquals("Arthur", pnj.getNom());
-        assertEquals(dto.getSystemeJeu(), aventure.getSystemeJeu());
+        assertEquals(dto.getSystemeJeu(), aventure.getSystemeJeu().id());
         assertEquals(16, pnj.getFiche().getCaracteristiques().get("FORCE"));
         assertEquals("Roi de Bretagne", pnj.getDescription());
         assertEquals("Couronné à Camelot", pnj.getHistorique());
@@ -164,10 +164,10 @@ class AventureMapperTest {
     @Test
     void apiCombinesBothListsAndRestoresTheirSeparationWithoutLosingPlayerData() {
         var domaine = new Aventure("Voyage", 5);
-        domaine.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        domaine.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_2024);
         var pnj = new Personnage("Arthur", "PNJ"); pnj.setId(UUID.randomUUID());
         var pj = new Personnage("Arthur", "PJ"); pj.setId(UUID.randomUUID());
-        pj.setFiche(new aventure.solo.model.FichePersonnage(aventure.solo.value.SystemeJeu.DND_5E_2024, 1, java.util.Map.of("FORCE", 16), java.util.Map.of()));
+        pj.setFiche(new aventure.solo.model.FichePersonnage(aventure.solo.value.SystemeJeu.DND_2024, 1, java.util.Map.of("FORCE", 16), java.util.Map.of()));
         pj.setPonderation(3); pj.ajouterObjetInventaire("Couronne"); pj.ajouterHistorique("Couronnement");
         pj.setEstJoueur(true);
         domaine.ajouterGroupe(pnj); domaine.ajouterGroupe(pj);

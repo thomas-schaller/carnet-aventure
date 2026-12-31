@@ -7,7 +7,7 @@ import { Navbar } from './navbar';
 import { AventureStore } from '../../aventures/aventure.store';
 
 const base = 'http://localhost:8081/aventure';
-const definition = { id: 'DND_5E_2024', libelle: 'D&D 2024', caracteristiques: [], competences: [] };
+const definition = { id: 'DND_2024', libelle: 'D&D 2024', caracteristiques: [], competences: [] };
 
 describe('Navbar game system', () => {
   const selectedAventure = signal<any>(undefined);
@@ -26,7 +26,7 @@ describe('Navbar game system', () => {
   afterEach(() => http.verify());
 
   it('displays the selected system next to the adventure title and follows selection changes', async () => {
-    selectedAventure.update(a => ({ ...a, systemeJeu: 'DND_5E_2024' }));
+    selectedAventure.update(a => ({ ...a, systemeJeu: 'DND_2024' }));
     const fixture = TestBed.createComponent(Navbar);
     http.expectOne(`${base}/systemes-jeu`).flush([definition]);
     await fixture.whenStable();
@@ -46,10 +46,10 @@ describe('Navbar game system', () => {
     await fixture.whenStable();
     const component = fixture.componentInstance;
     expect(component.definition()).toBeUndefined();
-    component.systeme.setValue('DND_5E_2024');
+    component.systeme.setValue('DND_2024');
     component.choisirSysteme();
     const request = http.expectOne(`${base}/aventure-1/systeme-jeu`);
-    expect(request.request.body).toEqual({ systemeJeu: 'DND_5E_2024' });
+    expect(request.request.body).toEqual({ systemeJeu: 'DND_2024' });
     request.flush(null);
     expect(store.loadAll).toHaveBeenCalledOnce();
   });

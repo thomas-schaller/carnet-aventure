@@ -1,5 +1,5 @@
-import { Component, computed, inject, input, output } from '@angular/core';
-import { PERSONNAGE_API, TIRAGE_CARACTERISTIQUES } from '@thomas-schaller/personnage-core';
+import { Component, inject, input, output } from '@angular/core';
+import { PERSONNAGE_API, TIRAGE_CARACTERISTIQUES, TIRAGE_TEST } from '@thomas-schaller/personnage-core';
 import { FicheExterne } from '@thomas-schaller/personnage-ui';
 import { Personnage } from '../common/personnage.model';
 import { SystemeJeu } from '../common/systeme-jeu.model';
@@ -14,6 +14,7 @@ import { FicheCarnetAdapter } from './fiche-carnet-adapter';
   providers: [
     { provide: PERSONNAGE_API, useFactory: () => inject(FicheExterneCarnet).adapter },
     { provide: TIRAGE_CARACTERISTIQUES, useFactory: () => inject(FicheExterneCarnet).adapter },
+    { provide: TIRAGE_TEST, useExisting: DesApi },
   ],
   styles: [`
     :host {
@@ -34,7 +35,7 @@ import { FicheCarnetAdapter } from './fiche-carnet-adapter';
   template: `
     <app-fiche-externe
       [nom]="personnage().name"
-      [systeme]="systemeGestionnaire()"
+      [systeme]="systeme()"
       [referenceId]="personnage().referenceFiche?.id ?? null"
       (saved)="saved.emit()"
       (cancelled)="fermerSansModification()"
@@ -56,10 +57,6 @@ export class FicheExterneCarnet {
   readonly saved = output<void>();
   readonly inventaireSaved = output<void>();
   readonly cancelled = output<void>();
-  readonly systemeGestionnaire = computed(() =>
-    this.systeme() === 'DND_5E_2024' ? 'DND_2024' : 'THE_ONE_RING_2E',
-  );
-
   readonly adapter = new FicheCarnetAdapter(
     inject(GestionPersonnageApi),
     inject(DesApi),

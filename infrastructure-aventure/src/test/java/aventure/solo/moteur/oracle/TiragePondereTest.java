@@ -57,7 +57,7 @@ class TiragePondereTest {
     void excludesPlayersFromEveryGroupTargetEvenWithAHighStoredWeight() {
         var joueur = new Personnage("Joueur", "");
         joueur.setPonderation(3);
-        joueur.setFiche(new FichePersonnage(aventure.solo.value.SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of()));
+        joueur.setFiche(new FichePersonnage(aventure.solo.value.SystemeJeu.DND_2024, 1, Map.of(), Map.of()));
         joueur.setEstJoueur(true);
         var pnj = new Personnage("PNJ", ""); pnj.setPonderation(2);
         for (int focus : List.of(0, 20, 40, 45)) {

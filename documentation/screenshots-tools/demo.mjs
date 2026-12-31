@@ -24,7 +24,7 @@ const joueur = (id, sheet, systemeJeu) => ({ ...pnj(id, sheet.nom, 'Explorateur 
   fiche: { systemeJeu, niveau: 1, creationValidee: true, caracteristiques: sheet.caracteristiques ?? sheet.attributs, competences: sheet.bonusCompetences ?? {} },
   referenceFiche: { id: 'fiche-' + id, systemeJeu, urlService: 'http://gestion-personnage:8080' } });
 export const aventures = [
-  { id: 'brume', titre: 'Les lanternes de Brumeval', notes: 'Une enquête dans les villages de la vallée.', chaosFactor: 5, systemeJeu: 'DND_5E_2024',
+  { id: 'brume', titre: 'Les lanternes de Brumeval', notes: 'Une enquête dans les villages de la vallée.', chaosFactor: 5, systemeJeu: 'DND_2024',
     scenes: [
       { id: 's1', numeroScene: 1, titre: 'Arrivée à Brumeval', description: '<p>La brume se lève sur le vieux pont. Un marchand demande de l’aide.</p>', maitrise: 'MAITRISEE', chaosAvant: 5, chaosApres: 4 },
       { id: 's2', numeroScene: 2, titre: 'La tour abandonnée', description: '<p>Des traces récentes mènent à la porte de la tour.</p>', maitrise: 'HORS_CONTROLE', chaosAvant: 4, chaosApres: 5 },
@@ -34,10 +34,10 @@ export const aventures = [
       { id: 'o2', description: 'Retrouver le marchand de la vallée', statut: 'RESOLVED', ponderation: 1 },
       { id: 'o3', description: 'Explorer le passage sous la tour', statut: 'ACTIVE', ponderation: 2 },
     ],
-    personnages: [joueur('elise', dnd, 'DND_5E_2024'), pnj('arden','Arden','Marchand ambulant, inquiet pour son frère.', 2), pnj('mira','Mira','Gardienne du vieux pont.',3)],
+    personnages: [joueur('elise', dnd, 'DND_2024'), pnj('arden','Arden','Marchand ambulant, inquiet pour son frère.', 2), pnj('mira','Mira','Gardienne du vieux pont.',3)],
     communautes: [{ id: 'c1', nom: 'Brumeval', taille: 'VILLAGE', description: 'Un village au pied de la forêt.', ponderation: 2, traitsDistinctifs: ['Brume matinale'], lieuxInteret: ['Vieux pont','Tour abandonnée'], individusNotables: [] }],
   },
-  { id: 'collines', titre: 'Au-delà des collines', notes: 'Un voyage sur les sentiers oubliés.', chaosFactor: 4, systemeJeu: 'ANNEAU_UNIQUE_V2', scenes: [], objectifs: [], communautes: [], personnages: [joueur('mael', anneau, 'ANNEAU_UNIQUE_V2')] },
+  { id: 'collines', titre: 'Au-delà des collines', notes: 'Un voyage sur les sentiers oubliés.', chaosFactor: 4, systemeJeu: 'THE_ONE_RING_2E', scenes: [], objectifs: [], communautes: [], personnages: [joueur('mael', anneau, 'THE_ONE_RING_2E')] },
 ];
 const entree = (id, type, contenu, donnees = {}) => ({ id, date, numeroScene: 3, type, contenu, donnees });
 export const journal = { numeroScene: 3, chaos: 5, resume: '<p>Une lueur traverse la forêt.</p>', entrees: [
@@ -46,12 +46,15 @@ export const journal = { numeroScene: 3, chaos: 5, resume: '<p>Une lueur travers
   entree('j3', 'ORACLE', 'La porte est-elle ouverte ? → Oui', { resultat: 'OUI' }),
 ] };
 export const systemes = [
-  { id: 'DND_5E_2024', libelle: 'D&D 5e (2024)', caracteristiques: [], competences: [] },
-  { id: 'ANNEAU_UNIQUE_V2', libelle: 'L’Anneau Unique v2', caracteristiques: [], competences: [] },
+  { id: 'DND_2024', libelle: 'D&D 5e (2024)', caracteristiques: [], competences: [] },
+  { id: 'THE_ONE_RING_2E', libelle: 'L’Anneau Unique v2', caracteristiques: [], competences: [] },
 ];
 export const mots = { url: 'http://generateur-mots:8080', disponible: true, tables: ['action1', 'action2', 'description1', 'description2'], message: 'Connexion réussie · 4 tables disponibles', dateTest: date };
 export const gestion = { url: 'http://gestion-personnage:8080', disponible: true, message: 'Connexion réussie', dateTest: date };
 export function fiche(href) {
+  if (/^\/api\/v1\/character-creations\/fiche-(mael|elise)\/tests$/.test(href)) {
+    return { version: 1, tests: [] };
+  }
   const id = href.split('/').pop();
   const tor = id === 'fiche-mael';
   if (!['fiche-mael', 'fiche-elise'].includes(id)) throw new Error('Fiche inattendue : ' + href);

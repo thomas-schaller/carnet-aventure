@@ -2,7 +2,7 @@ package aventure.solo.controller;
 
 import aventure.solo.application.GererFichesPersonnageUseCase;
 import aventure.solo.personnage.*;
-import aventure.solo.model.ReferenceFiche;
+import aventure.solo.dto.ReferenceFicheDTO;
 import aventure.solo.value.SystemeJeu;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
@@ -15,8 +15,8 @@ public class FichePersonnageController {
     public FichePersonnageController(GererFichesPersonnageUseCase useCase, GestionPersonnageService service) {
         this.useCase = useCase; this.service = service;
     }
-    public record DefinitionSysteme(SystemeJeu id, String libelle, List<String> caracteristiques, List<String> competences) { }
-    public record ChoixSysteme(SystemeJeu systemeJeu) { }
+    public record DefinitionSysteme(String id, String libelle, List<String> caracteristiques, List<String> competences) { }
+    public record ChoixSysteme(String systemeJeu) { }
     public record Rattachement(UUID creationId) { }
     public record CreationJoueur(String nom, UUID creationId) { }
     public record JoueurCree(UUID id) { }
@@ -30,18 +30,19 @@ public class FichePersonnageController {
         for (var definition : service.systemes()) {
             // Champs historiques vides : aucune liste mécanique n’est maintenue dans le carnet.
             var systeme = GestionPersonnageClient.systeme(definition.path("system").asString());
-            resultat.add(new DefinitionSysteme(systeme, definition.path("name").asString(),
+            resultat.add(new DefinitionSysteme(systeme.id(), definition.path("name").asString(),
                     List.of(), List.of()));
         }
         return resultat;
     }
     @PutMapping("/{id}/systeme-jeu")
     public void modifierSysteme(@PathVariable("id") UUID id, @RequestBody ChoixSysteme choix) {
-        service.verifierSysteme(choix.systemeJeu()); useCase.modifierSysteme(id, choix.systemeJeu());
+        var systeme = new SystemeJeu(choix.systemeJeu());
+        service.verifierSysteme(systeme); useCase.modifierSysteme(id, systeme);
     }
     @PutMapping("/{id}/personnage/{personnageId}/fiche")
-    public ReferenceFiche rattacher(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId, @RequestBody Rattachement choix) {
-        return service.rattacher(id, personnageId, choix.creationId());
+    public ReferenceFicheDTO rattacher(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId, @RequestBody Rattachement choix) {
+        return ReferenceFicheDTO.from(service.rattacher(id, personnageId, choix.creationId()));
     }
     @DeleteMapping("/{id}/personnage/{personnageId}/fiche")
     public void detacher(@PathVariable("id") UUID id, @PathVariable("personnageId") UUID personnageId) { service.detacher(id, personnageId); }

@@ -26,9 +26,9 @@ class PersonnagesJoueursPersistenceTest {
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");
         try (var factory = configuration.buildSessionFactory()) {
             var aventure = new Aventure("Voyage", 5);
-            aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+            aventure.setSystemeJeu(SystemeJeu.DND_2024);
             var arthur = new Personnage("Arthur", "Roi");
-            arthur.setReferenceFiche(new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches:8080"));
+            arthur.setReferenceFiche(new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_2024, "http://fiches:8080"));
             arthur.setImage(IMAGE); arthur.setImageCadrage(new CadrageImage(2, 20, 80));
             arthur.setPonderation(3);
             arthur.ajouterHistorique("Couronnement"); arthur.ajouterObjetInventaire("Épée");
@@ -38,7 +38,7 @@ class PersonnagesJoueursPersistenceTest {
             aventure.ajouterGroupe(new Personnage("Arthur", "Homonyme 3"));
             var communaute = new Communaute("Camelot", TailleCommunaute.values()[0]);
             var merlin = new Personnage("Merlin", "Mage");
-            merlin.setReferenceFiche(new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches:8080"));
+            merlin.setReferenceFiche(new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_2024, "http://fiches:8080"));
             communaute.setDirigeant(merlin);
             aventure.ajouterGroupe(communaute);
             var entity = AventureMapper.toEntity(aventure);
@@ -64,7 +64,7 @@ class PersonnagesJoueursPersistenceTest {
                 assertEquals("Couronnement", joueur.getHistorique());
                 assertEquals(List.of("Épée"), joueur.getInventaire());
                 assertEquals(3, joueur.getPonderation());
-                restored.modifierFiche(arthurId, new FichePersonnage(SystemeJeu.DND_5E_2024, 2, Map.of("FORCE", 17), Map.of()));
+                restored.modifierFiche(arthurId, new FichePersonnage(SystemeJeu.DND_2024, 2, Map.of("FORCE", 17), Map.of()));
                 restored.modifierImagePersonnage(arthurId, IMAGE, new CadrageImage(3, 30, 70));
                 restored.modifierTypePersonnage(merlinId, true);
                 session.merge(AventureMapper.toEntity(restored));

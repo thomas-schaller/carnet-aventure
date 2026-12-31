@@ -12,7 +12,7 @@ import { AventureStore } from '../aventures/aventure.store';
 import { Aventure } from '../common/aventure.model';
 import { EntreeJournal, VueJournal } from '../common/journal.model';
 
-const referenceFiche = { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' };
+const referenceFiche = { id: 'fiche-1', systemeJeu: 'DND_2024' as const, urlService: 'http://fiches' };
 const catalogue = { version: 12, tests: [{ id: 'test-opaque', libelle: 'Athlétisme', categorie: 'Compétence', options: [] }] };
 const demande = { version: 12, test: 'test-opaque', options: {} };
 const base = 'http://localhost:8081/aventure/a1/journal';
@@ -32,7 +32,7 @@ describe('Journal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     selectedAventure.set({ id: 'a1', titre: 'Voyage', notes: '', personnages: [
-      { id: 'pj', name: 'Arthur', description: '', historique: '', inventaire: [], estJoueur: true, referenceFiche, fiche: { systemeJeu: 'DND_5E_2024', niveau: 1,
+      { id: 'pj', name: 'Arthur', description: '', historique: '', inventaire: [], estJoueur: true, referenceFiche, fiche: { systemeJeu: 'DND_2024', niveau: 1,
         caracteristiques: { FORCE: 16 }, competences: { ATHLETISME: 5 } } },
       { id: 'pnj', name: 'Merlin', description: '', historique: '', inventaire: [], estJoueur: false },
     ] });

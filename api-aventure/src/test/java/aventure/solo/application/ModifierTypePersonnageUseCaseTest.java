@@ -13,11 +13,11 @@ class ModifierTypePersonnageUseCaseTest {
     void changesOnlyTheSelectedCharacterTypeAndPreservesTheSheet() {
         var repository = mock(AventureRepository.class);
         var aventure = new Aventure("Voyage", 5);
-        aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        aventure.setSystemeJeu(SystemeJeu.DND_2024);
         var first = new Personnage("Arthur", "Roi"); first.setId(UUID.randomUUID());
         var second = new Personnage("Merlin", "Mage"); second.setId(UUID.randomUUID());
         aventure.ajouterGroupe(first); aventure.ajouterGroupe(second);
-        var fiche = new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of());
+        var fiche = new FichePersonnage(SystemeJeu.DND_2024, 1, Map.of(), Map.of());
         first.setFiche(fiche);
         UUID id = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.of(aventure));

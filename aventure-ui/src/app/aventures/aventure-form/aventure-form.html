@@ -1,7 +1,8 @@
         <mat-card class="items-center gap-4 px-5 py-6 text-center sm:px-8">
             <mat-card-title class="text-2xl font-semibold">Nouvelle aventure</mat-card-title>
             <mat-card-content class="w-full">
-                @if (systemes.erreur()) { <p role="alert">{{ systemes.erreur() }}</p><button matButton type="button" (click)="systemes.charger(true)">Réessayer</button> }
+                @if (systemes.erreur()) { <p role="alert">{{ systemes.erreur() }}</p> }
+                <button matButton type="button" [disabled]="systemes.chargement()" (click)="systemes.charger(true)">Actualiser les systèmes</button>
                 @if (erreur()) { <p role="alert">{{ erreur() }}</p> }
                 @if (erreurUnivers()) { <p role="alert">{{ erreurUnivers() }}</p><button matButton type="button" (click)="chargerUnivers()">Réessayer</button> }
                 <form (submit)="$event.preventDefault(); submit()" class="mx-auto flex w-full max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-start">

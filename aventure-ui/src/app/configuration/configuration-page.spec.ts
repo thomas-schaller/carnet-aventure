@@ -10,7 +10,7 @@ import { SystemesJeuStore } from '../common/systemes-jeu.store';
 const base = 'http://localhost:8081';
 const mots = { url: 'http://generateur:8080', disponible: true, tables: ['actions', 'noms'], message: 'Deux tables disponibles', dateTest: '2026-12-13T10:00:00Z' };
 const personnages = { url: 'http://personnages:8080', disponible: true, message: 'Connexion réussie', dateTest: '2026-12-13T10:00:00Z' };
-const definition = { id: 'DND_5E_2024', libelle: 'D&D', caracteristiques: [], competences: [] };
+const definition = { id: 'DND_2024', libelle: 'D&D', caracteristiques: [], competences: [] };
 
 describe('Page de configuration des services', () => {
   let http: HttpTestingController;

@@ -1,11 +1,17 @@
 package aventure.solo.value;
 
-/** Identifiants stables utilisés dans l'API et en base ; les catalogues viennent du gestionnaire. */
-public enum SystemeJeu {
-    ANNEAU_UNIQUE_V2("L’Anneau Unique — 2e édition"),
-    DND_5E_2024("Dungeons & Dragons — 5e édition (2024)");
+/** Identifiant stable du gestionnaire de personnages, sans catalogue local. */
+public record SystemeJeu(String id) {
+    public static final SystemeJeu DND_2024 = new SystemeJeu("DND_2024");
+    public static final SystemeJeu THE_ONE_RING_2E = new SystemeJeu("THE_ONE_RING_2E");
 
-    private final String libelle;
-    SystemeJeu(String libelle) { this.libelle = libelle; }
-    public String getLibelle() { return libelle; }
+    public SystemeJeu {
+        if (id == null || !id.matches("[A-Z][A-Z0-9_]{0,31}"))
+            throw new IllegalArgumentException("Identifiant de système de jeu invalide.");
+        id = switch (id) {
+            case "DND_5E_2024" -> "DND_2024";
+            case "ANNEAU_UNIQUE_V2" -> "THE_ONE_RING_2E";
+            default -> id;
+        };
+    }
 }
