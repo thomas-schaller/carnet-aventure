@@ -17,6 +17,20 @@ Accepté — décisions fonctionnelles ; implémentation progressive.
 ## Agrégats et invariants
 Univers est un agrégat indépendant ; Aventure conserve uniquement une référence facultative universId. Les futurs lieux, personnages, articles, calendriers, monnaies et relations référencent le même univers par identifiant et peuvent former des agrégats distincts. Aucune duplication de la continuité d'aventure. Les références vers des éléments doivent respecter l'univers de l'aventure.
 
+## Contrat métier commun avec Gestion-personnage
+
+Les décisions suivantes sont validées conjointement avec l'[ADR-0027 de Gestion-personnage](https://github.com/thomas-schaller/gestion-personnage/blob/main/docs/adr/0027-systemes-et-regles-configurables.md) :
+
+- Un univers ne référence aucun système de jeu, ni directement ni par une liste de compatibilité. Il peut être utilisé par plusieurs aventures ayant des systèmes différents.
+- Une aventure référence indépendamment zéro ou un univers et exactement un système de jeu, identifié par l'identifiant stable fourni par Gestion-personnage.
+- Un personnage d'univers est une identité narrative indépendante du système. Un personnage d'aventure peut référencer cette identité et, sous réserve des contraintes PJ/PNJ, une fiche de jeu distincte. Un historique, les relations locales et les états de jeu appartiennent à l'aventure ; leur partage n'est pas automatique. La promotion d'informations narratives vers l'univers reste explicite.
+- Chaque fiche appartient à un seul système de jeu, sans conversion multisystème. Le Carnet contrôle la compatibilité du rattachement par identifiant de système ; la définition, les règles et les révisions de fiche relèvent de Gestion-personnage.
+- Le Carnet possède l'univers, la narration, les aventures, le journal et l'oracle Mythic. Gestion-personnage possède les systèmes, leurs règles et les fiches ; il détermine et interprète les tests. Dice Roller effectue les tirages génériques. Aucune règle mécanique de personnage n'est dupliquée dans le Carnet.
+
+Exemple : deux aventures dans la Terre du Milieu peuvent utiliser respectivement un système D20 et un système D6/D12, sans dupliquer l'univers ni partager automatiquement les historiques des personnages.
+
+Voir également les ADR locales [0001](0001-separer-personnage-aventure-et-fiche-de-jeu.md) et [0004](0004-deleguer-resolution-tests-personnage.md). Ces invariants ne tranchent pas la question distincte de la réutilisation d'une même fiche entre plusieurs aventures utilisant le même système.
+
 ## Première livraison (#45)
 Catalogue avec nom, description textuelle, création, modification et archivage réversible. L’archivage préserve les références existantes et interdit les nouvelles associations. Aucune suppression physique n’est proposée : pas d’orphelins ni de cascade. La colonne universId est nullable et gérée par la mise à jour de schéma existante. Aucune modification du schéma de gestion-personnage. Les anciennes aventures restent sans univers.
 
