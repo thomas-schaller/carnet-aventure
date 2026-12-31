@@ -1,0 +1,51 @@
+<section class="space-y-5">
+  <a matButton [routerLink]="['/univers', universId]">Retour à la présentation</a>
+  <h1 class="text-3xl font-semibold">Encyclopédie</h1>
+  @if (titreUnivers()) { <p class="text-muted">{{ titreUnivers() }}</p> }
+  @if (erreur()) { <p role="alert">{{ erreur() }}</p><button matButton (click)="charger()" [disabled]="sauvegarde()">Actualiser</button> }
+  @if (!charge()) { <p role="status">Chargement…</p> }
+  @else if (titreUnivers()) {
+    <section class="rounded-xl border border-theme p-4 space-y-3">
+      <h2 class="text-xl font-semibold">{{ categorieEditee() ? 'Modifier la catégorie' : 'Créer une catégorie' }}</h2>
+      <form class="flex flex-wrap gap-3 items-start" (submit)="$event.preventDefault(); enregistrerCategorie()">
+        <mat-form-field>
+          <mat-label>Nom de la catégorie</mat-label>
+          <input matInput [ngModel]="nomCategorie()" (ngModelChange)="nomCategorie.set($event)" name="nomCategorie" maxlength="255" required [disabled]="sauvegarde()" />
+        </mat-form-field>
+        <button matButton="filled" type="submit" [disabled]="!nomCategorie().trim() || sauvegarde()">Enregistrer</button>
+        @if (categorieEditee()) { <button matButton type="button" (click)="annulerCategorie()" [disabled]="sauvegarde()">Annuler</button> }
+      </form>
+    </section>
+    @if (categories().length) {
+      <section class="rounded-xl border border-theme p-4 space-y-3">
+        <h2 class="text-xl font-semibold">Créer un article</h2>
+        <form class="flex flex-wrap gap-3 items-start" (submit)="$event.preventDefault(); creerArticle()">
+          <mat-form-field>
+            <mat-label>Titre de l’article</mat-label>
+            <input matInput [ngModel]="titreArticle()" (ngModelChange)="titreArticle.set($event)" name="titreArticle" maxlength="255" required [disabled]="sauvegarde()" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Catégorie</mat-label>
+            <mat-select [ngModel]="categorieArticle()" (ngModelChange)="categorieArticle.set($event)" name="categorieArticle" [disabled]="sauvegarde()">
+              @for (c of categories(); track c.id) { <mat-option [value]="c.id">{{ c.nom }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <button matButton="filled" type="submit" [disabled]="!titreArticle().trim() || !categorieArticle() || sauvegarde()">Créer</button>
+        </form>
+      </section>
+    }
+    @for (c of categories(); track c.id) {
+      <section class="rounded-xl border border-theme p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xl font-semibold">{{ c.nom }}</h2>
+          <button matButton (click)="editerCategorie(c)" [disabled]="sauvegarde()">Renommer</button>
+        </div>
+        <ul class="space-y-2">
+          @for (a of articlesCategorie(c.id); track a.id) {
+            <li><a matButton [routerLink]="['/univers', universId, 'encyclopedie', 'articles', a.id]">{{ a.titre }}</a></li>
+          } @empty { <li class="text-muted">Aucun article.</li> }
+        </ul>
+      </section>
+    } @empty { <p>Aucune catégorie. Créez une catégorie pour classer les articles.</p> }
+  }
+</section>

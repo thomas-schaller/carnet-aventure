@@ -3,9 +3,6 @@ package aventure.solo.controller;
 import aventure.solo.application.GererUniversUseCase;
 import aventure.solo.model.Univers;
 import aventure.solo.model.BlocPresentation;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.safety.Safelist;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -42,22 +39,7 @@ public class UniversController {
 
     @PutMapping("/univers/{id}/presentation")
     public Univers modifierPresentation(@PathVariable("id") UUID id, @RequestBody Presentation presentation) {
-        if (presentation.blocs() == null || presentation.blocs().stream().anyMatch(java.util.Objects::isNull))
-            throw new IllegalArgumentException("La liste des blocs est obligatoire.");
-        return useCase.modifierPresentation(id, presentation.blocs().stream().map(UniversController::nettoyer).toList());
-    }
-
-    private static BlocPresentation nettoyer(BlocPresentation bloc) {
-        if (bloc.type() != BlocPresentation.Type.TEXTE) return bloc;
-        var document = Jsoup.parseBodyFragment(bloc.texte());
-        if (!document.select("img, video, audio, iframe, object, embed, svg, picture, source").isEmpty())
-            throw new IllegalArgumentException("Les illustrations doivent être ajoutées dans un bloc image.");
-        var liste = Safelist.basic().addTags("u", "s", "h1", "h2", "h3", "span")
-                .addAttributes("li", "data-list").addAttributes("span", "class");
-        String html = Jsoup.clean(bloc.texte(), "", liste, new Document.OutputSettings().prettyPrint(false));
-        if (Jsoup.parseBodyFragment(html).text().isBlank())
-            throw new IllegalArgumentException("Le bloc de texte doit contenir du texte.");
-        return new BlocPresentation(bloc.id(), bloc.type(), html, null);
+        return useCase.modifierPresentation(id, NettoyageDocument.nettoyer(presentation.blocs()));
     }
 
     @PutMapping("/univers/{id}/archivage")

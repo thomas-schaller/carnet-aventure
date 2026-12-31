@@ -1,0 +1,38 @@
+<section class="space-y-5">
+  <a matButton [routerLink]="['/univers', universId(), 'encyclopedie']">Retour à l’encyclopédie</a>
+  @if (!charge()) { <p role="status">Chargement…</p> }
+  @if (erreur()) { <p role="alert">{{ erreur() }}</p> }
+  @if (article(); as a) {
+    <h1 class="text-3xl font-semibold">{{ a.titre }}</h1>
+    @if (edition()) {
+      <div class="flex flex-wrap gap-3">
+        <mat-form-field>
+          <mat-label>Titre</mat-label>
+          <input matInput [ngModel]="titre()" (ngModelChange)="titre.set($event)" maxlength="255" [disabled]="sauvegarde()" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Catégorie</mat-label>
+          <mat-select [ngModel]="categorieId()" (ngModelChange)="categorieId.set($event)" [disabled]="sauvegarde()">
+            @for (c of categories(); track c.id) { <mat-option [value]="c.id">{{ c.nom }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <app-passages-editor [presentation]="true" [passages]="brouillon()" (passagesChange)="brouillon.set($event)"
+        [disabled]="sauvegarde()" (lectureImageChange)="lectureImage.set($event)" />
+      <div class="flex gap-3">
+        <button matButton="filled" (click)="enregistrer()" [disabled]="sauvegarde() || lectureImage()">Enregistrer</button>
+        <button matButton (click)="annuler()" [disabled]="sauvegarde() || lectureImage()">Annuler</button>
+      </div>
+    } @else {
+      @for (c of categories(); track c.id) { @if (c.id === a.categorieId) { <p class="text-muted">{{ c.nom }}</p> } }
+      @if (passages().length) { <app-passages-vue [presentation]="true" [passages]="passages()" /> }
+      @else { <p class="text-muted">Cet article ne contient pas encore de texte ou d’image.</p> }
+      <button matButton="filled" (click)="editer()">Modifier l’article</button>
+      <mat-form-field class="w-full">
+        <mat-label>Lien vers cet article</mat-label>
+        <input matInput readonly [value]="lien()" (focus)="$any($event.target).select()" />
+        <mat-hint>Copiez ce lien dans un bloc de texte d’un autre article.</mat-hint>
+      </mat-form-field>
+    }
+  }
+</section>
