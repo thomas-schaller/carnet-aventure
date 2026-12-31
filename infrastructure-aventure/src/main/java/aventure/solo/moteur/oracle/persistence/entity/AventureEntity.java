@@ -21,6 +21,11 @@ public class AventureEntity {
     public SystemeJeu getSystemeJeu() { return systemeJeu; }
     public void setSystemeJeu(SystemeJeu systemeJeu) { this.systemeJeu = systemeJeu; }
 
+    private UUID universId;
+
+    public UUID getUniversId() { return universId; }
+    public void setUniversId(UUID universId) { this.universId = universId; }
+
     private String titre;
 
     private int chaosFactor;

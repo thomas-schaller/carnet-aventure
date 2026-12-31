@@ -67,8 +67,8 @@ constructor(private service: AventureService) {
     this._selectedId.set(id);
   }
 
-  createAventure(titre: string, systemeJeu: SystemeJeu) {
-    return this.service.createAventure(titre, systemeJeu).pipe(
+  createAventure(titre: string, systemeJeu: SystemeJeu, universId?: string) {
+    return (universId ? this.service.createAventure(titre, systemeJeu, universId) : this.service.createAventure(titre, systemeJeu)).pipe(
       tap((id) => {
         console.info('[AventureStore] Identifiant reçu pour la nouvelle aventure', { id });
         this.select(id);

@@ -49,7 +49,7 @@ class GererFichesPersonnageUseCaseTest {
     @Test
     void creatingAnAdventureRequiresAGameSystem() {
         var repository = mock(AventureRepository.class);
-        var useCase = new CreerAventureUseCase(repository);
+        var useCase = new CreerAventureUseCase(repository, org.mockito.Mockito.mock(GererUniversUseCase.class));
         var aventure = new Aventure("Voyage", 5);
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(aventure));
         verify(repository, never()).save(any());

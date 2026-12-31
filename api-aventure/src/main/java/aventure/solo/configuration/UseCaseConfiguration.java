@@ -12,6 +12,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class UseCaseConfiguration {
     @Bean
+    public GererUniversUseCase gererUniversUseCase(aventure.solo.port.UniversRepository univers, AventureRepository aventures) {
+        return new GererUniversUseCase(univers, aventures);
+    }
+
+    @Bean
     public ModifierInformationsPersonnageUseCase modifierInformationsPersonnageUseCase(AventureRepository repository) {
         return new ModifierInformationsPersonnageUseCase(repository);
     }
@@ -114,9 +119,9 @@ public class UseCaseConfiguration {
     }
 
     @Bean
-    public CreerAventureUseCase creerAventureUseCase(AventureRepository aventureRepository)
+    public CreerAventureUseCase creerAventureUseCase(AventureRepository aventureRepository, GererUniversUseCase univers)
     {
-        return new CreerAventureUseCase(aventureRepository);
+        return new CreerAventureUseCase(aventureRepository, univers);
     }
 
 }

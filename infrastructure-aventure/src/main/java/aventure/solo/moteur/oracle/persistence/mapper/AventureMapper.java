@@ -14,6 +14,7 @@ public class AventureMapper {
         aventure.validerFiches();
         AventureEntity entity = new AventureEntity();
         entity.setSystemeJeu(aventure.getSystemeJeu());
+        entity.setUniversId(aventure.getUniversId());
         entity.setId(aventure.getId());
         entity.setTitre(aventure.getTitre());
         entity.setChaosFactor(aventure.getChaosFactor());
@@ -140,6 +141,7 @@ public class AventureMapper {
 
         Aventure aventure = new Aventure( entity.getTitre(), entity.getChaosFactor());
         aventure.setSystemeJeu(entity.getSystemeJeu());
+        aventure.setUniversId(entity.getUniversId());
         aventure.setId(entity.getId());
         aventure.setNotes(entity.getNotes());
 

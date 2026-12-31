@@ -20,6 +20,8 @@ describe('Menu navigation', () => {
       providers: [
         provideRouter([
           { path: 'configuration', component: Page },
+          { path: 'univers', component: Page },
+          { path: 'aventure/:id/univers', component: Page },
           { path: 'aventure/:id/journal', component: Page },
           { path: 'aventure/:id/intrigues', component: Page },
           { path: 'aventure/:id/personnages', component: Page },
@@ -74,18 +76,18 @@ describe('Menu navigation', () => {
     const fixture = TestBed.createComponent(Layout);
     await fixture.whenStable();
     const destinations = () => Array.from(fixture.nativeElement.querySelectorAll('nav a')).map(a => (a as HTMLAnchorElement).getAttribute('href'));
-    expect(destinations()).toEqual(['/', '/configuration']);
+    expect(destinations()).toEqual(['/', '/univers', '/configuration']);
     expect(fixture.nativeElement.querySelector('[aria-disabled]')).toBeNull();
     selectedAventure.set({ id: 'aventure-2' });
     await fixture.whenStable();
-    expect(destinations()).toEqual(['/aventure/aventure-2', '/aventure/aventure-2/intrigues', '/aventure/aventure-2/personnages', '/aventure/aventure-2/journal', '/configuration']);
+    expect(destinations()).toEqual(['/aventure/aventure-2', '/aventure/aventure-2/intrigues', '/aventure/aventure-2/personnages', '/aventure/aventure-2/journal', '/aventure/aventure-2/univers', '/configuration']);
     const scenes = link(fixture.nativeElement, 'Scènes');
     selectedAventure.set({ id: 'aventure-3' });
     await fixture.whenStable();
     expect(scenes.getAttribute('href')).toBe('/aventure/aventure-3');
     selectedAventure.set(undefined);
     await fixture.whenStable();
-    expect(destinations()).toEqual(['/', '/configuration']);
+    expect(destinations()).toEqual(['/', '/univers', '/configuration']);
     expect(scenes.isConnected).toBe(false);
   });
 
