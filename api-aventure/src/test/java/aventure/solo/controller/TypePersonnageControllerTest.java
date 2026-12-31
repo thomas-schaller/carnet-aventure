@@ -41,7 +41,7 @@ class TypePersonnageControllerTest {
                 .content("{\"name\":\"Arthur\",\"estJoueur\":true}")).andReturn().getResponse().getStatus());
         verifyNoInteractions(ajout);
         assertEquals(400, mvc.perform(post("/aventure/" + id + "/personnage").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Arthur\",\"estJoueur\":true,\"fiche\":{\"systemeJeu\":\"DND_5E_2024\",\"niveau\":1}}"))
+                .content("{\"name\":\"Arthur\",\"estJoueur\":true,\"fiche\":{\"systemeJeu\":\"DND_2024\",\"niveau\":1}}"))
                 .andReturn().getResponse().getStatus());
         verifyNoInteractions(ajout);
         assertEquals(200, mvc.perform(post("/aventure/" + id + "/personnage").contentType(MediaType.APPLICATION_JSON)

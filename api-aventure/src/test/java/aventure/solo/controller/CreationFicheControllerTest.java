@@ -18,7 +18,7 @@ class CreationFicheControllerTest {
         var useCase = mock(GererFichesPersonnageUseCase.class);
         var service = mock(GestionPersonnageService.class);
         var aventure = UUID.randomUUID(); var personnage = UUID.randomUUID(); var creation = UUID.randomUUID();
-        when(service.rattacher(aventure, personnage, creation)).thenReturn(new ReferenceFiche(creation, SystemeJeu.DND_5E_2024, "http://localhost:8082"));
+        when(service.rattacher(aventure, personnage, creation)).thenReturn(new ReferenceFiche(creation, SystemeJeu.DND_2024, "http://localhost:8082"));
         var mvc = MockMvcBuilders.standaloneSetup(new FichePersonnageController(useCase, service)).setControllerAdvice(new ErreurModeleHandler()).build();
         String route = "/aventure/" + aventure + "/personnage/" + personnage + "/fiche";
         mvc.perform(put(route).contentType(MediaType.APPLICATION_JSON).content("{\"creationId\":\"" + creation + "\"}"))
@@ -28,5 +28,21 @@ class CreationFicheControllerTest {
         verifyNoInteractions(useCase);
         mvc.perform(post("/aventure/fiches/apercu").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test void exposeUnCatalogueOuvertEtAccepteUnIdentifiantConfigure() throws Exception {
+        var useCase = mock(GererFichesPersonnageUseCase.class);
+        var service = mock(GestionPersonnageService.class);
+        when(service.systemes()).thenReturn(tools.jackson.databind.json.JsonMapper.builder().build().readTree("""
+                [{"system":"DND_2024","name":"D&D"},{"system":"THE_ONE_RING_2E","name":"Anneau"},{"system":"BRUME_1","name":"Brume"}]
+                """));
+        var mvc = MockMvcBuilders.standaloneSetup(new FichePersonnageController(useCase, service)).setControllerAdvice(new ErreurModeleHandler()).build();
+        mvc.perform(get("/aventure/systemes-jeu")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[2].id").value("BRUME_1")).andExpect(jsonPath("$[2].libelle").value("Brume"));
+        var id = UUID.randomUUID();
+        mvc.perform(put("/aventure/" + id + "/systeme-jeu").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"systemeJeu\":\"BRUME_1\"}")).andExpect(status().isOk());
+        verify(service).verifierSysteme(new SystemeJeu("BRUME_1"));
+        verify(useCase).modifierSysteme(id, new SystemeJeu("BRUME_1"));
     }
 }

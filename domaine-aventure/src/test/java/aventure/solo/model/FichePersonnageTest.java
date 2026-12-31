@@ -10,15 +10,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FichePersonnageTest {
     private FichePersonnage fiche(SystemeJeu systeme) {
-        return new FichePersonnage(systeme, 1, Map.of(systeme == SystemeJeu.DND_5E_2024 ? "FORCE" : "CORPS", 5), Map.of("ATHLETISME", 2));
+        return new FichePersonnage(systeme, 1, Map.of(SystemeJeu.DND_2024.equals(systeme) ? "FORCE" : "CORPS", 5), Map.of("ATHLETISME", 2));
     }
 
     @Test
     void optionalSingleSheetCanBeReplacedAndRemoved() {
         var personnage = new Personnage("Arthur", "Roi");
         assertNull(personnage.getFiche());
-        personnage.setFiche(fiche(SystemeJeu.DND_5E_2024));
-        var replacement = new FichePersonnage(SystemeJeu.DND_5E_2024, 2, Map.of(), Map.of());
+        personnage.setFiche(fiche(SystemeJeu.DND_2024));
+        var replacement = new FichePersonnage(SystemeJeu.DND_2024, 2, Map.of(), Map.of());
         personnage.setFiche(replacement);
         assertSame(replacement, personnage.getFiche());
         personnage.setFiche(null);
@@ -27,20 +27,20 @@ class FichePersonnageTest {
 
     @Test
     void preservesOpaqueValuesWithoutLocalGameRules() {
-        var fiche = new FichePersonnage(SystemeJeu.DND_5E_2024, 25,
+        var fiche = new FichePersonnage(SystemeJeu.DND_2024, 25,
                 Map.of("FUTURE_ATTRIBUTE", 42), Map.of("FUTURE_SKILL", -1));
         assertEquals(42, fiche.getCaracteristiques().get("FUTURE_ATTRIBUTE"));
         assertEquals(-1, fiche.getCompetences().get("FUTURE_SKILL"));
         assertTrue(fiche.getValeursDerivees().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(null, 1, Map.of(), Map.of()));
-        assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.ANNEAU_UNIQUE_V2, 0, Map.of(), Map.of()));
-        assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.DND_5E_2024, 1, null, Map.of()));
+        assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.THE_ONE_RING_2E, 0, Map.of(), Map.of()));
+        assertThrows(IllegalArgumentException.class, () -> new FichePersonnage(SystemeJeu.DND_2024, 1, null, Map.of()));
     }
 
     @Test
     void sheetValuesCannotBeMutatedOutsideValidation() {
         var values = new HashMap<>(Map.of("FORCE", 12));
-        var fiche = new FichePersonnage(SystemeJeu.DND_5E_2024, 1, values, Map.of());
+        var fiche = new FichePersonnage(SystemeJeu.DND_2024, 1, values, Map.of());
         values.put("FORCE", 99);
         assertEquals(12, fiche.getCaracteristiques().get("FORCE"));
         assertThrows(UnsupportedOperationException.class, () -> fiche.getCaracteristiques().put("FORCE", 99));
@@ -49,19 +49,19 @@ class FichePersonnageTest {
     @Test
     void rejectsMismatchedSheetsAndSystemChangesIncludingCommunityMembers() {
         var aventure = new Aventure("Voyage", 5);
-        aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        aventure.setSystemeJeu(SystemeJeu.DND_2024);
         var personnage = new Personnage("Arthur", "Roi");
         personnage.setId(UUID.randomUUID());
         aventure.ajouterGroupe(personnage);
-        assertThrows(IllegalArgumentException.class, () -> aventure.modifierFiche(personnage.getId(), fiche(SystemeJeu.ANNEAU_UNIQUE_V2)));
+        assertThrows(IllegalArgumentException.class, () -> aventure.modifierFiche(personnage.getId(), fiche(SystemeJeu.THE_ONE_RING_2E)));
         assertNull(personnage.getFiche());
-        aventure.modifierFiche(personnage.getId(), fiche(SystemeJeu.DND_5E_2024));
-        assertThrows(IllegalArgumentException.class, () -> aventure.setSystemeJeu(SystemeJeu.ANNEAU_UNIQUE_V2));
-        assertEquals(SystemeJeu.DND_5E_2024, aventure.getSystemeJeu());
+        aventure.modifierFiche(personnage.getId(), fiche(SystemeJeu.DND_2024));
+        assertThrows(IllegalArgumentException.class, () -> aventure.setSystemeJeu(SystemeJeu.THE_ONE_RING_2E));
+        assertEquals(SystemeJeu.DND_2024, aventure.getSystemeJeu());
         aventure.modifierFiche(personnage.getId(), null);
-        aventure.setSystemeJeu(SystemeJeu.ANNEAU_UNIQUE_V2);
+        aventure.setSystemeJeu(SystemeJeu.THE_ONE_RING_2E);
         var communaute = new Communaute("Village", TailleCommunaute.VILLAGE);
-        personnage.setFiche(fiche(SystemeJeu.DND_5E_2024));
+        personnage.setFiche(fiche(SystemeJeu.DND_2024));
         communaute.setDirigeant(personnage);
         assertThrows(IllegalArgumentException.class, () -> aventure.ajouterGroupe(communaute));
         assertThrows(IllegalArgumentException.class, aventure::validerFiches);

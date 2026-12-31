@@ -15,12 +15,12 @@ class JournalFicheExterneTest {
     void delegatesBothCharacterTypesAndKeepsHistoricalResultsWithoutRerolling() {
         var repository = mock(AventureRepository.class);
         var tests = mock(TestsPersonnages.class);
-        var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(SystemeJeu.DND_2024);
         var joueur = new Personnage("Arthur", "Roi"); joueur.setId(UUID.randomUUID());
-        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_2024, "http://fiches");
         joueur.setReferenceFiche(reference); joueur.setEstJoueur(true); aventure.ajouterGroupe(joueur);
         var pnj = new Personnage("Merlin", "Mage"); pnj.setId(UUID.randomUUID());
-        var refPnj = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        var refPnj = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_2024, "http://fiches");
         pnj.setReferenceFiche(refPnj); aventure.ajouterGroupe(pnj);
         var id = UUID.randomUUID(); when(repository.findById(id)).thenReturn(Optional.of(aventure));
         var journal = new JournalUseCase(repository, mock(FateOracle.class), mock(RandomEventGenerator.class), null,

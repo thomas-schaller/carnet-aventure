@@ -92,14 +92,10 @@ public class GestionPersonnageClient implements ConsultationFiches, TestsPersonn
         return appeler(url, "GET", "/api/v1/character-creations/" + id, null).corps();
     }
     public static SystemeJeu systeme(String identifiant) {
-        return switch (identifiant) {
-            case "DND_2024" -> SystemeJeu.DND_5E_2024;
-            case "THE_ONE_RING_2E" -> SystemeJeu.ANNEAU_UNIQUE_V2;
-            default -> throw new IllegalArgumentException("Système de jeu non reconnu par le carnet : " + identifiant);
-        };
+        return new SystemeJeu(identifiant);
     }
     public static String identifiant(SystemeJeu systeme) {
-        return switch (systeme) { case DND_5E_2024 -> "DND_2024"; case ANNEAU_UNIQUE_V2 -> "THE_ONE_RING_2E"; };
+        return systeme.id();
     }
     @Override
     public FichePersonnage consulter(ReferenceFiche reference) {

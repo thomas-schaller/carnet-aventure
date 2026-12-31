@@ -32,7 +32,7 @@ class GererUniversUseCaseTest {
     @Test void associeLeMemeUniversSansModifierLeSystemeNiLaNarration() {
         var id = UUID.randomUUID();
         when(univers.findById(id)).thenReturn(Optional.of(new Univers(id, "Monde", "", false)));
-        for (var systeme : SystemeJeu.values()) {
+        for (var systeme : java.util.List.of(SystemeJeu.DND_2024, SystemeJeu.THE_ONE_RING_2E, new SystemeJeu("BRUME_1"))) {
             var aventure = new Aventure("Voyage", 5);
             aventure.setSystemeJeu(systeme);
             aventure.setNotes("Historique local");

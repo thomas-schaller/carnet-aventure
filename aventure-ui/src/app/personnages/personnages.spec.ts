@@ -9,7 +9,7 @@ import { Personnages } from './personnages';
 import { AventureStore } from '../aventures/aventure.store';
 
 const base = 'http://localhost:8081/aventure';
-const definition = { id: 'DND_5E_2024', libelle: 'D&D 2024', caracteristiques: ['FORCE'], competences: ['ATHLETISME'] };
+const definition = { id: 'DND_2024', libelle: 'D&D 2024', caracteristiques: ['FORCE'], competences: ['ATHLETISME'] };
 
 describe('Personnages', () => {
   let http: HttpTestingController;
@@ -38,7 +38,7 @@ describe('Personnages', () => {
   }
 
   it('opens the shared creation directly without creating an intermediate NPC', async () => {
-    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [] });
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_2024', personnages: [] });
     const fixture = await ouvrir();
     const component = fixture.componentInstance;
     component.ajouterJoueur();
@@ -73,7 +73,7 @@ describe('Personnages', () => {
     const creation = http.expectOne(`${base}/aventure-1/personnage`);
     expect(creation.request.body.estJoueur).toBe(false);
     creation.flush(null);
-    const personnage = { id: 'personnage-1', name: 'Arthur', estJoueur: true, description: '', historique: '', inventaire: [], referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
+    const personnage = { id: 'personnage-1', name: 'Arthur', estJoueur: true, description: '', historique: '', inventaire: [], referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
     component.modifierType(personnage);
     const changement = http.expectOne(`${base}/aventure-1/personnage/personnage-1/type`);
     expect(changement.request.method).toBe('PUT');
@@ -89,8 +89,8 @@ describe('Personnages', () => {
   it('disables player selection without a sheet and blocks deleting the sheet of a player', async () => {
     const sansFiche = { id: 'pnj', name: 'Sans fiche', estJoueur: false, description: '', historique: '', inventaire: [] };
     const joueur = { ...sansFiche, id: 'pj', name: 'Joueur', estJoueur: true,
-      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, creationValidee: true, caracteristiques: {}, competences: {} } };
-    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [sansFiche, joueur] });
+      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_2024' as const, niveau: 1, creationValidee: true, caracteristiques: {}, competences: {} } };
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_2024', personnages: [sansFiche, joueur] });
     const fixture = await ouvrir();
     const cards = Array.from(fixture.nativeElement.querySelectorAll('article')) as HTMLElement[];
     const pnj = cards.find(card => card.textContent?.includes('Sans fiche'))!;
@@ -200,7 +200,7 @@ describe('Personnages', () => {
 
   it('only displays weighting for NPCs and updates the controls when player status changes', async () => {
     const joueur = { id: 'pj', name: 'Joueur', description: '', historique: '', inventaire: [], estJoueur: true, ponderation: 3,
-      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
+      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
     const pnj = { id: 'pnj', name: 'PNJ', description: '', historique: '', inventaire: [], estJoueur: false, ponderation: 2 };
     selectedAventure.set({ id: 'aventure-1', personnages: [joueur, pnj] });
     const fixture = await ouvrir();
@@ -218,9 +218,9 @@ describe('Personnages', () => {
 
   it('separates players and NPCs into tabs and refreshes counts when a character changes status', async () => {
     const joueur = { id: 'pj', name: 'Arthur joueur', description: 'Un roi', historique: '', inventaire: [], estJoueur: true,
-      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
+      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
     const pnj = { id: 'pnj', name: 'Merlin PNJ', description: 'Un mage', historique: '', inventaire: [], estJoueur: false };
-    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [joueur, pnj] });
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_2024', personnages: [joueur, pnj] });
     const fixture = await ouvrir();
     const tabs = () => Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')) as HTMLElement[];
     const cards = () => Array.from(fixture.nativeElement.querySelectorAll('article')) as HTMLElement[];
@@ -239,7 +239,7 @@ describe('Personnages', () => {
     const request = http.expectOne(`${base}/aventure-1/personnage/pj/type`);
     expect(request.request.body).toEqual({ estJoueur: false });
     request.flush(null);
-    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [{ ...joueur, estJoueur: false }, pnj] });
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_2024', personnages: [{ ...joueur, estJoueur: false }, pnj] });
     await fixture.whenStable();
     expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Joueurs (0)', 'Non-joueurs (2)', 'Communautés (0)']);
     expect(cards().length).toBe(0);
@@ -253,10 +253,10 @@ describe('Personnages', () => {
   it('switches NPCs between cards and a compact list while keeping portraits, weighting and details accessible', async () => {
     const arthur = { id: 'pnj-1', name: 'Arthur PNJ', description: 'Un roi en voyage', historique: '', inventaire: [],
       estJoueur: false, ponderation: 2, image: 'data:image/png;base64,portrait', imageCadrage: { zoom: 2, x: 25, y: 75 },
-      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_5E_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_5E_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
+      referenceFiche: { id: 'fiche-1', systemeJeu: 'DND_2024' as const, urlService: 'http://fiches' }, fiche: { systemeJeu: 'DND_2024' as const, niveau: 1, caracteristiques: {}, competences: {} } };
     const merlin = { id: 'pnj-2', name: 'Merlin PNJ', description: 'Un mage', historique: '', inventaire: [], estJoueur: false };
     const joueur = { ...arthur, id: 'pj', name: 'Joueur', estJoueur: true };
-    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_5E_2024', personnages: [arthur, merlin, joueur] });
+    selectedAventure.set({ id: 'aventure-1', systemeJeu: 'DND_2024', personnages: [arthur, merlin, joueur] });
     const fixture = await ouvrir();
     const choixVue = () => fixture.nativeElement.querySelector('[aria-label="Affichage des personnages non-joueurs"]') as HTMLElement;
     const boutonsVue = () => choixVue().querySelectorAll('button');

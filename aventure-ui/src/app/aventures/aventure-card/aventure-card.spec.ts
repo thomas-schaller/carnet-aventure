@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { SystemesJeuStore } from '../../common/systemes-jeu.store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
@@ -34,6 +36,7 @@ describe('AventureCard', () => {
       imports: [AventureCard],
       providers: [
         { provide: AventureStore, useValue: store },
+        { provide: SystemesJeuStore, useValue: { definitions: signal([{ id: 'BRUME_1', libelle: 'Brume' }]) } },
         { provide: Router, useValue: router },
       ],
     }).compileComponents();
@@ -49,6 +52,13 @@ describe('AventureCard', () => {
   afterEach(async () => {
     TestBed.inject(MatDialog).closeAll();
     await waitForDialogClosed();
+  });
+
+  it('affiche le libellé distant et conserve un identifiant si le catalogue ne le contient plus', () => {
+    fixture.componentRef.setInput('aventure', { id: 'a', titre: 'Brume', systemeJeu: 'BRUME_1' });
+    expect(component.systemeJeuLibelle()).toBe('Brume');
+    fixture.componentRef.setInput('aventure', { id: 'a', titre: 'Brume', systemeJeu: 'ARCHIVE_1' });
+    expect(component.systemeJeuLibelle()).toBe('ARCHIVE_1');
   });
 
   it('demande confirmation sans supprimer ni ouvrir les détails', async () => {

@@ -33,9 +33,9 @@ class JournalControllerTest {
     private UUID pjId;
     @BeforeEach
     void setup() {
-        aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        aventure.setSystemeJeu(SystemeJeu.DND_2024);
         var p = new Personnage("Arthur", "Roi"); pjId = UUID.randomUUID(); p.setId(pjId);
-        p.setFiche(new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of("FORCE", 16), Map.of("ATHLETISME", 5)));
+        p.setFiche(new FichePersonnage(SystemeJeu.DND_2024, 1, Map.of("FORCE", 16), Map.of("ATHLETISME", 5)));
         p.setEstJoueur(true); aventure.ajouterGroupe(p);
         when(repository.findById(aventureId)).thenReturn(Optional.of(aventure));
         when(mots.listerTables(anyString())).thenReturn(List.of("action1", "action2", "description1", "description2"));

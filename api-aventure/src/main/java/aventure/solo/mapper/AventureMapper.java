@@ -60,6 +60,14 @@ public interface AventureMapper {
 
     aventure.solo.model.Communaute toDomain(aventure.solo.dto.CommunauteDTO dto);
 
+    default aventure.solo.value.SystemeJeu mapSysteme(String id) {
+        return id == null ? null : new aventure.solo.value.SystemeJeu(id);
+    }
+
+    default String mapSysteme(aventure.solo.value.SystemeJeu systeme) {
+        return systeme == null ? null : systeme.id();
+    }
+
     // ===== UUID mapping =====
 
     default String map(UUID id) {

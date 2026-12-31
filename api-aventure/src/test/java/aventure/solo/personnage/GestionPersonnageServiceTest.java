@@ -16,7 +16,7 @@ class GestionPersonnageServiceTest {
         var client = mock(GestionPersonnageClient.class); var repository = mock(AventureRepository.class);
         var service = new GestionPersonnageService(configuration, client, repository, "http://fiches:8080/api/v1");
         when(configuration.lireUrl()).thenReturn(Optional.empty());
-        var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        var aventure = new Aventure("Voyage", 5); aventure.setSystemeJeu(SystemeJeu.DND_2024);
         var personnage = new Personnage("Arthur", "Roi"); personnage.setId(UUID.randomUUID()); aventure.ajouterGroupe(personnage);
         var id = UUID.randomUUID(); var creation = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.of(aventure));
@@ -41,7 +41,7 @@ class GestionPersonnageServiceTest {
         var service = new GestionPersonnageService(configuration, client, repository, "http://fiches:8080");
         when(configuration.lireUrl()).thenReturn(Optional.empty());
         var aventure = new Aventure("Voyage", 5);
-        aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        aventure.setSystemeJeu(SystemeJeu.DND_2024);
         var id = UUID.randomUUID(); var creation = UUID.randomUUID(); var personnageId = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.of(aventure));
         when(client.creation("http://fiches:8080", creation)).thenReturn(
@@ -75,4 +75,23 @@ class GestionPersonnageServiceTest {
         assertEquals("http://nouveau:8080", adresse.get());
     }
 
+
+    @Test void accepteUniquementLesSystemesPubliesEtNeFabriquePasDeCatalogue() {
+        var configuration = mock(ConfigurationGestionPersonnageRepository.class);
+        var client = mock(GestionPersonnageClient.class);
+        var service = new GestionPersonnageService(configuration, client, mock(AventureRepository.class), "http://fiches");
+        var json = JsonMapper.builder().build();
+        when(configuration.lireUrl()).thenReturn(Optional.empty());
+        when(client.accueil("http://fiches")).thenReturn(json.readTree("""
+                {"links":{"systems":{"href":"/api/v1/rule-systems"}}}
+                """));
+        when(client.appeler("http://fiches", "GET", "/api/v1/rule-systems", null)).thenReturn(
+                new GestionPersonnageClient.Reponse(200, json.readTree("""
+                [{"system":"DND_2024","name":"D&D"},{"system":"BRUME_1","name":"Brume"}]
+                """)));
+        assertDoesNotThrow(() -> service.verifierSysteme(new SystemeJeu("BRUME_1")));
+        assertThrows(IllegalArgumentException.class, () -> service.verifierSysteme(new SystemeJeu("ARCHIVE_1")));
+        when(client.accueil("http://fiches")).thenThrow(new IllegalStateException("Indisponible"));
+        assertThrows(IllegalStateException.class, () -> service.verifierSysteme(new SystemeJeu("BRUME_1")));
+    }
 }

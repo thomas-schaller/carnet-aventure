@@ -7,7 +7,7 @@ const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAw
 test('rédiger, réessayer, illustrer et nommer un locuteur sans modifier ses dialogues historiques', async ({ page }) => {
   const personnage = { id: 'voyageur', name: 'Inconnu', description: 'Un voyageur encapuchonné', historique: '', inventaire: [], estJoueur: false, image, couleur: '#315b75' };
   const scene = { id: 'rencontre', numeroScene: 1, titre: 'La rencontre', description: '<p>La route du village.</p>', passages: [] };
-  const aventure = { id: 'brume', titre: 'La route du village', chaosFactor: 5, systemeJeu: 'DND_5E_2024', personnages: [personnage], scenes: [scene], objectifs: [], communautes: [] };
+  const aventure = { id: 'brume', titre: 'La route du village', chaosFactor: 5, systemeJeu: 'DND_2024', personnages: [personnage], scenes: [scene], objectifs: [], communautes: [] };
   const journal = { numeroScene: 2, chaos: 5, resume: '<p>Le départ.</p>', entrees: [
     { id: 'debut', date: '2026-12-30T10:00:00Z', numeroScene: 2, type: 'TEST_SCENE', contenu: 'Le départ', donnees: {} },
   ] };
