@@ -104,7 +104,7 @@ public class GestionPersonnageClient implements ConsultationFiches, TestsPersonn
     @Override
     public FichePersonnage consulter(ReferenceFiche reference) {
         var creation = creation(reference.urlService(), reference.id());
-        if (systeme(creation.path("system").asString()) != reference.systemeJeu())
+        if (!Objects.equals(systeme(creation.path("system").asString()), reference.systemeJeu()))
             throw new IllegalStateException("Le système de la fiche externe a changé.");
         if (!"FINALIZED".equals(creation.path("status").asString()))
             return FichePersonnage.lectureExterne(reference.systemeJeu(), 1, Map.of(), Map.of(), Map.of(), false);
