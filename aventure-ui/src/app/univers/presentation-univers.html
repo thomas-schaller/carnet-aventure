@@ -1,0 +1,31 @@
+<section class="space-y-5">
+  <div class="flex flex-wrap gap-2">
+    <a matButton routerLink="/univers">Retour aux univers</a>
+    @if (retourAventure) {
+      <a matButton [routerLink]="['/aventure', retourAventure, 'univers']">Retour à l’aventure</a>
+    }
+  </div>
+  @if (!charge()) { <p role="status">Chargement…</p> }
+  @if (erreur()) { <p role="alert">{{ erreur() }}</p> }
+  @if (univers(); as u) {
+    <header class="space-y-2">
+      <h1 class="text-3xl font-semibold">{{ u.nom }}</h1>
+      @if (u.archive) { <p class="text-muted">Archivé</p> }
+      @if (u.description) { <p class="whitespace-pre-wrap">{{ u.description }}</p> }
+    </header>
+    <h2 class="text-xl font-semibold">Présentation</h2>
+    @if (edition()) {
+      <app-passages-editor [presentation]="true" [passages]="brouillon()" (passagesChange)="brouillon.set($event)"
+        [disabled]="sauvegarde()" (lectureImageChange)="lectureImage.set($event)" />
+      <div class="flex flex-wrap gap-3">
+        <button matButton="filled" (click)="enregistrer()" [disabled]="sauvegarde() || lectureImage()">Enregistrer</button>
+        <button matButton (click)="annuler()" [disabled]="sauvegarde() || lectureImage()">Annuler</button>
+      </div>
+    } @else {
+      @if (passages().length) {
+        <app-passages-vue [presentation]="true" [passages]="passages()" />
+      } @else { <p class="text-muted">Aucun bloc de présentation.</p> }
+      <button matButton="filled" (click)="editer()">Modifier la présentation</button>
+    }
+  } @else if (charge()) { <button matButton (click)="charger()">Réessayer</button> }
+</section>

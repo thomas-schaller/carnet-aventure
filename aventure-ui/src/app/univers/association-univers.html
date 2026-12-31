@@ -5,6 +5,7 @@
     @if (courant(); as u) {
       <h2 class="text-xl font-semibold">{{ u.nom }} @if (u.archive) { (archivé) }</h2>
       <p class="whitespace-pre-wrap">{{ u.description }}</p>
+      <a matButton="filled" [routerLink]="['/univers', u.id]">Ouvrir la présentation</a>
     } @else if (!a.universId) { <p>Cette aventure n’est associée à aucun univers.</p> }
     @if (charge()) {
       <div class="flex flex-wrap items-start gap-3">

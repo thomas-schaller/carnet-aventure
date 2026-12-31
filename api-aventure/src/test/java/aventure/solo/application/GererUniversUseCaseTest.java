@@ -16,6 +16,19 @@ class GererUniversUseCaseTest {
     private final AventureRepository aventures = mock(AventureRepository.class);
     private final GererUniversUseCase useCase = new GererUniversUseCase(univers, aventures);
 
+    @Test void modifieUniquementLaPresentationDuReferentiel() {
+        var id = UUID.randomUUID();
+        var original = new Univers(id, "Monde", "Description existante", true);
+        when(univers.findById(id)).thenReturn(Optional.of(original));
+        when(univers.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var bloc = new aventure.solo.model.BlocPresentation(UUID.randomUUID(), aventure.solo.model.BlocPresentation.Type.TEXTE, "<p>Histoire</p>", null);
+        var modifie = useCase.modifierPresentation(id, java.util.List.of(bloc));
+        assertEquals(original.description(), modifie.description());
+        assertTrue(modifie.archive());
+        assertEquals(java.util.List.of(bloc), modifie.presentation());
+        verifyNoInteractions(aventures);
+    }
+
     @Test void associeLeMemeUniversSansModifierLeSystemeNiLaNarration() {
         var id = UUID.randomUUID();
         when(univers.findById(id)).thenReturn(Optional.of(new Univers(id, "Monde", "", false)));

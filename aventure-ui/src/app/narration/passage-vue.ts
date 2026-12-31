@@ -24,9 +24,9 @@ import { Personnage } from '../common/personnage.model';
       } @else { <p class="texte-libre">{{ passage().texte }}</p> }
     } @else {
       <figure class="description">
-        <figcaption>Description</figcaption>
-        <p>{{ passage().texte }}</p>
-        @if (passage().image; as image) { <img [src]="image" alt="Illustration de la description" loading="lazy" /> }
+        @if (!presentation()) { <figcaption>Description</figcaption> }
+        @if (passage().texte) { <p>{{ passage().texte }}</p> }
+        @if (passage().image; as image) { <img [src]="image" [alt]="presentation() ? (passage().texte || 'Illustration de l’univers') : 'Illustration de la description'" loading="lazy" /> }
       </figure>
     }
   `,
@@ -48,6 +48,7 @@ import { Personnage } from '../common/personnage.model';
 })
 export class PassageVue {
   groupe = input(false);
+  presentation = input(false);
   passage = input.required<PassageNarratif>();
   personnages = input<readonly Personnage[]>([]);
   personnage = computed(() => this.personnages().find(p => p.id === this.passage().personnageId));

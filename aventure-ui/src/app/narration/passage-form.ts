@@ -4,6 +4,7 @@ import { PassageNarratif } from '../common/passage-narratif.model';
 import { Personnage } from '../common/personnage.model';
 import { AventureService } from '../aventures/aventure.service';
 import { PassageVue } from './passage-vue';
+import { imageNarrativeValide } from './image-narrative';
 
 @Component({
   selector: 'app-passage-form',
@@ -102,7 +103,7 @@ export class PassageForm {
     if (!fichier || this.disabled()) return;
     const lecture = ++this.lecture;
     this.erreur.set('');
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(fichier.type) || fichier.size > 5 * 1024 * 1024) {
+    if (!imageNarrativeValide(fichier)) {
       this.erreur.set('Choisissez une image PNG, JPEG ou WebP de 5 Mo maximum.'); this.lectureImage.set(false); return;
     }
     this.lectureImage.set(true);

@@ -30,6 +30,10 @@ public class GererUniversUseCase {
         return univers.save(trouver(id).modifier(nom, description));
     }
 
+    public Univers modifierPresentation(UUID id, List<aventure.solo.model.BlocPresentation> blocs) {
+        return univers.save(trouver(id).modifierPresentation(blocs));
+    }
+
     public Univers archiver(UUID id, boolean archive) {
         return univers.save(trouver(id).archiver(archive));
     }
