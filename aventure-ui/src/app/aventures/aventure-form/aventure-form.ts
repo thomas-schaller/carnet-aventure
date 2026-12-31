@@ -9,6 +9,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { signal } from '@angular/core';
 import { SystemesJeuStore } from '../../common/systemes-jeu.store';
 import { SystemeJeu } from '../../common/systeme-jeu.model';
+import { UniversService } from '../../univers/univers.service';
+import { Univers } from '../../common/univers.model';
 
 @Component({
   selector: 'app-aventure-form',
@@ -20,7 +22,21 @@ import { SystemeJeu } from '../../common/systeme-jeu.model';
 export class AventureForm {
   systemes = inject(SystemesJeuStore);
   erreur = signal('');
-  constructor() { this.systemes.charger(); }
+  private universService = inject(UniversService);
+  univers = signal<Univers[]>([]);
+  erreurUnivers = signal('');
+  universId = new FormControl<string | null>(null);
+  constructor() {
+    this.systemes.charger();
+    this.chargerUnivers();
+  }
+  chargerUnivers() {
+    this.erreurUnivers.set('');
+    this.universService.lister().subscribe({
+      next: univers => this.univers.set(univers.filter(u => !u.archive)),
+      error: () => this.erreurUnivers.set('Catalogue des univers indisponible.'),
+    });
+  }
   titre = new FormControl('');
   systemeJeu = new FormControl<SystemeJeu | null>(null);
   private store = inject(AventureStore);
@@ -33,7 +49,10 @@ export class AventureForm {
     }
 
     console.info("[AventureForm] Soumission du formulaire", { titre: this.titre.value });
-    this.store.createAventure(this.titre.value, this.systemeJeu.value).subscribe({
+    const creation = this.universId.value
+      ? this.store.createAventure(this.titre.value, this.systemeJeu.value, this.universId.value)
+      : this.store.createAventure(this.titre.value, this.systemeJeu.value);
+    creation.subscribe({
       next: (id) => {
         console.info("[AventureForm] Aventure créée", { id });
         this.titre.reset();

@@ -29,6 +29,10 @@
         <span class="material-symbols-outlined mr-2 align-middle text-primary" aria-hidden="true">auto_stories</span>
         Journal
     </a>
+    <a [routerLink]="['/aventure', aventureId(), 'univers']" [attr.aria-current]="sectionActive() === 'univers-aventure' ? 'page' : null"
+       [class.menu-item-active]="sectionActive() === 'univers-aventure'" class="menu-link rounded-xl px-3 py-2.5 text-sm font-medium text-muted">
+        <span class="material-symbols-outlined mr-2 align-middle text-primary" aria-hidden="true">public</span> Univers de l’aventure
+    </a>
     } @else {
     <a routerLink="/"
        [attr.aria-current]="sectionActive() === 'aventures' ? 'page' : null"
@@ -36,6 +40,10 @@
        class="menu-link rounded-xl px-3 py-2.5 text-sm font-medium text-muted">
         <span class="material-symbols-outlined mr-2 align-middle text-primary" aria-hidden="true">menu_book</span>
         Aventures
+    </a>
+    <a routerLink="/univers" [attr.aria-current]="sectionActive() === 'univers' ? 'page' : null"
+       [class.menu-item-active]="sectionActive() === 'univers'" class="menu-link rounded-xl px-3 py-2.5 text-sm font-medium text-muted">
+        <span class="material-symbols-outlined mr-2 align-middle text-primary" aria-hidden="true">public</span> Univers
     </a>
     }
     <a routerLink="/configuration"

@@ -11,6 +11,10 @@ import aventure.solo.value.SystemeJeu;
 
 public class Aventure {
     private SystemeJeu systemeJeu;
+    private UUID universId;
+
+    public UUID getUniversId() { return universId; }
+    public void setUniversId(UUID universId) { this.universId = universId; }
 
     public SystemeJeu getSystemeJeu() { return systemeJeu; }
 

@@ -10,6 +10,7 @@ public class AventureDTO {
     SystemeJeu systemeJeu;
     int chaosFactor;
     String id;
+    String universId;
     String titre;
     String notes;
     List<PersonnageDTO> personnages;

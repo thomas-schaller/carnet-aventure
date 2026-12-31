@@ -1,0 +1,27 @@
+<section class="space-y-5">
+  <h1 class="text-3xl font-semibold">Univers de l’aventure</h1>
+  @if (erreur()) { <p role="alert">{{ erreur() }}</p><button matButton (click)="charger()">Réessayer</button> }
+  @if (aventure(); as a) {
+    @if (courant(); as u) {
+      <h2 class="text-xl font-semibold">{{ u.nom }} @if (u.archive) { (archivé) }</h2>
+      <p class="whitespace-pre-wrap">{{ u.description }}</p>
+    } @else if (!a.universId) { <p>Cette aventure n’est associée à aucun univers.</p> }
+    @if (charge()) {
+      <div class="flex flex-wrap items-start gap-3">
+        <mat-form-field>
+          <mat-label>Univers</mat-label>
+          <mat-select [formControl]="choix">
+            <mat-option [value]="null">Sans univers</mat-option>
+            @for (u of univers(); track u.id) {
+              @if (!u.archive || u.id === a.universId) {
+                <mat-option [value]="u.id">{{ u.nom }}{{ u.archive ? ' (archivé)' : '' }}</mat-option>
+              }
+            }
+          </mat-select>
+        </mat-form-field>
+        <button matButton="filled" (click)="enregistrer()" [disabled]="sauvegarde() || choix.value === (a.universId ?? null)">Enregistrer</button>
+      </div>
+    }
+  }
+  <a matButton routerLink="/univers">Ouvrir le catalogue des univers</a>
+</section>

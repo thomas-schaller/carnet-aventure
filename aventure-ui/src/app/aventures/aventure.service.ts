@@ -29,9 +29,9 @@ export class AventureService {
     );
   }
 
-  createAventure(titre: string, systemeJeu: SystemeJeu) {
+  createAventure(titre: string, systemeJeu: SystemeJeu, universId?: string) {
     const url = `${this.baseUrl}/aventure/creer`;
-    const body = { titre, systemeJeu };
+    const body = { titre, systemeJeu, ...(universId ? { universId } : {}) };
     return this.traceExchange(
       'Création d’une aventure',
       url,

@@ -1,0 +1,38 @@
+<section class="space-y-5">
+  <h1 class="text-3xl font-semibold">Univers</h1>
+  @if (erreur()) { <p role="alert">{{ erreur() }}</p> }
+  <mat-card class="p-5">
+    <h2 class="mb-4 text-xl font-semibold">{{ edition() ? 'Modifier l’univers' : 'Créer un univers' }}</h2>
+    <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); enregistrer()">
+      <mat-form-field>
+        <mat-label>Nom</mat-label>
+        <input matInput [formControl]="nom" maxlength="255" required />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Description</mat-label>
+        <textarea matInput [formControl]="description" rows="5" maxlength="10000"></textarea>
+      </mat-form-field>
+      <div class="flex flex-wrap gap-2">
+        <button matButton="filled" type="submit" [disabled]="nom.invalid || !nom.value.trim() || description.invalid || sauvegarde()">Enregistrer</button>
+        @if (edition()) { <button matButton type="button" (click)="annuler()" [disabled]="sauvegarde()">Annuler</button> }
+      </div>
+    </form>
+  </mat-card>
+  @if (chargement()) { <p>Chargement…</p> }
+  @else {
+    <div class="flex flex-col gap-3">
+      @for (u of univers(); track u.id) {
+        <mat-card class="p-5">
+          <h2 class="text-xl font-semibold">{{ u.nom }}</h2>
+          @if (u.archive) { <p class="text-muted">Archivé</p> }
+          <p class="mt-2 whitespace-pre-wrap">{{ u.description }}</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button matButton (click)="editer(u)" [disabled]="sauvegarde()">Modifier</button>
+            <button matButton (click)="archiver(u)" [disabled]="sauvegarde()">{{ u.archive ? 'Restaurer' : 'Archiver' }}</button>
+          </div>
+        </mat-card>
+      } @empty { <p>Aucun univers disponible.</p> }
+    </div>
+  }
+  <button matButton (click)="charger()" [disabled]="chargement() || sauvegarde()">Actualiser</button>
+</section>

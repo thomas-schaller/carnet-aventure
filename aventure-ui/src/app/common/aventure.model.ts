@@ -8,6 +8,7 @@ import { SystemeJeu } from './systeme-jeu.model';
 export interface Aventure {
     chaosFactor?: number;
     systemeJeu?: SystemeJeu | null;
+    universId?: string | null;
     id: string,
     titre: string,
     notes: string ,
