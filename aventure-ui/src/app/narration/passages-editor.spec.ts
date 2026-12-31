@@ -3,6 +3,25 @@ import { provideHttpClient } from '@angular/common/http';
 import { PassagesEditor } from './passages-editor';
 
 describe('Édition des résumés', () => {
+  it('réutilise l’éditeur pour une présentation sans dialogue ni image intégrée au texte', async () => {
+    const fixture = TestBed.createComponent(PassagesEditor);
+    fixture.componentRef.setInput('presentation', true);
+    fixture.componentInstance.passagesChange.subscribe(passages => fixture.componentRef.setInput('passages', passages));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('app-passage-form')).toBeNull();
+    fixture.componentInstance.ajouterResume();
+    fixture.componentInstance.ajouter({ id: 'image', type: 'DESCRIPTION', texte: '', image: 'data:image/png;base64,AAAA' });
+    fixture.componentInstance.deplacer(1, -1);
+    expect(fixture.componentInstance.passages()[0].id).toBe('image');
+    fixture.componentInstance.modifier(0, 'Carte');
+    expect(fixture.componentInstance.passages()[0].texte).toBe('Carte');
+    expect(fixture.componentInstance.modulesPresentation.toolbar.flat()).not.toContain('image');
+    fixture.componentInstance.chargerImage({ target: { files: [{ type: 'image/svg+xml', size: 10 }] } } as unknown as Event);
+    expect(fixture.componentInstance.erreurImage()).toContain('PNG');
+    fixture.componentInstance.retirer(0);
+    expect(fixture.componentInstance.passages()).toHaveLength(1);
+  });
+
   it('ajoute un résumé riche après une description et affiche les outils de mise en forme', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient()] });
     const fixture = TestBed.createComponent(PassagesEditor);

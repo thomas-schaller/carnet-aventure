@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE_URL } from '../common/api-base-url';
-import { Univers } from '../common/univers.model';
+import { BlocPresentation, Univers } from '../common/univers.model';
 
 @Injectable({ providedIn: 'root' })
 export class UniversService {
@@ -10,6 +10,14 @@ export class UniversService {
 
   lister() {
     return this.http.get<Univers[]>(`${this.base}/univers`);
+  }
+
+  consulter(id: string) {
+    return this.http.get<Univers>(`${this.base}/univers/${id}`);
+  }
+
+  modifierPresentation(id: string, blocs: BlocPresentation[]) {
+    return this.http.put<Univers>(`${this.base}/univers/${id}/presentation`, { blocs });
   }
 
   creer(nom: string, description: string) {

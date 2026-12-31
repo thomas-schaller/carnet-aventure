@@ -10,6 +10,24 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class UniversPersistenceTest {
+    @Test void persisteLesBlocsDansLeurOrdreEtConserveLaDescription() {
+        var configuration = new Configuration().addAnnotatedClass(UniversEntity.class)
+                .setProperty("hibernate.connection.url", "jdbc:h2:mem:univers-blocs-" + UUID.randomUUID())
+                .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
+                .setProperty("hibernate.hbm2ddl.auto", "create-drop");
+        try (var factory = configuration.buildSessionFactory()) {
+            var texte = new aventure.solo.model.BlocPresentation(UUID.randomUUID(), aventure.solo.model.BlocPresentation.Type.TEXTE, "<p>Histoire</p>", null);
+            var image = new aventure.solo.model.BlocPresentation(UUID.randomUUID(), aventure.solo.model.BlocPresentation.Type.IMAGE, "", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
+            var univers = new Univers(UUID.randomUUID(), "Monde", "Description existante", false)
+                    .modifierPresentation(java.util.List.of(image, texte));
+            factory.inTransaction(session -> session.persist(new UniversEntity(univers)));
+            factory.inTransaction(session -> assertEquals(univers, session.find(UniversEntity.class, univers.id()).toDomain()));
+            var modifie = univers.modifierPresentation(java.util.List.of(texte, image));
+            factory.inTransaction(session -> session.merge(new UniversEntity(modifie)));
+            factory.inTransaction(session -> assertEquals(modifie, session.find(UniversEntity.class, univers.id()).toDomain()));
+        }
+    }
+
     @Test void conserveLaReferenceFacultativeSansCouplerLesAgregats() {
         var configuration = new Configuration()
                 .addAnnotatedClass(UniversEntity.class)

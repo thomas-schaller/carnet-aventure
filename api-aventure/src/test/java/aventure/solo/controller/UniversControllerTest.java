@@ -11,6 +11,25 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class UniversControllerTest {
+    @Test void refuseLesImagesIntegreesAuTexteEtNettoieLeHtml() throws Exception {
+        var service = mock(GererUniversUseCase.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new UniversController(service))
+                .setControllerAdvice(new ErreurModeleHandler()).build();
+        var id = UUID.randomUUID();
+        var blocId = UUID.randomUUID();
+        var original = new Univers(id, "Monde", "Description", false);
+        when(service.modifierPresentation(eq(id), any())).thenAnswer(invocation -> original.modifierPresentation(invocation.getArgument(1)));
+        mvc.perform(put("/univers/" + id + "/presentation").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"blocs\":[{\"id\":\"" + blocId + "\",\"type\":\"TEXTE\",\"texte\":\"<p onclick='x()'><strong>Histoire</strong><script>x()</script></p>\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.presentation[0].texte").value("<p><strong>Histoire</strong></p>"));
+        mvc.perform(put("/univers/" + id + "/presentation").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"blocs\":[{\"id\":\"" + blocId + "\",\"type\":\"TEXTE\",\"texte\":\"<p><img src='https://example.com/image.png'></p>\"}]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/univers/" + id + "/presentation").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"blocs\":null}")).andExpect(status().isBadRequest());
+    }
+
     @Test void exposeLeCatalogueEtAssociationFacultative() throws Exception {
         var service = mock(GererUniversUseCase.class);
         var mvc = MockMvcBuilders.standaloneSetup(new UniversController(service))

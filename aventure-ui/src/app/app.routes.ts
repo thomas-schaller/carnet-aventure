@@ -5,6 +5,7 @@ import { AventureList } from './aventures/aventure-list/aventure-list';
 import { AventureDetails } from './aventures/aventure-details/aventure-details';
 
 export const routes: Routes = [
+  { path: 'univers/:id', loadComponent: () => import('./univers/presentation-univers').then(m => m.PresentationUnivers) },
   { path: 'univers', loadComponent: () => import('./univers/univers-page').then(m => m.UniversPage) },
   { path: 'aventure/:id/univers', loadComponent: () => import('./univers/association-univers').then(m => m.AssociationUnivers) },
   { path: 'configuration', loadComponent: () => import('./configuration/configuration-page').then(m => m.ConfigurationPage) },

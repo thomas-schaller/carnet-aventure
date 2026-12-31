@@ -20,5 +20,11 @@ Univers est un agrégat indépendant ; Aventure conserve uniquement une référe
 ## Première livraison (#45)
 Catalogue avec nom, description textuelle, création, modification et archivage réversible. L’archivage préserve les références existantes et interdit les nouvelles associations. Aucune suppression physique n’est proposée : pas d’orphelins ni de cascade. La colonne universId est nullable et gérée par la mise à jour de schéma existante. Aucune modification du schéma de gestion-personnage. Les anciennes aventures restent sans univers.
 
+## Deuxième livraison (#52)
+- La description textuelle historique reste une description courte, inchangée et visible. La présentation est une collection ordonnée de blocs distincts texte riche / image avec légende facultative ; aucune donnée de scène ni de personnage.
+- Réutilisation de l’éditeur de passages Quill et de la vue des passages en mode documentaire, sans dialogues. Ajout, édition, remplacement d’image, déplacement, retrait, sauvegarde et annulation.
+- Les images sont des blocs dédiés : PNG, JPEG ou WebP, 5 Mio maximum par image ; validation du format, contenu et taille comme pour les illustrations narratives. HTML nettoyé côté API ; pas d’images ni de contenu multimédia intégré au HTML. 100 blocs et 10 millions de caractères cumulés maximum.
+- Nouvelle collection `univers_presentation` ; aucun changement destructif sur les descriptions existantes. Le catalogue HTTP reste léger ; le détail et la modification de la présentation utilisent des routes dédiées.
+
 ## Étapes suivantes
-Présentation enrichie, encyclopédie, lieux, identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
+Encyclopédie, lieux, identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
