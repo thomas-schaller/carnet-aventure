@@ -173,13 +173,8 @@ class FichePersonnage <<immutable>> {
  +getValeursDerivees() : Map<String, Integer>
 }
 
-enum SystemeJeu {
- ANNEAU_UNIQUE_V2
- DND_5E_2024
- --
- -String libelle
- -List<String> caracteristiques
- -List<String> competences
+class SystemeJeu <<record>> {
+ -String id
 }
 
 class ChoixCreation <<record>> {
