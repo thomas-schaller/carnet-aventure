@@ -14,6 +14,7 @@ test.beforeEach(async ({ page }) => {
     if (method === 'GET') {
       if (path === '/api/aventure/all') json = aventures;
       else if (path === '/api/aventure/systemes-jeu') json = systemes;
+      else if (path === '/api/univers') json = [];
       else if (path === '/api/configuration/generateur-mots') json = mots;
       else if (path === '/api/configuration/gestion-personnage') json = gestion;
       else if (path === '/api/aventure/brume/journal') json = journal;

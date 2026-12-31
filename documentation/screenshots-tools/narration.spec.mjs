@@ -22,7 +22,7 @@ test('rédiger, réessayer, illustrer et nommer un locuteur sans modifier ses di
     if (method === 'GET') {
       const reponses = { '/api/aventure/all': [aventure], '/api/aventure/systemes-jeu': systemes,
         '/api/configuration/generateur-mots': mots, '/api/configuration/gestion-personnage': gestion,
-        '/api/aventure/brume/journal': journal };
+        '/api/aventure/brume/journal': journal, '/api/univers': [] };
       if (path in reponses) return route.fulfill({ json: reponses[path] });
     }
     if (method === 'POST' && path === '/api/aventure/brume/journal') {
@@ -95,9 +95,20 @@ test('rédiger, réessayer, illustrer et nommer un locuteur sans modifier ses di
   await page.getByRole('button', { name: 'Ajouter un résumé à la suite', exact: true }).click();
   const editeur = page.locator('app-passages-editor quill-editor').last();
   await expect(editeur.locator('.ql-editor')).toHaveAttribute('contenteditable', 'true');
-  await editeur.locator('.ql-editor').fill('Le combat commence.');
-  await editeur.locator('.ql-editor').press('ControlOrMeta+a');
+  const contenu = editeur.locator('.ql-editor');
+  await contenu.click();
+  await contenu.pressSequentially('Le combat commence.');
+  await expect(contenu).toHaveText('Le combat commence.');
+  // Replacer la sélection avant chaque format : la synchronisation du modèle peut la déplacer.
+  async function selectionnerResume() {
+    await contenu.press('Home');
+    await contenu.press('Shift+End');
+    await expect.poll(() => contenu.evaluate(element => element.ownerDocument.getSelection()?.toString())).toBe('Le combat commence.');
+  }
+  await selectionnerResume();
   await editeur.locator('button.ql-bold').click();
+  await expect(editeur.locator('.ql-editor strong')).toContainText('Le combat');
+  await selectionnerResume();
   await editeur.locator('button.ql-italic').click();
   await expect(editeur.locator('.ql-editor strong')).toContainText('Le combat');
   await expect(editeur.locator('.ql-editor em')).toContainText('Le combat');
