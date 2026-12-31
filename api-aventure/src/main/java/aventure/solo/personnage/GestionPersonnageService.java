@@ -61,7 +61,7 @@ public class GestionPersonnageService {
         String url = urlActive();
         var creation = client.creation(url, creationId);
         var systeme = GestionPersonnageClient.systeme(creation.path("system").asString());
-        if (systeme != aventure.getSystemeJeu()) throw new IllegalArgumentException("La fiche doit utiliser le système de l’aventure.");
+        if (!Objects.equals(systeme, aventure.getSystemeJeu())) throw new IllegalArgumentException("La fiche doit utiliser le système de l’aventure.");
         return new ReferenceFiche(creationId, systeme, url);
     }
     public ReferenceFiche rattacher(UUID aventureId, UUID personnageId, UUID creationId) {
