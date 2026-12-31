@@ -49,6 +49,40 @@ describe('Journal', () => {
     await fixture.whenStable();
     return fixture;
   }
+  it('explique la maîtrise manquante et conserve texte, dialogues et combat dans leur ordre', async () => {
+    const fixture = TestBed.createComponent(Journal);
+    const dialogue = { id: crypto.randomUUID(), type: 'DIALOGUE' as const, texte: 'Halte !', personnageId: 'pnj', nom: 'Inconnu' };
+    const premier = entree('NOTE', 'Nous arrivons.');
+    const parole = { ...entree('DIALOGUE', 'Halte !'), passage: dialogue };
+    const combat = entree('NOTE', 'Le combat commence.');
+    http.expectOne(base).flush(vue([premier, parole, combat]));
+    await fixture.whenStable();
+    const journal = fixture.componentInstance;
+    journal.preparerScene();
+    expect(journal.raisonCreation()).toContain('maîtrise');
+    expect(journal.recitScene.slice(-3).map(p => p.texte)).toEqual(['Début testé\n\nNous arrivons.', 'Halte !', 'Le combat commence.']);
+    journal.maitrise = 'MAITRISEE';
+    expect(journal.raisonCreation()).toBe('');
+    journal.creerScene();
+    const creation = http.expectOne(base + '/scene');
+    expect(creation.request.body.passages.slice(-3).map((p: {texte: string}) => p.texte)).toEqual(['Début testé\n\nNous arrivons.', 'Halte !', 'Le combat commence.']);
+    creation.flush(vue([], 2, false));
+  });
+
+  it('réessaie le même passage sans changer l’identifiant même si le formulaire renouvelle son identifiant local', async () => {
+    const fixture = TestBed.createComponent(Journal);
+    http.expectOne(base).flush(vue());
+    await fixture.whenStable();
+    const passage = { id: crypto.randomUUID(), type: 'DIALOGUE' as const, texte: 'Bonjour', personnageId: 'pnj', nom: 'Inconnu' };
+    fixture.componentInstance.enregistrerPassage(passage);
+    const premier = http.expectOne(base); const id = premier.request.body.id;
+    premier.flush('Indisponible', { status: 503, statusText: 'Unavailable' });
+    fixture.componentInstance.enregistrerPassage({ ...passage, id: crypto.randomUUID(), nom: 'Merlin' });
+    const reprise = http.expectOne(base);
+    expect(reprise.request.body.id).toBe(id);
+    reprise.flush(vue());
+  });
+
   it('saves notes once, preserves failed input and retries with the same operation identifier', async () => {
     const fixture = await ouvrir();
     const component = fixture.componentInstance;

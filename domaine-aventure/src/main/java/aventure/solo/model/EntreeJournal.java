@@ -6,8 +6,11 @@ import java.util.UUID;
 
 /** Instantané immuable d'un fait de jeu, conservé même après la création de la scène. */
 public record EntreeJournal(UUID id, Instant date, int numeroScene, Type type,
-                            String contenu, Map<String, String> donnees) {
-    public enum Type { NOTE, ORACLE, DES, ACTION_PJ, EVENEMENT_ALEATOIRE, TEST_SCENE, CREATION_SCENE, MOTS }
+                            String contenu, Map<String, String> donnees, PassageNarratif passage) {
+    public EntreeJournal(UUID id, Instant date, int numeroScene, Type type, String contenu, Map<String, String> donnees) {
+        this(id, date, numeroScene, type, contenu, donnees, null);
+    }
+    public enum Type { NOTE, ORACLE, DES, ACTION_PJ, EVENEMENT_ALEATOIRE, TEST_SCENE, CREATION_SCENE, MOTS, DIALOGUE, DESCRIPTION }
 
     public EntreeJournal {
         if (id == null || date == null || type == null || numeroScene < 1) {

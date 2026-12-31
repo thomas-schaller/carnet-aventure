@@ -13,13 +13,14 @@ public class AjoutPersonnageUseCase {
         this.aventureRepository = aventureRepository;
     }
 
-    public void execute(UUID aventureId, Personnage personnage)
+    public UUID execute(UUID aventureId, Personnage personnage)
     {
         Aventure aventure = aventureRepository.findById(aventureId)
                 .orElseThrow(() -> new RuntimeException("Aventure non trouvée"));
         personnage.setId(null);
         aventure.ajouterGroupe(personnage);
         aventureRepository.save(aventure);
+        return personnage.getId();
     }
 
 }

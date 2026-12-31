@@ -50,6 +50,7 @@
           <p class="text-sm text-muted">{{ scene.maitrise === 'MAITRISEE' ? 'Situation maîtrisée' : 'Situation hors contrôle' }} · Chaos {{ scene.chaosAvant }} → {{ scene.chaosApres }}</p>
         }
         <div class="scene-description" [innerHTML]="scene.description"></div>
+        <app-passages-vue [passages]="scene.passages ?? []" [personnages]="store.selectedAventure()?.personnages ?? []" />
       </mat-card-content>
 
     </mat-card>

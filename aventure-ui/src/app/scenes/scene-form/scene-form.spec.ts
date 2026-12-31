@@ -29,7 +29,7 @@ describe('SceneForm', () => {
     expect(store.addScene).not.toHaveBeenCalled();
     fixture.componentInstance.maitrise.setValue('MAITRISEE');
     fixture.componentInstance.submit();
-    expect(store.addScene).toHaveBeenCalledWith({ titre: 'Nouvelle scène', description: '', numeroScene: 1, maitrise: 'MAITRISEE' });
+    expect(store.addScene).toHaveBeenCalledWith({ titre: 'Nouvelle scène', description: '', numeroScene: 1, maitrise: 'MAITRISEE', passages: [] });
     expect(store.updateScene).not.toHaveBeenCalled();
   });
 
@@ -39,12 +39,13 @@ describe('SceneForm', () => {
     await fixture.whenStable();
     const form = fixture.componentInstance;
     expect(form.titre.value).toBe(scene.titre);
-    expect(form.description.value).toBe(scene.description);
+    expect(form.description.value).toBe('');
+    expect(form.passages[0]).toMatchObject({ texte: scene.description, texteLibre: true, texteRiche: true });
     form.titre.setValue('Titre modifié');
     const saved = vi.fn();
     form.saved.subscribe(saved);
     form.submit();
-    expect(store.updateScene).toHaveBeenCalledWith({ ...scene, titre: 'Titre modifié' });
+    expect(store.updateScene).toHaveBeenCalledWith({ ...scene, titre: 'Titre modifié', description: '', passages: form.passages });
     expect(saved).toHaveBeenCalledOnce();
     expect(scene.titre).toBe('La clairière');
     expect(store.addScene).not.toHaveBeenCalled();
@@ -84,7 +85,8 @@ describe('SceneForm', () => {
     const retry = http.expectOne('http://localhost:8081/aventure/a1/journal');
     expect(retry.request.body.id).toBe(failed.request.body.id);
     retry.flush({ numeroScene: 1, chaos: 5, resume: '', entrees: [{ id: retry.request.body.id, contenu: 'Sombre — Fragile' }] });
-    expect(c.description.value).toBe('<p>Brouillon</p><p>Sombre — Fragile</p>');
+    expect(c.description.value).toBe('<p>Brouillon</p>');
+    expect(c.passages.at(-1)).toMatchObject({ texte: '<p>Sombre — Fragile</p>', texteRiche: true });
     http.verify();
   });
 

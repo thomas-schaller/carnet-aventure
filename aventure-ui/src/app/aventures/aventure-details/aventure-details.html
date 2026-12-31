@@ -3,7 +3,7 @@
   <a matButton="filled" [routerLink]="['/aventure', id, 'scene', 'nouvelle']">Nouvelle scène</a>
 </div>
 @for (scene of store.selectedAventure()?.scenes; track scene.id ?? $index) {
-  <app-scene-card [scene]="scene" />
+  <app-scene-card [scene]="scene" [personnages]="store.selectedAventure()?.personnages ?? []" />
 } @empty {
   <p class="mt-5 rounded-xl border border-dashed border-theme px-5 py-8 text-center text-sm text-muted">Aucune scène disponible.</p>
 }

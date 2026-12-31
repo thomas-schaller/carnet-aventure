@@ -14,6 +14,22 @@ import { Observable } from 'rxjs';
   template: `
     <section class="flex flex-col gap-3" [attr.aria-label]="'Informations de ' + personnage().name">
       @if (!inventaireSeul()) {
+      @if (identite()) {
+        <form (ngSubmit)="enregistrerNom()">
+          <mat-form-field class="w-full"><mat-label>Nom du personnage (vide : Inconnu)</mat-label>
+            <input matInput name="nom" [(ngModel)]="nom" maxlength="255" [disabled]="occupe() || disabled()" />
+          </mat-form-field>
+          <p>Les noms déjà affichés dans les dialogues sont conservés.</p>
+          <button matButton type="submit" [disabled]="occupe() || disabled()">Enregistrer le nom</button>
+          <button matButton type="button" [disabled]="occupe()" (click)="identite.set(false)">Annuler</button>
+        </form>
+      } @else {
+        <button matButton type="button" [disabled]="occupe() || disabled() || !personnage().id" (click)="modifierNom()">Nommer ou renommer le personnage</button>
+      }
+      <label>Couleur des dialogues
+        <input type="color" [value]="personnage().couleur || '#6750a4'" [disabled]="occupe() || disabled() || !personnage().id" (change)="enregistrerCouleur($any($event.target).value)" />
+      </label>
+      @if (personnage().couleur) { <button matButton type="button" [disabled]="occupe() || disabled()" (click)="enregistrerCouleur('')">Retirer la couleur</button> }
       @if (edition()) {
         <form (ngSubmit)="enregistrerDescription()">
           <mat-form-field class="w-full"><mat-label>Description du personnage</mat-label>
@@ -72,9 +88,19 @@ export class PersonnageInformations {
   saved = output<void>();
   busyChange = output<boolean>();
   edition = signal(false); occupe = signal(false); erreur = signal('');
+  identite = signal(false); nom = '';
   description = ''; historique = ''; objet = '';
   private service = inject(AventureService);
   modifierDescription() { this.description = this.personnage().description ?? ''; this.erreur.set(''); this.edition.set(true); }
+  modifierNom() { this.nom = this.personnage().name === 'Inconnu' ? '' : this.personnage().name; this.identite.set(true); }
+  enregistrerNom() {
+    if (!this.possible()) return;
+    this.executer(this.service.modifierNomPersonnage(this.aventureId(), this.personnage().id!, this.nom), () => this.identite.set(false));
+  }
+  enregistrerCouleur(couleur: string) {
+    if (!this.possible()) return;
+    this.executer(this.service.modifierCouleurPersonnage(this.aventureId(), this.personnage().id!, couleur), () => {});
+  }
   enregistrerDescription() {
     if (!this.possible() || this.description.length > 2000) return;
     this.executer(this.service.modifierDescriptionPersonnage(this.aventureId(), this.personnage().id!, this.description), () => this.edition.set(false));

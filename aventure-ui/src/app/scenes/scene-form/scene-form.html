@@ -17,9 +17,7 @@
                     @if (chaosApres() !== null) { <p>Chaos après création : {{ chaosApres() }} (limites : 1 à 9).</p> }
                     <app-mots-oracle [disabled]="saving || motsBusy" [mots]="mots" (generer)="genererMots($event)" />
                 }
-                <quill-editor class="block overflow-hidden rounded-xl" placeholder="Description" [modules]="editorModules"
-                    theme="snow" [formControl]="description" >
-                </quill-editor>
+                <app-passages-editor [aventureId]="aventureId()" (personnageCree)="personnageCree($event)" [passages]="passages" (passagesChange)="passages = $event" [personnages]="personnages()" [disabled]="saving || motsBusy" />
                 @if (error) {
                     <p role="alert">{{ error }}</p>
                 }

@@ -11,5 +11,6 @@
   </mat-card-header>
   <mat-card-content class="pt-4">
     <div class="scene-description" [innerHTML]="scene().description"></div>
+    <app-passages-vue [passages]="scene().passages ?? []" [personnages]="personnages()" />
   </mat-card-content>
 </mat-card>

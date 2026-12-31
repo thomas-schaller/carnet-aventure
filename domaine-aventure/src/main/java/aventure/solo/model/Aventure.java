@@ -135,6 +135,8 @@ public class Aventure {
     public void modifierInformationsPersonnage(UUID personnageId, String operation, String texte) {
         var personnage = trouverPersonnage(personnageId);
         switch (operation) {
+            case "NOM" -> personnage.nommer(texte);
+            case "COULEUR" -> personnage.setCouleur(texte);
             case "DESCRIPTION" -> personnage.setDescription(texte);
             case "HISTORIQUE" -> personnage.ajouterHistorique(texte);
             case "INVENTAIRE" -> personnage.ajouterObjetInventaire(texte);

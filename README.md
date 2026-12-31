@@ -153,6 +153,38 @@ Elles sont numérotées de 1 pour la scène initiale à la dernière qui a le pl
 
 Elles ont un titre et une description pouvant contenir du texte et des images.
 
+### Dialogues et descriptions
+
+Dans le journal, l’outil **Dialogue ou description** enregistre un passage narratif.
+Dans le formulaire d’une scène, la section **Dialogues et descriptions** permet d’en
+ajouter, d’en modifier le texte, de les réordonner ou de les retirer avant sauvegarde.
+
+Un dialogue est affiché sous la forme `« - Paroles du personnage »`, avec son nom,
+son portrait et une bordure de sa couleur. Les PJ et les PNJ peuvent parler. Le sélecteur du dialogue propose aussi **Nouveau
+personnage inconnu…** : un repère facultatif permet de distinguer plusieurs inconnus.
+Après création, ce personnage peut être sélectionné dans les dialogues suivants et
+nommé ou illustré depuis Personnages.
+
+Chaque résumé possède un éditeur riche (gras, italique, listes, liens et images).
+Le bouton **Ajouter un résumé à la suite** fonctionne aussi après un dialogue ou
+une description. Les dialogues consécutifs partagent un encadrement ; chaque réplique conserve
+ses propres guillemets, le portrait et le nom de son locuteur.
+À l’édition d’une ancienne scène, son résumé initial rejoint les blocs du récit
+avec sa mise en forme et ses images, sans bloc d’édition supplémentaire en tête.
+Le nom est conservé tel qu’il était lors de la rédaction. Un nom vide à la création
+d’un personnage donne **Inconnu** ; la section Personnages permet ensuite de le nommer
+ou renommer et de choisir sa couleur. Les dialogues déjà enregistrés conservent leur
+ancien nom, même après modification de la scène. Leur portrait, son cadrage et leur
+couleur suivent les réglages actuels du personnage.
+
+Une description utilise une typographie de narration distincte et peut contenir une
+image PNG, JPEG ou WebP de 5 Mo maximum. Les textes des passages sont affichés comme
+du texte, sans interpréter le HTML. Les dialogues et descriptions du journal sont
+repris dans un récit ordonné : chaque groupe d’événements textuels consécutifs forme
+un résumé éditable, séparé du suivant par un dialogue ou une description, avant la
+création de la scène. Les blocs de texte, dialogues et descriptions peuvent être alternés
+et déplacés ; le résumé riche reste une introduction facultative ; l’historique original reste conservé.
+
 ### Le journal et la préparation d’une scène
 
 Le lien **Journal** du menu ouvre `/aventure/{id}/journal`. Le journal sert d’espace de jeu

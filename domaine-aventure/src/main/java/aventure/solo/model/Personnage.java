@@ -11,6 +11,17 @@ public class Personnage extends Groupe{
 
 
 
+    private String couleur;
+    public String getCouleur() { return couleur; }
+    public void setCouleur(String couleur) {
+        if (couleur != null && !couleur.isBlank() && !couleur.matches("#[0-9a-fA-F]{6}"))
+            throw new IllegalArgumentException("Choisissez une couleur hexadécimale valide.");
+        this.couleur = couleur == null || couleur.isBlank() ? null : couleur;
+    }
+    public void nommer(String nom) {
+        if (nom != null && nom.trim().length() > 255) throw new IllegalArgumentException("Le nom est limité à 255 caractères.");
+        renommer(nom == null || nom.isBlank() ? "Inconnu" : nom.trim());
+    }
     private UUID id;
     private int ponderation = 1;
 
@@ -50,6 +61,7 @@ public class Personnage extends Groupe{
 
     public Personnage(String name, String description) {
         super(name);
+        nommer(name);
         setDescription(description);
     }
 

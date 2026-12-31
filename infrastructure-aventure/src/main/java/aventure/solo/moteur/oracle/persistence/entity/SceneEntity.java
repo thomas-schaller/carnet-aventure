@@ -23,6 +23,12 @@ public class SceneEntity {
     public Integer getChaosApres() { return chaosApres; }
     public void setChaosApres(Integer valeur) { chaosApres = valeur; }
 
+    @ElementCollection
+    @CollectionTable(name = "scene_passage", joinColumns = @JoinColumn(name = "scene_id"))
+    @OrderColumn(name = "position")
+    private java.util.List<PassageNarratifEmbeddable> passages = new java.util.ArrayList<>();
+    public java.util.List<PassageNarratifEmbeddable> getPassages() { return passages; }
+    public void setPassages(java.util.List<PassageNarratifEmbeddable> passages) { this.passages = passages; }
     private String titre;
 
     @Lob

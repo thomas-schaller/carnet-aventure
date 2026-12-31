@@ -5,7 +5,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { QuillModule } from 'ngx-quill';
 import { AventureStore } from '../../aventures/aventure.store';
 import { MaitriseScene, Scene } from '../../common/scene.model';
 import { GenerateurMotsStore } from '../../common/generateur-mots.store';
@@ -13,9 +12,11 @@ import { MotsOracle } from '../../common/mots-oracle';
 import { ChoixTablesMots } from '../../common/journal.model';
 import { AventureService } from '../../aventures/aventure.service';
 import { switchMap } from 'rxjs';
+import { PassageNarratif } from '../../common/passage-narratif.model';
+import { PassagesEditor } from '../../narration/passages-editor';
 @Component({
   selector: 'app-scene-form',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, QuillModule, MotsOracle],
+  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MotsOracle, PassagesEditor],
   templateUrl: './scene-form.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './scene-form.scss',
@@ -24,6 +25,10 @@ export class SceneForm {
   sceneId = input<string>();
   saved = output<void>();
   cancelled = output<void>();
+  passages: PassageNarratif[] = [];
+  aventureId = computed(() => this.store.selectedAventure()?.id ?? '');
+  personnageCree(personnage: import('../../common/personnage.model').Personnage) { this.store.integrerPersonnage(this.aventureId(), personnage); }
+  personnages = computed(() => this.store.selectedAventure()?.personnages ?? []);
   saving = false;
   error = '';
   motsBusy = false;
@@ -42,21 +47,15 @@ export class SceneForm {
   constructor() {
     effect(() => {
       const scene = this.sceneId() ? this.scene() : undefined;
+      this.passages = [...(scene?.passages ?? [])];
+      if (scene?.description && scene.description !== '<p><br></p>') {
+        this.passages.unshift({ id: crypto.randomUUID(), type: 'DESCRIPTION', texteLibre: true, texteRiche: true, texte: scene.description });
+      }
       this.titre.setValue(scene?.titre ?? '');
-      this.description.setValue(scene?.description ?? '');
+      this.description.setValue('');
       this.maitrise.setValue(scene?.maitrise ?? null);
     });
   }
-
-  editorModules = {
-    toolbar: [
-      ['bold', 'italic', 'underline', 'strike'],
-      [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-      [{ 'header': [1, 2, 3, false] }],
-      ['clean'],
-      ['link', 'image']
-    ]
-  };
 
   genererMots(tables: ChoixTablesMots) {
     const aventureId = this.store.selectedAventure()?.id;
@@ -75,7 +74,7 @@ export class SceneForm {
         if (entree) {
           this.mots = entree.contenu;
           const texte = entree.contenu.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-          this.description.setValue((this.description.value ?? '') + '<p>' + texte + '</p>');
+          this.passages = [...this.passages, { id: crypto.randomUUID(), type: 'DESCRIPTION', texteLibre: true, texteRiche: true, texte: '<p>' + texte + '</p>' }];
         }
         this.motsBusy = false; this.tentativeMots = null;
       },
@@ -99,6 +98,7 @@ export class SceneForm {
       ...(!this.sceneId() ? { maitrise: this.maitrise.value } : {}),
       titre: this.titre.value,
       description: this.description.value,
+      passages: this.passages,
       numeroScene: original?.numeroScene ?? 1,
     };
     this.saving = true;
