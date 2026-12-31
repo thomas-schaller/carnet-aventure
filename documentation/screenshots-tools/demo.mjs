@@ -52,6 +52,9 @@ export const systemes = [
 export const mots = { url: 'http://generateur-mots:8080', disponible: true, tables: ['action1', 'action2', 'description1', 'description2'], message: 'Connexion réussie · 4 tables disponibles', dateTest: date };
 export const gestion = { url: 'http://gestion-personnage:8080', disponible: true, message: 'Connexion réussie', dateTest: date };
 export function fiche(href) {
+  if (/^\/api\/v1\/character-creations\/fiche-(mael|elise)\/tests$/.test(href)) {
+    return { version: 1, tests: [] };
+  }
   const id = href.split('/').pop();
   const tor = id === 'fiche-mael';
   if (!['fiche-mael', 'fiche-elise'].includes(id)) throw new Error('Fiche inattendue : ' + href);
