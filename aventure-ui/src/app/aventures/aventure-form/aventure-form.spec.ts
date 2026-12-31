@@ -11,7 +11,7 @@ describe('AventureForm game system', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     store.createAventure.mockReturnValue(of('aventure-1'));
-    TestBed.configureTestingModule({ imports: [AventureForm], providers: [{ provide: UniversService, useValue: { lister: () => of([{ id: 'univers-1', nom: 'Terre du Milieu', description: '', archive: false }]) } }, { provide: AventureStore, useValue: store }, { provide: SystemesJeuStore, useValue: { charger: vi.fn(), definitions: signal([{ id: 'THE_ONE_RING_2E', libelle: 'Anneau Unique' }, { id: 'BRUME_1', libelle: 'Brume' }]), erreur: signal('') } }] });
+    TestBed.configureTestingModule({ imports: [AventureForm], providers: [{ provide: UniversService, useValue: { lister: () => of([{ id: 'univers-1', nom: 'Terre du Milieu', description: '', archive: false }]) } }, { provide: AventureStore, useValue: store }, { provide: SystemesJeuStore, useValue: { charger: vi.fn(), definitions: signal([{ id: 'THE_ONE_RING_2E', libelle: 'Anneau Unique' }, { id: 'BRUME_1', libelle: 'Brume' }]), erreur: signal(''), chargement: signal(false) } }] });
   });
 
   it('requires a game system and sends the selected system when creating an adventure', async () => {
