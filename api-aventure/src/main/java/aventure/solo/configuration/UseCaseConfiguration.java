@@ -12,6 +12,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class UseCaseConfiguration {
     @Bean
+    public GererLieuxUseCase gererLieuxUseCase(aventure.solo.port.UniversRepository univers, aventure.solo.port.LieuRepository lieux) {
+        return new GererLieuxUseCase(univers, lieux);
+    }
+
+    @Bean
     public GererEncyclopedieUseCase gererEncyclopedieUseCase(aventure.solo.port.UniversRepository univers, aventure.solo.port.EncyclopedieRepository encyclopedie) {
         return new GererEncyclopedieUseCase(univers, encyclopedie);
     }
