@@ -46,5 +46,12 @@ Catalogue avec nom, description textuelle, création, modification et archivage 
 - Les URL relatives stables des articles permettent de créer des liens documentaires dans le texte enrichi, sans moteur de relations ni synchronisation avec les aventures.
 - Tables distinctes pour catégories, articles et blocs ordonnés ; aucune migration destructive des univers existants.
 
+## Quatrième livraison (#54)
+- Lieu indépendant identifié par UUID, rattaché à un univers, avec nom obligatoire, type et parent facultatifs, et blocs documentaires ordonnés réutilisés. Aucun lien vers un système de jeu.
+- Hiérarchie par identifiants, parcours itératif des ancêtres dans le cas d’utilisation ; rejet des cycles et des parents absents ou d’un autre univers. Déplacement par modification du parent. Retrait physique limité aux feuilles, sans cascade vers les sous-lieux. Les futures références structurées devront étendre cette protection avant leur introduction ; les liens HTML libres ne sont pas contrôlés.
+- Tables `lieu` et `lieu_bloc`, projection légère pour la liste, index univers et parent ; pas d’association JPA récursive. Les invariants inter-lieux sont actuellement vérifiés dans la couche application, sans verrouillage concurrent ni clé étrangère parentale.
+- API CRUD `/univers/{universId}/lieux`, nettoyage HTML commun ; interface Angular avec liste hiérarchique indentée, création de racine ou sous-lieu, édition documentaire, changement de parent et confirmation du retrait. Pas de carte interactive ni de repli des branches dans cette livraison.
+- Tests domaine, application, persistance, API, Angular et scénario Playwright avec API simulée. La validation CI reste à effectuer.
+
 ## Étapes suivantes
-Lieux, identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
+ identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
