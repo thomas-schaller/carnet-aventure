@@ -26,3 +26,17 @@ dans le carnet. Utiliser une base de recette, ou faire une sauvegarde avant migr
 Les tests automatisés du carnet utilisent un catalogue distant simulé et une base
 H2. La recette avec les trois services réels reste à effectuer avant la clôture
 de gestion-personnage#28.
+
+## Recette HTTP automatisable
+
+Sur une pile jetable avec le système publié `DEMO` du scénario de recette de
+gestion-personnage (FORCE, EXPLORATION), exécuter :
+
+```sh
+python scripts/recette_systeme_configurable.py http://localhost:8081 http://localhost:8083/api/v1
+```
+
+Adapter les URL aux ports de la pile. Ce script crée des données de recette,
+contrôle la création, les tirages, le refus d'un changement incompatible,
+la conservation de la référence et l'idempotence du journal. Il ne supprime
+pas ces données et doit être lancé uniquement sur une base de recette.
