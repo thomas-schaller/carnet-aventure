@@ -64,9 +64,9 @@ class CommunauteControllerTest {
         UUID id = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.of(aventure));
         var arthur = new Personnage("Arthur", "Roi"); arthur.setId(UUID.randomUUID());
-        aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        aventure.setSystemeJeu(SystemeJeu.DND_2024);
         var merlin = new Personnage("Merlin", "Mage"); merlin.setId(UUID.randomUUID());
-        merlin.setFiche(new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of()));
+        merlin.setFiche(new FichePersonnage(SystemeJeu.DND_2024, 1, Map.of(), Map.of()));
         merlin.setEstJoueur(true);
         aventure.ajouterGroupe(arthur); aventure.ajouterGroupe(merlin);
         var mvc = MockMvcBuilders.standaloneSetup(new CommunauteController(

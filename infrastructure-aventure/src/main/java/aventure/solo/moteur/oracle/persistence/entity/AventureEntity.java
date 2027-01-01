@@ -15,7 +15,7 @@ public class AventureEntity {
     @GeneratedValue
     private UUID id;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = SystemeJeuConverter.class)
     private SystemeJeu systemeJeu;
 
     public SystemeJeu getSystemeJeu() { return systemeJeu; }

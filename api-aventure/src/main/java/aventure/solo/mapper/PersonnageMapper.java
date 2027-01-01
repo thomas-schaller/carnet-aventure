@@ -16,7 +16,7 @@ public interface PersonnageMapper {
 
     default FichePersonnage toDomain(FichePersonnageDTO dto) {
         return dto == null ? null : new FichePersonnage(
-                dto.getSystemeJeu(), dto.getNiveau(), dto.getCaracteristiques(), dto.getCompetences(), dto.getCreation(), dto.isCreationValidee());
+                new aventure.solo.value.SystemeJeu(dto.getSystemeJeu()), dto.getNiveau(), dto.getCaracteristiques(), dto.getCompetences(), dto.getCreation(), dto.isCreationValidee());
     }
 
     default FichePersonnageDTO toDTO(FichePersonnage fiche) {
@@ -26,11 +26,15 @@ public interface PersonnageMapper {
         dto.setCreationValidee(fiche.isCreationValidee());
         dto.setErreursCreation(fiche.getErreursCreation());
         dto.setValeursDerivees(fiche.getValeursDerivees());
-        dto.setSystemeJeu(fiche.getSystemeJeu());
+        dto.setSystemeJeu(fiche.getSystemeJeu().id());
         dto.setNiveau(fiche.getNiveau());
         dto.setCaracteristiques(new LinkedHashMap<>(fiche.getCaracteristiques()));
         dto.setCompetences(new LinkedHashMap<>(fiche.getCompetences()));
         return dto;
+    }
+
+    default aventure.solo.dto.ReferenceFicheDTO toDTO(aventure.solo.model.ReferenceFiche reference) {
+        return aventure.solo.dto.ReferenceFicheDTO.from(reference);
     }
 
     @Mapping(target = "referenceFiche", ignore = true)

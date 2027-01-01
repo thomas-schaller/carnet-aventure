@@ -16,10 +16,10 @@ class InformationsPersonnageControllerTest {
     @Test
     void editsAndAppendsForPlayersAndCommunityMembersWithoutReplacingTheirOtherData() throws Exception {
         var repository = mock(AventureRepository.class); var aventure = new Aventure("Voyage", 5);
-        aventure.setSystemeJeu(SystemeJeu.DND_5E_2024);
+        aventure.setSystemeJeu(SystemeJeu.DND_2024);
         UUID id = UUID.randomUUID(); when(repository.findById(id)).thenReturn(Optional.of(aventure));
         var joueur = new Personnage("Arthur", "Roi"); joueur.setId(UUID.randomUUID());
-        var fiche = new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of());
+        var fiche = new FichePersonnage(SystemeJeu.DND_2024, 1, Map.of(), Map.of());
         joueur.setFiche(fiche); joueur.setEstJoueur(true); joueur.ajouterHistorique("Couronné"); joueur.ajouterObjetInventaire("Épée");
         aventure.ajouterGroupe(joueur);
         var membre = new Personnage("Merlin", "Mage"); membre.setId(UUID.randomUUID());

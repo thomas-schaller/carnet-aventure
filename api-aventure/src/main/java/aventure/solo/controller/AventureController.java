@@ -34,8 +34,9 @@ public class AventureController {
 
     @PostMapping("/creer")
     public UUID creerAventure(@RequestBody AventureDTO aventure){
-        gestionPersonnage.verifierSysteme(aventure.getSystemeJeu());
-        return creerUseCase.execute(mapper.toDomain(aventure));
+        var domaine = mapper.toDomain(aventure);
+        gestionPersonnage.verifierSysteme(domaine.getSystemeJeu());
+        return creerUseCase.execute(domaine);
     }
 
     @GetMapping("/all")

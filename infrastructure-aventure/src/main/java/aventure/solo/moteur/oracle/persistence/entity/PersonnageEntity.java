@@ -19,7 +19,7 @@ public class PersonnageEntity {
     public void setPonderation(int ponderation) { this.ponderation = ponderation; }
 
     private UUID ficheExterneId;
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = SystemeJeuConverter.class)
     private aventure.solo.value.SystemeJeu ficheExterneSysteme;
     @Column(length = 2000)
     private String ficheExterneUrl;

@@ -63,7 +63,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
   async function ouvrir(c: Creation = creation, g: Guide = guide, systeme: string = 'DND_2024') {
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
-    fixture.componentRef.setInput('systeme', systeme === 'DND_2024' ? 'DND_5E_2024' : 'ANNEAU_UNIQUE_V2');
+    fixture.componentRef.setInput('systeme', systeme);
     fixture.componentRef.setInput('personnage', { id: 'p', name: 'Arthur', referenceFiche: { id: 'c' } });
     fixture.detectChanges();
     http.expectOne(base + '/gestion-personnage/appeler').flush(c);
@@ -76,7 +76,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
   it('creates the player only when attaching the sheet, then uses its contextual route', () => {
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
-    fixture.componentRef.setInput('systeme', 'DND_5E_2024');
+    fixture.componentRef.setInput('systeme', 'DND_2024');
     fixture.componentRef.setInput('personnage', { name: '' });
     fixture.componentRef.setInput('creationJoueur', true);
     const create = { id: 'create', href: '/api/v1/character-creations', method: 'POST' };
@@ -110,7 +110,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
   it('consults finalized sheets and offers one inventory for the carnet', async () => {
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
-    fixture.componentRef.setInput('systeme', 'DND_5E_2024');
+    fixture.componentRef.setInput('systeme', 'DND_2024');
     fixture.componentRef.setInput('personnage', { id: 'p', name: 'Arthur', referenceFiche: { id: 'c' } });
     fixture.detectChanges();
     const sheet = { href: '/api/v1/dnd/character-sheets/c', method: 'GET' };
@@ -125,6 +125,10 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     const requete = http.expectOne(base + '/gestion-personnage/appeler');
     expect(requete.request.body.href).toBe(sheet.href);
     requete.flush({ nom: 'Arthur', caracteristiques: { FORCE: 18 } });
+    await fixture.whenStable();
+    const catalogueTests = http.expectOne(r => r.url === base + '/gestion-personnage/appeler'
+      && r.body.href === self.href + '/tests');
+    catalogueTests.flush({ version: 3, tests: [] });
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Fiche finalisée');
     expect(fixture.nativeElement.querySelectorAll('.inventaire')).toHaveLength(1);
@@ -862,7 +866,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
         { id: 'ATTRIBUTS', label: 'Déterminer les attributs', actionIds: ['set-attributes'] },
       ],
     };
-    const fixture = await ouvrir(cAnneau, gAnneau, 'ANNEAU_UNIQUE_V2');
+    const fixture = await ouvrir(cAnneau, gAnneau, 'THE_ONE_RING_2E');
     const profils = fixture.nativeElement.querySelectorAll('form button[aria-pressed]');
     expect(profils.length).toBe(2);
     expect(profils[0].textContent).toContain('Corps 2, Cœur 7, Esprit 5');
@@ -1365,7 +1369,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
   it('reprend le nom du carnet à la création sans demander de saisie', async () => {
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
-    fixture.componentRef.setInput('systeme', 'DND_5E_2024');
+    fixture.componentRef.setInput('systeme', 'DND_2024');
     fixture.componentRef.setInput('personnage', { id: 'p', name: 'Arthur' });
     fixture.detectChanges();
     http
@@ -1392,7 +1396,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
   it('rattache le nouveau brouillon avant de charger le guide et réessaie sans recréer', async () => {
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
-    fixture.componentRef.setInput('systeme', 'DND_5E_2024');
+    fixture.componentRef.setInput('systeme', 'DND_2024');
     fixture.componentRef.setInput('personnage', { id: 'p', name: 'Arthur' });
     fixture.detectChanges();
     http.expectOne(base + '/gestion-personnage/appeler').flush({
@@ -1437,7 +1441,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
   it('rattache une fiche existante avant de la consulter et rafraîchit le carnet à la fermeture', async () => {
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
-    fixture.componentRef.setInput('systeme', 'DND_5E_2024');
+    fixture.componentRef.setInput('systeme', 'DND_2024');
     fixture.componentRef.setInput('personnage', { id: 'p', name: 'Arthur' });
     fixture.detectChanges();
     http.expectOne(base + '/gestion-personnage/appeler').flush({
@@ -1471,7 +1475,7 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     const nommer: Action = { ...action, id: 'set-identity' };
     const fixture = TestBed.createComponent(FicheExterneCarnet);
     fixture.componentRef.setInput('aventureId', 'a');
-    fixture.componentRef.setInput('systeme', 'DND_5E_2024');
+    fixture.componentRef.setInput('systeme', 'DND_2024');
     fixture.componentRef.setInput('personnage', { id: 'p', name: 'Arthur', referenceFiche: { id: 'c' } });
     fixture.detectChanges();
     http

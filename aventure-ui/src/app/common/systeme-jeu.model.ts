@@ -1,9 +1,4 @@
-export type SystemeJeu = 'ANNEAU_UNIQUE_V2' | 'DND_5E_2024';
-
-export const LIBELLES_SYSTEMES_JEU: Record<SystemeJeu, string> = {
-  ANNEAU_UNIQUE_V2: 'L’Anneau Unique v2',
-  DND_5E_2024: 'D&D 5e (2024)',
-};
+export type SystemeJeu = string;
 
 export interface DefinitionSysteme {
   id: SystemeJeu;

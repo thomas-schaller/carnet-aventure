@@ -19,7 +19,7 @@ class PersonnageMapperTest {
         dto.setHistorique("Couronnement\nQuête");
         dto.setInventaire(List.of("Potion", "Épée", "Potion"));
         var fiche = new aventure.solo.dto.FichePersonnageDTO();
-        fiche.setSystemeJeu(aventure.solo.value.SystemeJeu.DND_5E_2024);
+        fiche.setSystemeJeu("DND_2024");
         fiche.setNiveau(3);
         fiche.setCaracteristiques(java.util.Map.of("FORCE", 16));
         fiche.setCompetences(java.util.Map.of("ATHLETISME", 5));

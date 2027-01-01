@@ -50,7 +50,7 @@ import { PortraitCadrageDialog } from './portrait-cadrage-dialog';
             <div class="flex flex-wrap items-center gap-2">
               <span class="character-kind">{{ personnage.estJoueur ? 'Joueur' : (personnage.fiche ? 'PNJ avec fiche' : 'PNJ sans fiche') }}</span>
               @if (personnage.fiche?.creation?.identite?.['classe']; as classe) { <span>Classe : {{ libelleChoix(classe) }}</span> }
-              @if (personnage.fiche?.systemeJeu === 'DND_5E_2024' && personnage.fiche?.niveau) { <span>Niveau {{ personnage.fiche.niveau }}</span> }
+              @if (personnage.fiche?.systemeJeu === 'DND_2024' && personnage.fiche?.niveau) { <span>Niveau {{ personnage.fiche.niveau }}</span> }
               @if (personnage.fiche && !personnage.fiche.creationValidee) {
                 <span class="character-sheet-status text-sm">Brouillon de fiche</span>
               }

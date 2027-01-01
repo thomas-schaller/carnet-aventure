@@ -77,7 +77,7 @@ class PersonnageTest {
     public void testEstJoueur() {
         assertThrows(IllegalArgumentException.class, () -> personnage.setEstJoueur(true));
         assertFalse(personnage.estJoueur());
-        personnage.setFiche(new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of()));
+        personnage.setFiche(new FichePersonnage(SystemeJeu.DND_2024, 1, Map.of(), Map.of()));
         personnage.setEstJoueur(true);
         assertTrue(personnage.estJoueur());
         personnage.setEstJoueur(false);
@@ -86,7 +86,7 @@ class PersonnageTest {
     
     @Test
     void cannotRemoveTheSheetOfAPlayerUntilTheyAreMarkedAsNonPlayer() {
-        var fiche = new FichePersonnage(SystemeJeu.DND_5E_2024, 1, Map.of(), Map.of());
+        var fiche = new FichePersonnage(SystemeJeu.DND_2024, 1, Map.of(), Map.of());
         personnage.setFiche(fiche);
         personnage.setEstJoueur(true);
         assertThrows(IllegalArgumentException.class, () -> personnage.setFiche(null));

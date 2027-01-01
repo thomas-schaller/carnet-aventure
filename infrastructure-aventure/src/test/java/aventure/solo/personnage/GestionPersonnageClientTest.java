@@ -41,7 +41,7 @@ class GestionPersonnageClientTest {
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
                 reponse(200, "{\"system\":\"DND_2024\",\"status\":\"FINALIZED\",\"version\":12,\"links\":{\"sheet\":{\"href\":\"/api/v1/sheets/" + id + "\"}}}")).thenReturn(
                 reponse(200, "{\"niveau\":4,\"caracteristiques\":{\"FORCE\":18},\"bonusCompetences\":{\"Athlétisme\":7}}"));
-        var fiche = client.consulter(new ReferenceFiche(id, SystemeJeu.DND_5E_2024, "http://fiches"));
+        var fiche = client.consulter(new ReferenceFiche(id, SystemeJeu.DND_2024, "http://fiches"));
         assertTrue(fiche.isCreationValidee()); assertEquals(4, fiche.getNiveau());
         assertEquals(12L, fiche.getVersionExterne());
         assertTrue(fiche.getCaracteristiques().isEmpty()); assertTrue(fiche.getCompetences().isEmpty());
@@ -51,7 +51,7 @@ class GestionPersonnageClientTest {
     @Test
     void delegatesCataloguePreparationAndResolutionToTheReferencedService() throws Exception {
         var id = UUID.randomUUID();
-        var reference = new ReferenceFiche(id, SystemeJeu.ANNEAU_UNIQUE_V2, "http://fiches");
+        var reference = new ReferenceFiche(id, SystemeJeu.THE_ONE_RING_2E, "http://fiches");
         var demande = new aventure.solo.port.TestsPersonnages.Demande(12, "opaque", java.util.Map.of());
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
                 reponse(200, "{\"version\":12,\"tests\":[{\"id\":\"opaque\",\"libelle\":\"Test\",\"categorie\":\"Compétence\",\"options\":[]}]}"),
@@ -70,7 +70,7 @@ class GestionPersonnageClientTest {
 
     @Test
     void preservesCatalogueOptionPresentationMetadata() throws Exception {
-        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_2024, "http://fiches");
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
                 reponse(200, """
                         {"version":12,"tests":[{"id":"opaque","libelle":"Test","categorie":"Compétence","options":[
@@ -92,7 +92,7 @@ class GestionPersonnageClientTest {
 
     @Test
     void distinguishesRemoteCatalogueVersionConflictsFromInvalidOptions() throws Exception {
-        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_5E_2024, "http://fiches");
+        var reference = new ReferenceFiche(UUID.randomUUID(), SystemeJeu.DND_2024, "http://fiches");
         var demande = new aventure.solo.port.TestsPersonnages.Demande(12, "opaque", java.util.Map.of());
         when(http.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(
                 reponse(409, "{}"), reponse(400, "{}"));

@@ -50,7 +50,9 @@
                 <h1 [title]="aventure.titre" class="max-w-full truncate text-center text-lg font-semibold text-on-surface md:text-2xl">{{aventure.titre}}</h1>
                 @if (definition(); as definition) {
                     <span class="rounded-full border border-theme bg-surface px-3 py-1 text-sm font-medium text-primary" aria-label="Système de jeu">{{ definition.libelle }}</span>
-                } @else if (!aventure.systemeJeu) {
+                } @else if (aventure.systemeJeu) {
+                    <span aria-label="Système de jeu">{{ aventure.systemeJeu }}</span>
+                } @else {
                     <div class="flex flex-wrap items-center gap-2 text-sm">
                         <mat-form-field subscriptSizing="dynamic">
                             <mat-label>Système de jeu</mat-label>

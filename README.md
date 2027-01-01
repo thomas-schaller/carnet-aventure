@@ -588,8 +588,12 @@ Avec Docker, utiliser une adresse joignable depuis le conteneur du backend.
 Le service est à démarrer séparément. Chaque appel est limité à cinq secondes.
 
 La création d’une aventure choisit un système parmi ceux annoncés par le service.
-Le carnet traduit `DND_2024` en `DND_5E_2024`, et `THE_ONE_RING_2E` en `ANNEAU_UNIQUE_V2`
-pour conserver ses identifiants historiques de système.
+Le carnet conserve directement l’identifiant stable du gestionnaire (par exemple
+`DND_2024` ou `THE_ONE_RING_2E`). Les identifiants historiques `DND_5E_2024`
+et `ANNEAU_UNIQUE_V2` sont normalisés au démarrage, dans les aventures et
+les références de fiches. Le catalogue distant est la seule source des systèmes
+proposés à la création. Une aventure existante reste lisible même si son système
+n’est plus publié ou si le gestionnaire est indisponible.
 
 **Ajouter une fiche** permet de commencer une création dans le carnet ou de rattacher
 une création/fiche existante, avec pagination. **Ouvrir la fiche** permet de reprendre les
