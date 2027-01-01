@@ -126,10 +126,10 @@ describe('Fiche externe publiée via les adaptateurs du carnet', () => {
     expect(requete.request.body.href).toBe(sheet.href);
     requete.flush({ nom: 'Arthur', caracteristiques: { FORCE: 18 } });
     await fixture.whenStable();
-    const catalogueTests = http.expectOne(r => r.url === base + '/gestion-personnage/appeler'
+    http.expectNone(r => r.url === base + '/gestion-personnage/appeler'
       && r.body.href === self.href + '/tests');
-    catalogueTests.flush({ version: 3, tests: [] });
-    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.bouton-jet')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-test-personnage')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Fiche finalisée');
     expect(fixture.nativeElement.querySelectorAll('.inventaire')).toHaveLength(1);
     expect(fixture.nativeElement.textContent).toContain('Ajouter à l’inventaire');

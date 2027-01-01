@@ -37,6 +37,7 @@ import { FicheCarnetAdapter } from './fiche-carnet-adapter';
       [nom]="personnage().name"
       [systeme]="systeme()"
       [referenceId]="personnage().referenceFiche?.id ?? null"
+      [testsActifs]="false"
       (saved)="saved.emit()"
       (cancelled)="fermerSansModification()"
     >

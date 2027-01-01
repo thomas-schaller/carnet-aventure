@@ -47,3 +47,7 @@ conserve un seul événement d'action. Le type historique `ACTION_PJ` est conser
 - Suppression du moteur de résolution des tests et des traductions mécaniques des fiches externes.
 - Suppression du catalogue et du calcul de création historiques, des listes mécaniques locales et de la route de tirage de caractéristiques redondante. Les anciens objets de transfert sont conservés sans règles pour la compatibilité.
 - Les anciens tirages libres par formule sont également délégués à Dice Roller. Le Carnet ne conserve que la notation et le contrôle de cohérence des valeurs. Mythic conserve ses tirages propres.
+
+### Tests dans les fiches intégrées (après PR #65)
+
+Les fiches intégrées au Carnet désactivent les tests avec `testsActifs=false` (personnage-ui 0.1.10). Les ports de tirage restent disponibles pour la création des personnages. Dans Gestion-personnage autonome, les tests restent accessibles. Dans le Carnet, le journal est le point d'entrée des tests : le backend transmet les dés bruts à Gestion-personnage et conserve son résultat interprété, sans recalcul local ni nouvel événement lors d'une reprise idempotente.
