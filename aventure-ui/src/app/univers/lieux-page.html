@@ -1,0 +1,56 @@
+<section class="space-y-5">
+  <a matButton [routerLink]="['/univers', universId]">Retour à la présentation</a>
+  <h1 class="text-3xl font-semibold">Lieux</h1>
+  @if (erreur()) { <p role="alert">{{ erreur() }}</p> }
+  @if (!charge()) {
+    @if (occupe()) { <p role="status">Chargement…</p> }
+    @else { <button matButton (click)="charger()">Réessayer</button> }
+  } @else {
+    <div class="flex flex-wrap gap-5">
+      <nav class="rounded-xl border border-theme p-4 space-y-3" aria-label="Hiérarchie des lieux">
+        <button matButton="filled" (click)="creer(null)" [disabled]="occupe() || edition()">Créer un lieu racine</button>
+        <ul>
+          @for (l of arbre(); track l.id) {
+            <li [style.padding-inline-start.rem]="l.profondeur">
+              <button matButton (click)="consulter(l.id)" [disabled]="occupe() || edition()" [attr.aria-current]="selection()?.id === l.id ? 'true' : null">{{ l.nom }} @if (l.type) { ({{ l.type }}) }</button>
+            </li>
+          } @empty { <li>Aucun lieu.</li> }
+        </ul>
+      </nav>
+      <section class="flex-1 min-w-0 space-y-3">
+        @if (edition()) {
+          <h2 class="text-xl font-semibold">{{ idEdite() ? 'Modifier le lieu' : 'Créer un lieu' }}</h2>
+          <div class="flex flex-wrap gap-3">
+            <mat-form-field><mat-label>Nom</mat-label><input matInput [ngModel]="nom()" (ngModelChange)="nom.set($event)" maxlength="255" [disabled]="occupe()" /></mat-form-field>
+            <mat-form-field><mat-label>Type facultatif</mat-label><input matInput [ngModel]="type()" (ngModelChange)="type.set($event)" maxlength="255" [disabled]="occupe()" /></mat-form-field>
+            <mat-form-field>
+              <mat-label>Parent</mat-label>
+              <mat-select [ngModel]="parentId()" (ngModelChange)="parentId.set($event)" [disabled]="occupe()">
+                <mat-option [value]="null">Aucun (racine)</mat-option>
+                @for (p of parents(); track p.id) { <mat-option [value]="p.id">{{ p.nom }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <app-passages-editor [presentation]="true" [passages]="brouillon()" (passagesChange)="brouillon.set($event)" [disabled]="occupe()" (lectureImageChange)="lectureImage.set($event)" />
+          <button matButton="filled" (click)="enregistrer()" [disabled]="occupe() || lectureImage() || !nom().trim()">Enregistrer</button>
+          <button matButton (click)="annuler()" [disabled]="occupe() || lectureImage()">Annuler</button>
+        } @else if (selection(); as lieu) {
+          <h2 class="text-xl font-semibold">{{ lieu.nom }}</h2>
+          @if (lieu.type) { <p>{{ lieu.type }}</p> }
+          <app-passages-vue [presentation]="true" [passages]="passages()" />
+          <div class="flex flex-wrap gap-2">
+            <button matButton="filled" (click)="editer()" [disabled]="occupe()">Modifier</button>
+            <button matButton (click)="creer(lieu.id)" [disabled]="occupe()">Créer un sous-lieu</button>
+            <button matButton (click)="confirmation.set(true)" [disabled]="occupe() || aDesEnfants()">Retirer</button>
+          </div>
+          @if (aDesEnfants()) { <p>Déplacez ou retirez les sous-lieux avant de retirer ce lieu.</p> }
+          @if (confirmation()) {
+            <p>Confirmer le retrait de {{ lieu.nom }} ?</p>
+            <button matButton (click)="retirer()" [disabled]="occupe()">Confirmer le retrait</button>
+            <button matButton (click)="confirmation.set(false)" [disabled]="occupe()">Annuler</button>
+          }
+        } @else { <p>Sélectionnez un lieu dans la hiérarchie.</p> }
+      </section>
+    </div>
+  }
+</section>
