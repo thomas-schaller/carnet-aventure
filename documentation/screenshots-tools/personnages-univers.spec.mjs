@@ -79,8 +79,8 @@ test('consulter, créer, modifier et retirer une identité narrative', async ({ 
   await expect(page.getByText('Un artisan.', { exact: true })).toBeVisible();
   await expect(page.getByText('Originaire du nord.', { exact: true })).toBeVisible();
   expect(personnages[1].portrait).toMatch(/^data:image\/png;base64,/);
-  expect(personnages[1].description[0].texte).toContain('Un artisan.');
-  expect(personnages[1].biographie[0].texte).toContain('Originaire du nord.');
+  expect(personnages[1].description[0].texte.replace(/&nbsp;/g, ' ')).toContain('Un artisan.');
+  expect(personnages[1].biographie[0].texte.replace(/&nbsp;/g, ' ')).toContain('Originaire du nord.');
   await page.getByRole('button', { name: 'Modifier', exact: true }).click();
   await page.getByLabel('Nom', { exact: true }).fill('Borin le Sage');
   await page.getByRole('button', { name: 'Retirer le portrait', exact: true }).click();

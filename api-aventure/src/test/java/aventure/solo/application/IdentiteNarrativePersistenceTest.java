@@ -2,6 +2,9 @@ package aventure.solo.application;
 
 import aventure.solo.model.*;
 import aventure.solo.moteur.oracle.persistence.entity.IdentiteNarrativeEntity;
+import aventure.solo.moteur.oracle.persistence.repository.JpaIdentiteNarrativeRepository;
+import aventure.solo.moteur.oracle.persistence.repository.SpringDataIdentiteNarrativeRepository;
+import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.Test;
 import java.util.*;
@@ -33,6 +36,35 @@ class IdentiteNarrativePersistenceTest {
             factory.inTransaction(s -> {
                 assertNull(s.find(IdentiteNarrativeEntity.class, p.id()));
                 assertEquals(autre, s.find(IdentiteNarrativeEntity.class, autre.id()).toDomain());
+            });
+        }
+    }
+
+    @Test void adapteLesRequetesEtLaSuppressionAuSeulUnivers() {
+        var config = new Configuration().addAnnotatedClass(IdentiteNarrativeEntity.class)
+                .setProperty("hibernate.connection.url", "jdbc:h2:mem:identites-" + UUID.randomUUID())
+                .setProperty("hibernate.connection.driver_class", "org.h2.Driver")
+                .setProperty("hibernate.hbm2ddl.auto", "create-drop");
+        try (var factory = config.buildSessionFactory()) {
+            var u = UUID.randomUUID();
+            var autreUnivers = UUID.randomUUID();
+            var a = new IdentiteNarrative(UUID.randomUUID(), u, "Alia", null, List.of(), List.of());
+            var b = new IdentiteNarrative(UUID.randomUUID(), u, "Borin", null, List.of(), List.of());
+            var c = new IdentiteNarrative(UUID.randomUUID(), autreUnivers, "Alia", null, List.of(), List.of());
+            factory.inTransaction(s -> {
+                var repository = new JpaIdentiteNarrativeRepository(new JpaRepositoryFactory(s)
+                        .getRepository(SpringDataIdentiteNarrativeRepository.class));
+                repository.sauver(b);
+                repository.sauver(a);
+                repository.sauver(c);
+                assertEquals(List.of(new IdentiteNarrative.Resume(a.id(), "Alia"),
+                        new IdentiteNarrative.Resume(b.id(), "Borin")), repository.lister(u));
+                assertTrue(repository.trouver(u, c.id()).isEmpty());
+                repository.retirer(u, c.id());
+                assertEquals(c, repository.trouver(autreUnivers, c.id()).orElseThrow());
+                repository.retirer(u, a.id());
+                assertTrue(repository.trouver(u, a.id()).isEmpty());
+                assertEquals(b, repository.trouver(u, b.id()).orElseThrow());
             });
         }
     }
