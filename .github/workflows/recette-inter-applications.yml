@@ -1,0 +1,59 @@
+name: Recette inter-applications
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/recette_systeme_configurable.py'
+      - '.github/workflows/recette-inter-applications.yml'
+      - 'compose.recette.yaml'
+permissions:
+  contents: read
+  packages: read
+jobs:
+  recette:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DB_PASSWORD: recette-jetable
+      NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+      WEB_PORT: '18088'
+      COMPOSE_PROJECT_NAME: recette-inter-applications
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: carnet-aventure
+      - uses: actions/checkout@v7
+        with:
+          repository: thomas-schaller/gestion-personnage
+          path: gestion-personnage
+          token: ${{ secrets.RECETTE_REPOS_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: actions/checkout@v7
+        with:
+          repository: thomas-schaller/dice-roller
+          path: dice-roller
+          token: ${{ secrets.RECETTE_REPOS_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: actions/checkout@v7
+        with:
+          repository: thomas-schaller/generateur-mots
+          path: generateur-mots
+          token: ${{ secrets.RECETTE_REPOS_TOKEN || secrets.GITHUB_TOKEN }}
+      - name: Démarrer la pile isolée
+        working-directory: carnet-aventure
+        run: docker compose -f compose.yaml -f compose.recette.yaml up --build -d --wait --wait-timeout 240
+      - name: Publier DEMO et vérifier les tests du journal
+        working-directory: carnet-aventure
+        run: python3 scripts/recette_systeme_configurable.py http://127.0.0.1:18088/api http://127.0.0.1:18088/des/api/v1 --gestion http://127.0.0.1:18080/api/v1 --state /tmp/recette.json
+      - name: Vérifier la persistance
+        working-directory: carnet-aventure
+        run: |
+          docker compose -f compose.yaml -f compose.recette.yaml stop
+          docker compose -f compose.yaml -f compose.recette.yaml up -d --wait --wait-timeout 240
+          python3 scripts/recette_systeme_configurable.py http://127.0.0.1:18088/api http://127.0.0.1:18088/des/api/v1 --state /tmp/recette.json --after-restart
+      - name: Journaux en cas d'échec
+        if: failure()
+        working-directory: carnet-aventure
+        run: docker compose -f compose.yaml -f compose.recette.yaml logs --no-color
+      - name: Nettoyer la pile jetable
+        if: always()
+        working-directory: carnet-aventure
+        run: docker compose -f compose.yaml -f compose.recette.yaml down -v --remove-orphans

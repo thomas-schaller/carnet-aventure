@@ -1,10 +1,10 @@
 # Recette inter-applications — systèmes configurables (#44)
 
 Pré-requis : gestion-personnage avec catalogue et création générique (packages
-0.1.9), Dice Roller et Carnet d'aventure démarrés ; configurer les URL de service
+0.1.10), Dice Roller et Carnet d'aventure démarrés ; configurer les URL de service
 dans le carnet. Utiliser une base de recette, ou faire une sauvegarde avant migration.
 
-1. Dans gestion-personnage, publier un troisième système, avec un champ saisi,
+1. Dans gestion-personnage, publier un troisième système, avec un champ à valeur fixe,
    un champ tiré aux dés et au moins un test de caractéristique ou compétence.
 2. Actualiser le catalogue du carnet. Créer une aventure avec ce système,
    éventuellement dans un univers déjà associé à une aventure historique.
@@ -40,3 +40,7 @@ Adapter les URL aux ports de la pile. Ce script crée des données de recette,
 contrôle la création, les tirages, le refus d'un changement incompatible,
 la conservation de la référence et l'idempotence du journal. Il ne supprime
 pas ces données et doit être lancé uniquement sur une base de recette.
+
+## CI sur pile isolée
+
+Le workflow Recette inter-applications publie DEMO, compare les résultats du journal à Gestion-personnage et vérifie leur persistance après redémarrage. Pour les dépôts privés, configurer RECETTE_REPOS_TOKEN en lecture ; PACKAGES_READ_TOKEN permet l'installation des packages privés. La recette visuelle et la migration historique restent distinctes.
