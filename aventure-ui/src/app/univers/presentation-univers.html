@@ -15,6 +15,7 @@
     </header>
     <a matButton [routerLink]="['/univers', u.id, 'encyclopedie']">Encyclopédie</a>
     <a matButton [routerLink]="['/univers', u.id, 'lieux']">Lieux</a>
+    <a matButton [routerLink]="['/univers', u.id, 'personnages']">Personnages de l’univers</a>
     <h2 class="text-xl font-semibold">Présentation</h2>
     @if (edition()) {
       <app-passages-editor [presentation]="true" [passages]="brouillon()" (passagesChange)="brouillon.set($event)"
