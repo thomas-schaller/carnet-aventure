@@ -51,7 +51,7 @@ Catalogue avec nom, description textuelle, création, modification et archivage 
 - Hiérarchie par identifiants, parcours itératif des ancêtres dans le cas d’utilisation ; rejet des cycles et des parents absents ou d’un autre univers. Déplacement par modification du parent. Retrait physique limité aux feuilles, sans cascade vers les sous-lieux. Les futures références structurées devront étendre cette protection avant leur introduction ; les liens HTML libres ne sont pas contrôlés.
 - Tables `lieu` et `lieu_bloc`, projection légère pour la liste, index univers et parent ; pas d’association JPA récursive. Les invariants inter-lieux sont actuellement vérifiés dans la couche application, sans verrouillage concurrent ni clé étrangère parentale.
 - API CRUD `/univers/{universId}/lieux`, nettoyage HTML commun ; interface Angular avec liste hiérarchique indentée, création de racine ou sous-lieu, édition documentaire, changement de parent et confirmation du retrait. Pas de carte interactive ni de repli des branches dans cette livraison.
-- Tests domaine, application, persistance, API, Angular et scénario Playwright avec API simulée. La validation CI reste à effectuer.
+- Tests domaine, application, persistance, API, Angular et scénario Playwright avec API simulée. Les suites Maven, Angular et Playwright sont vérifiées par les workflows CI et Documentation screenshots.
 
 ## Étapes suivantes
- identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
+Identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
