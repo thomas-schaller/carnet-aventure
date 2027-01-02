@@ -5,7 +5,9 @@ Le gestionnaire configuré dans le carnet doit publier DEMO avec FORCE (4d6,
 conserver 3), EXPLORATION (valeur fixe), et un test pour chacun.
 Crée une aventure et un personnage de recette, sans modifier le système publié.
 """
+import argparse
 import json
+from pathlib import Path
 import sys
 import urllib.error
 import urllib.request
@@ -29,6 +31,28 @@ def call(base, method, path, body=None, expected=200):
         if expected >= 400 or not payload:
             return payload
         return json.loads(payload)
+
+
+def publier_demo(gestion):
+    for identifiant, type_regle, parametres in (
+        ("GEN", "GENERATE_DICE", {"faces": 6, "quantity": 4, "keep": 3}),
+        ("FIXE", "FIXED_VALUE", {"value": 40}),
+        ("D20", "ROLL_AGAINST_DIFFICULTY", {"faces": 20, "defaultDifficulty": 15}),
+        ("D100", "ROLL_UNDER", {"faces": 100}),
+    ):
+        call(gestion, "POST", "/admin/rules", {
+            "id": identifiant, "name": identifiant, "type": type_regle,
+            "parameters": parametres,
+        }, 201)
+    systeme = call(gestion, "POST", "/admin/rule-systems", {
+        "id": "DEMO", "name": "Démonstration",
+        "attributes": [{"id": "FORCE", "label": "Force", "minimum": 3,
+                        "maximum": 18, "creationRule": "GEN", "testRule": "D20"}],
+        "skills": [{"id": "EXPLORATION", "label": "Exploration", "minimum": 0,
+                    "maximum": 100, "creationRule": "FIXE", "testRule": "D100"}],
+    }, 201)
+    assert call(gestion, "POST", "/admin/rule-systems/DEMO/publish",
+                {"version": systeme["version"]}, 201)["number"] == 1
 
 
 def recette(carnet, dice):
@@ -97,14 +121,42 @@ def recette(carnet, dice):
                     "contenu": identifiant, "personnageId": joueur, "resolution": True,
                     "choix": demande, "desTest": des, "ficheId": creation["id"]}
         vue = api("POST", journal, commande)
-        assert any(e["id"] == commande["id"] for e in vue["entrees"])
-        assert api("POST", journal, commande) == vue
-        assert api("GET", journal) == vue
+        entrees = [e for e in vue["entrees"] if e["id"] == commande["id"]]
+        assert len(entrees) == 1
+        attendu = relay(contexte, "POST", fiche + "/tests/resolve",
+                        {"demande": demande, "des": des})
+        assert entrees[0]["donnees"]["total"] == str(attendu["total"])
+        assert entrees[0]["donnees"]["reussite"] == str(attendu["reussite"]).lower()
+        assert attendu["description"] in entrees[0]["contenu"]
+        reprise = api("POST", journal, commande)
+        assert reprise == vue, (vue, reprise)
+        lecture = api("GET", journal)
+        assert lecture == vue, (vue, lecture)
     assert relay(contexte, "GET", fiche) == creation
     print(f"Recette OK : aventure {aventure}, fiche {creation['id']}")
 
+    return {"aventure": aventure, "journal": vue, "creation": creation, "contexte": contexte, "fiche": fiche}
+
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        sys.exit(__doc__)
-    recette(*sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("carnet")
+    parser.add_argument("dice")
+    parser.add_argument("--gestion")
+    parser.add_argument("--state", type=Path)
+    parser.add_argument("--after-restart", action="store_true")
+    args = parser.parse_args()
+    if args.after_restart:
+        if not args.state:
+            parser.error("--after-restart exige --state")
+        state = json.loads(args.state.read_text())
+        assert call(args.carnet, "GET", "/aventure/" + state["aventure"] + "/journal") == state["journal"]
+        assert call(args.carnet, "POST", state["contexte"] + "/gestion-personnage/appeler",
+                    {"method": "GET", "href": state["fiche"], "body": None}) == state["creation"]
+        print("Persistance après redémarrage : OK")
+    else:
+        if args.gestion:
+            publier_demo(args.gestion)
+        state = recette(args.carnet, args.dice)
+        if args.state:
+            args.state.write_text(json.dumps(state))
