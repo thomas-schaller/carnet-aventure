@@ -12,6 +12,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class UseCaseConfiguration {
     @Bean
+    public GererIdentitesNarrativesUseCase gererIdentitesNarrativesUseCase(aventure.solo.port.UniversRepository univers, aventure.solo.port.IdentiteNarrativeRepository personnages) {
+        return new GererIdentitesNarrativesUseCase(univers, personnages);
+    }
+
+    @Bean
     public GererLieuxUseCase gererLieuxUseCase(aventure.solo.port.UniversRepository univers, aventure.solo.port.LieuRepository lieux) {
         return new GererLieuxUseCase(univers, lieux);
     }

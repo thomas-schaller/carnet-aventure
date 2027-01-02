@@ -53,5 +53,11 @@ Catalogue avec nom, description textuelle, création, modification et archivage 
 - API CRUD `/univers/{universId}/lieux`, nettoyage HTML commun ; interface Angular avec liste hiérarchique indentée, création de racine ou sous-lieu, édition documentaire, changement de parent et confirmation du retrait. Pas de carte interactive ni de repli des branches dans cette livraison.
 - Tests domaine, application, persistance, API, Angular et scénario Playwright avec API simulée. Les suites Maven, Angular et Playwright sont vérifiées par les workflows CI et Documentation screenshots.
 
+## Cinquième livraison (#55)
+- Identité narrative UUID rattachée à un univers, nom obligatoire (255 caractères), portrait facultatif PNG/JPEG/WebP (5 Mio), description et biographie de référence sous forme de deux documents distincts et ordonnés. Réutilisation des validations, du nettoyage HTML et des composants documentaires. Les documents peuvent être vides.
+- Aucun système, fiche technique, rôle PJ/PNJ, historique, inventaire ni état d’aventure. Aucun changement sur les personnages d’aventure ou Gestion-personnage.
+- Tables `identite_narrative`, `identite_description` et `identite_biographie`, projection légère (identifiant et nom), API CRUD `/univers/{universId}/personnages` et page Angular accessible depuis l’univers. Le retrait est physique et limité au référentiel ; la protection des références structurées devra être ajoutée avant leur introduction. Pas de recadrage spécifique ni de propagation automatique.
+- Tests domaine, application, JPA, API, Angular et Playwright avec API simulée.
+
 ## Étapes suivantes
-Identités narratives, références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.
+Références/surcharges et promotion explicite, relations, calendriers et temps de l'aventure, monnaies/conversion. Report : conversion multisystème, graphes, cartes interactives, calendriers complexes, économie dynamique et intégration des monnaies aux inventaires.

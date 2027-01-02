@@ -8,6 +8,7 @@
       <a matButton="filled" [routerLink]="['/univers', u.id]">Ouvrir la présentation</a>
       <a matButton [routerLink]="['/univers', u.id, 'encyclopedie']">Encyclopédie</a>
     <a matButton [routerLink]="['/univers', u.id, 'lieux']">Lieux</a>
+    <a matButton [routerLink]="['/univers', u.id, 'personnages']">Personnages de l’univers</a>
     } @else if (!a.universId) { <p>Cette aventure n’est associée à aucun univers.</p> }
     @if (charge()) {
       <div class="flex flex-wrap items-start gap-3">
