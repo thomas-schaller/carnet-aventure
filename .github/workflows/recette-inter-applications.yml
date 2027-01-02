@@ -6,6 +6,8 @@ on:
       - 'scripts/recette_systeme_configurable.py'
       - '.github/workflows/recette-inter-applications.yml'
       - 'compose.recette.yaml'
+      - 'documentation/screenshots-tools/recette-reelle.*'
+      - 'api-aventure/src/test/java/aventure/solo/configuration/MigrationSystemesPostgresTest.java'
 permissions:
   contents: read
   packages: read
@@ -43,6 +45,25 @@ jobs:
       - name: Publier DEMO et vérifier les tests du journal
         working-directory: carnet-aventure
         run: python3 scripts/recette_systeme_configurable.py http://127.0.0.1:18088/api http://127.0.0.1:18088/des/api/v1 --gestion http://127.0.0.1:18080/api/v1 --state /tmp/recette.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.24.0'
+      - name: Recette navigateur sans simulation
+        working-directory: carnet-aventure/documentation/screenshots-tools
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --config recette-reelle.config.mjs
+          python3 -c 'import json,urllib.request; p="/tmp/recette.json"; s=json.load(open(p)); s["journal"]=json.load(urllib.request.urlopen("http://127.0.0.1:18088/api/aventure/"+s["aventure"]+"/journal")); json.dump(s,open(p,"w"))'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Migration historique PostgreSQL
+        working-directory: carnet-aventure
+        env:
+          RECETTE_POSTGRES_URL: jdbc:postgresql://127.0.0.1:15432/carnet_aventure
+        run: mvn -B -pl api-aventure -am -Dtest=MigrationSystemesPostgresTest -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Vérifier la persistance
         working-directory: carnet-aventure
         run: |

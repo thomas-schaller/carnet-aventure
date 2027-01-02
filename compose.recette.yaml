@@ -2,3 +2,6 @@ services:
   gestion-personnage:
     ports:
       - "127.0.0.1:18080:8080"
+  aventure-db:
+    ports:
+      - "127.0.0.1:15432:5432"

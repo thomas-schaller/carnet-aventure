@@ -44,3 +44,5 @@ pas ces données et doit être lancé uniquement sur une base de recette.
 ## CI sur pile isolée
 
 Le workflow Recette inter-applications publie DEMO, compare les résultats du journal à Gestion-personnage et vérifie leur persistance après redémarrage. Pour les dépôts privés, configurer RECETTE_REPOS_TOKEN en lecture ; PACKAGES_READ_TOKEN permet l'installation des packages privés. La recette visuelle et la migration historique restent distinctes.
+
+La recette navigateur utilise la fiche DEMO créée par le scénario HTTP et réalise les deux tests depuis le journal, sans interception réseau. Le test PostgreSQL utilise un schéma temporaire contenant des contraintes et données historiques synthétiques, pas une copie de production. Il vérifie deux exécutions de la migration et l'ouverture à DEMO.
