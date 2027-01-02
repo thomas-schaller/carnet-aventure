@@ -30,6 +30,7 @@
             <a matButton="filled" [routerLink]="['/univers', u.id]">Ouvrir la présentation</a>
             <a matButton [routerLink]="['/univers', u.id, 'encyclopedie']">Encyclopédie</a>
             <a matButton [routerLink]="['/univers', u.id, 'lieux']">Lieux</a>
+            <a matButton [routerLink]="['/univers', u.id, 'personnages']">Personnages de l’univers</a>
             <button matButton (click)="editer(u)" [disabled]="sauvegarde()">Modifier</button>
             <button matButton (click)="archiver(u)" [disabled]="sauvegarde()">{{ u.archive ? 'Restaurer' : 'Archiver' }}</button>
           </div>

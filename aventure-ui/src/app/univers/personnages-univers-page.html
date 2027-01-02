@@ -1,0 +1,71 @@
+<section class="space-y-5">
+  <a matButton [routerLink]="['/univers', universId]">Retour à la présentation</a>
+  <h1 class="text-3xl font-semibold">Personnages de l’univers</h1>
+  @if (erreur()) { <p role="alert">{{ erreur() }}</p> }
+  @if (!charge()) {
+    @if (occupe()) { <p role="status">Chargement…</p> }
+    @else { <button matButton (click)="charger()">Réessayer</button> }
+  } @else {
+    <div class="flex flex-wrap gap-5">
+      <nav class="rounded-xl border border-theme p-4 space-y-3" aria-label="Personnages de l’univers">
+        <button matButton="filled" (click)="creer()" [disabled]="occupe() || edition()">Créer un personnage</button>
+        <ul>
+          @for (p of personnages(); track p.id) {
+            <li><button matButton (click)="consulter(p.id)" [disabled]="occupe() || edition()"
+              [attr.aria-current]="selection()?.id === p.id ? 'true' : null">{{ p.nom }}</button></li>
+          } @empty { <li>Aucun personnage.</li> }
+        </ul>
+        <button matButton (click)="charger()" [disabled]="occupe() || edition()">Actualiser</button>
+      </nav>
+      <section class="flex-1 min-w-0 space-y-4">
+        @if (edition()) {
+          <h2 class="text-xl font-semibold">{{ idEdite() ? 'Modifier le personnage' : 'Créer un personnage' }}</h2>
+          <mat-form-field><mat-label>Nom</mat-label><input matInput [ngModel]="nom()" (ngModelChange)="nom.set($event)" maxlength="255" [disabled]="occupe()" /></mat-form-field>
+          <div class="space-y-2">
+            @if (portrait(); as image) {
+              <img [src]="image" alt="Portrait du personnage" class="max-h-48 max-w-full rounded-lg object-contain" />
+              <button matButton (click)="portrait.set(null)" [disabled]="occupe() || lectureImage()">Retirer le portrait</button>
+            }
+            <label class="block">Portrait facultatif (PNG, JPEG ou WebP, 5 Mo maximum)
+              <input type="file" accept="image/png,image/jpeg,image/webp" [disabled]="occupe() || lectureImage()" (change)="chargerPortrait($event)" />
+            </label>
+          </div>
+          <section aria-label="Description" class="space-y-2">
+            <h3 class="text-lg font-semibold">Description</h3>
+            <app-passages-editor [presentation]="true" [passages]="brouillonDescription()" (passagesChange)="brouillonDescription.set($event)"
+              [disabled]="occupe() || lecturePortrait() || lectureBiographie()" (lectureImageChange)="lectureDescription.set($event)" />
+          </section>
+          <section aria-label="Biographie de référence" class="space-y-2">
+            <h3 class="text-lg font-semibold">Biographie de référence</h3>
+            <app-passages-editor [presentation]="true" [passages]="brouillonBiographie()" (passagesChange)="brouillonBiographie.set($event)"
+              [disabled]="occupe() || lecturePortrait() || lectureDescription()" (lectureImageChange)="lectureBiographie.set($event)" />
+          </section>
+          <div class="flex flex-wrap gap-2">
+            <button matButton="filled" (click)="enregistrer()" [disabled]="occupe() || lectureImage() || !nom().trim()">Enregistrer</button>
+            <button matButton (click)="annuler()" [disabled]="occupe() || lectureImage()">Annuler</button>
+          </div>
+        } @else if (selection(); as p) {
+          <div class="flex flex-wrap items-start gap-4">
+            @if (p.portrait) { <img [src]="p.portrait" alt="Portrait du personnage" class="max-h-48 max-w-full rounded-lg object-contain" /> }
+            <h2 class="text-xl font-semibold">{{ p.nom }}</h2>
+          </div>
+          <h3 class="text-lg font-semibold">Description</h3>
+          @if (description().length) { <app-passages-vue [presentation]="true" [passages]="description()" /> }
+          @else { <p class="text-muted">Aucune description.</p> }
+          <h3 class="text-lg font-semibold">Biographie de référence</h3>
+          @if (biographie().length) { <app-passages-vue [presentation]="true" [passages]="biographie()" /> }
+          @else { <p class="text-muted">Aucune biographie.</p> }
+          <div class="flex flex-wrap gap-2">
+            <button matButton="filled" (click)="editer()" [disabled]="occupe()">Modifier</button>
+            <button matButton (click)="confirmation.set(true)" [disabled]="occupe()">Retirer</button>
+          </div>
+          @if (confirmation()) {
+            <p>Confirmer le retrait de {{ p.nom }} ?</p>
+            <button matButton (click)="retirer()" [disabled]="occupe()">Confirmer le retrait</button>
+            <button matButton (click)="confirmation.set(false)" [disabled]="occupe()">Annuler</button>
+          }
+        } @else { <p>Sélectionnez un personnage.</p> }
+      </section>
+    </div>
+  }
+</section>
