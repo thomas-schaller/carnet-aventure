@@ -19,6 +19,8 @@ public record EntreeJournal(UUID id, Instant date, int numeroScene, Type type,
         if (contenu == null || contenu.isBlank() || contenu.length() > 20000) {
             throw new IllegalArgumentException("Le contenu du journal est obligatoire et limité à 20 000 caractères.");
         }
+        // PostgreSQL et H2 conservent les timestamps à la microseconde.
+        date = date.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         contenu = contenu.trim();
         donnees = donnees == null ? Map.of() : Map.copyOf(donnees);
     }

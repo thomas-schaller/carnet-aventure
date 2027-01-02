@@ -22,10 +22,11 @@ class JournalPersistenceTest {
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");
         try (var factory = configuration.buildSessionFactory()) {
             var aventure = new Aventure("Voyage", 5);
-            var note = new EntreeJournal(UUID.randomUUID(), Instant.parse("2026-12-10T09:00:00Z"), 1,
+            var note = new EntreeJournal(UUID.randomUUID(), Instant.parse("2026-12-10T09:00:00.123456789Z"), 1,
                     EntreeJournal.Type.NOTE, "Le départ", Map.of());
             var roll = new EntreeJournal(UUID.randomUUID(), Instant.parse("2026-12-10T09:01:00Z"), 1,
                     EntreeJournal.Type.DES, "2d6 : 8", Map.of("des", "2d6", "resultats", "3,5", "total", "8"));
+            assertEquals(Instant.parse("2026-12-10T09:00:00.123456Z"), note.date());
             aventure.ajouterEntreeJournal(note); aventure.ajouterEntreeJournal(roll);
             var entity = AventureMapper.toEntity(aventure);
             factory.inTransaction(session -> session.persist(entity));

@@ -128,8 +128,10 @@ def recette(carnet, dice):
         assert entrees[0]["donnees"]["total"] == str(attendu["total"])
         assert entrees[0]["donnees"]["reussite"] == str(attendu["reussite"]).lower()
         assert attendu["description"] in entrees[0]["contenu"]
-        assert api("POST", journal, commande) == vue
-        assert api("GET", journal) == vue
+        reprise = api("POST", journal, commande)
+        assert reprise == vue, (vue, reprise)
+        lecture = api("GET", journal)
+        assert lecture == vue, (vue, lecture)
     assert relay(contexte, "GET", fiche) == creation
     print(f"Recette OK : aventure {aventure}, fiche {creation['id']}")
 
